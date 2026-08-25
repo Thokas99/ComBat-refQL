@@ -20,6 +20,8 @@ navbar:
     articles:
       text: Articles
       menu:
+      - text: Diagnostic plots
+        href: articles/diagnostic-plots.html
       - text: Input sanity & confidence
         href: articles/input-sanity-and-confidence.html
       - text: Method
@@ -48,6 +50,7 @@ articles:
   navbar: ~
   contents:
   - getting-started
+  - diagnostic-plots
   - input-sanity-and-confidence
   - method
   - validation

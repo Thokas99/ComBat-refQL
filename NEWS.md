@@ -6,6 +6,9 @@
 - Added `ggplot2` and `patchwork` as runtime plotting dependencies.
 - Simplified the package startup message and refreshed the README and package
   reference documentation.
+- Added a dedicated diagnostic-plots vignette showing the four `autoplot()`
+  diagnostics individually and as the default 2 × 2 overview, with pkgdown
+  website integration.
 
 # combatrefql 0.0.3
 

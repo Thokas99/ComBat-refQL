@@ -39,6 +39,15 @@ counts remain unchanged.
 `fit@diagnostics` contains reference scores, raw and moderated batch contrasts,
 dispersion multipliers, mapping events, and timings.
 
+A compact visual summary is available with:
+
+```{r, eval=FALSE}
+ggplot2::autoplot(fit)
+```
+
+See [Diagnostic plots](diagnostic-plots.html) for the 2 × 2 overview and the
+individual diagnostics.
+
 ## Downstream analysis
 
 For differential-expression inference, use the original counts and include

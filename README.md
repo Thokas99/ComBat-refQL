@@ -12,6 +12,7 @@ an observed reference batch while preserving modelled biological structure.
 
 [Documentation](https://thokas99.github.io/ComBat-refQL/) ·
 [Getting started](https://thokas99.github.io/ComBat-refQL/articles/getting-started.html) ·
+[Diagnostic plots](https://thokas99.github.io/ComBat-refQL/articles/diagnostic-plots.html) ·
 [Method](https://thokas99.github.io/ComBat-refQL/articles/method.html) ·
 [Validation](https://thokas99.github.io/ComBat-refQL/articles/validation.html)
 

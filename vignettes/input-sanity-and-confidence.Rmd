@@ -105,7 +105,18 @@ correction is reliable, so a small estimated batch effect is not automatically
 penalized.
 
 `fit@gene_status` conservatively uses the minimum score and worst label across
-all source corrections for each gene. Full detail remains available:
+all source corrections for each gene.
+
+The score distributions can also be inspected directly with:
+
+```{r, eval=FALSE}
+ggplot2::autoplot(fit, type = "confidence")
+```
+
+See [Diagnostic plots](diagnostic-plots.html) for this plot and the other
+fit-level diagnostic views.
+
+Full detail remains available in the underlying tables:
 
 ```{r, eval=FALSE}
 fit@gene_status

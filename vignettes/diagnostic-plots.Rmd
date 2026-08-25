@@ -1,0 +1,179 @@
+---
+title: "Diagnostic plots"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Diagnostic plots}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5,
+  dpi = 96
+)
+
+library(combatrefql)
+library(ggplot2)
+```
+
+ComBat-refQL stores detailed diagnostics during fitting. `ggplot2::autoplot()`
+provides a compact visual interface to the main diagnostics without requiring
+users to manually extract the underlying tables.
+
+## Reproducible example
+
+The example below has three balanced batches, a biological group effect, and
+batch-dependent count variability. The reference batch has more stable counts,
+so automatic reference selection has a clear candidate while the example stays
+small enough for a vignette build.
+
+```{r synthetic-fit, results='hide'}
+set.seed(20260825)
+
+n_genes <- 120L
+batch <- factor(rep(c("reference", "batch_B", "batch_C"), each = 4L))
+group <- factor(rep(rep(c("control", "treated"), each = 2L), 3L))
+
+base_mean <- stats::rgamma(n_genes, shape = 8, rate = 0.2)
+group_effect <- ifelse(seq_len(n_genes) <= n_genes / 2, 1.5, 1)
+batch_effect <- c(reference = 1, batch_B = 1.8, batch_C = 0.65)
+batch_size <- c(reference = 20, batch_B = 6, batch_C = 6)
+
+sample_mean <- vapply(seq_along(batch), function(i) {
+  base_mean * batch_effect[as.character(batch[i])] *
+    ifelse(group[i] == "treated", group_effect, 1)
+}, numeric(n_genes))
+
+counts <- vapply(seq_along(batch), function(i) {
+  stats::rnbinom(
+    n_genes,
+    mu = sample_mean[, i],
+    size = batch_size[as.character(batch[i])]
+  )
+}, numeric(n_genes))
+
+dimnames(counts) <- list(
+  paste0("gene_", seq_len(n_genes)),
+  paste0("sample_", seq_len(ncol(counts)))
+)
+
+fit <- combat_ref_ql(
+  counts,
+  batch = batch,
+  group = group,
+  verbose = FALSE
+)
+```
+
+## Diagnostic overview
+
+```{r diagnostic-overview, fig.width=9, fig.height=7}
+ggplot2::autoplot(fit)
+```
+
+The default overview is the first visual QC step after fitting. It combines
+reference selection, correction confidence, empirical-Bayes moderation, and
+gene outcomes. These are model and correction diagnostics; they do not by
+themselves establish complete batch removal or preservation of every biological
+signal.
+
+## Understanding the overview
+
+| Panel | Diagnostic | Interpretation |
+|:--|:--|:--|
+| Reference selection | Batch reference scores | Why a particular batch was selected |
+| Correction confidence | Confidence-score distributions | Statistical support for source-to-reference corrections |
+| Empirical-Bayes moderation | Raw versus posterior batch effects | Degree of moderation |
+| Gene outcomes | Adjusted, unsupported, and failed genes | Overall correction outcome |
+
+For the score definition and its limitations, see [Input sanity and correction
+confidence](input-sanity-and-confidence.html). The reference criterion and
+moderation model are described in [Method](method.html).
+
+## Individual diagnostics
+
+### Reference selection
+
+```{r plot-reference, fig.width=6.5, fig.height=4.5}
+ggplot2::autoplot(fit, type = "reference")
+```
+
+Each point is a batch and the x-axis is its reference-selection score. The
+selected batch is marked directly in the plot. Automatic selection uses the
+package's biologically adjusted within-batch criterion; the score is intended
+to explain the algorithm's choice, not to define a universally best batch
+outside that criterion.
+
+### Correction confidence
+
+```{r plot-confidence, fig.width=6.5, fig.height=4.5}
+ggplot2::autoplot(fit, type = "confidence")
+```
+
+Scores summarize each gene-by-source-batch correction and range from 0 to 1.
+The boxplots show their distribution for each source batch. Lower scores can
+reflect limited replication, weak residual information, dispersion fallback, or
+mapping problems. The confidence score is a reliability/support diagnostic,
+not a posterior probability or p-value. See [Input sanity and correction
+confidence](input-sanity-and-confidence.html) for the exact definition.
+
+### Empirical-Bayes moderation
+
+```{r plot-shrinkage, fig.width=6.5, fig.height=4.5}
+ggplot2::autoplot(fit, type = "shrinkage")
+```
+
+The dashed line is the identity line. Points near it changed little after
+moderation; deviations show how the raw batch-effect estimate changed after
+empirical-Bayes moderation. Each facet is a source batch, making it easier to
+see how moderation stabilizes noisy estimated effects.
+
+### Gene outcomes
+
+```{r plot-outcomes, fig.width=6.5, fig.height=4.5}
+ggplot2::autoplot(fit, type = "outcomes")
+```
+
+The outcome counts distinguish `adjusted`, `unsupported`, and `failed` genes.
+An unsupported gene lacks sufficient support for a reliable correction; it is
+not the same as a failed numerical correction. These categories correspond to
+the status recorded in `fit@gene_status`.
+
+## Customizing an individual plot
+
+Individual diagnostics are ordinary ggplot objects, so standard ggplot2
+layers, labels, scales, and themes can be added directly.
+
+```{r customize-confidence, fig.width=7, fig.height=5}
+p <- ggplot2::autoplot(fit, type = "confidence")
+
+p +
+  ggplot2::labs(title = "Confidence by source batch") +
+  ggplot2::theme(
+    axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)
+  )
+```
+
+## Which view should I use?
+
+Use `ggplot2::autoplot(fit)` for routine post-fit QC and a specific `type` when
+inspecting or presenting one diagnostic. Use the underlying tables when
+numeric detail is required:
+
+```{r diagnostic-tables, eval=FALSE}
+fit@diagnostics$batches
+fit@diagnostics$correction_confidence
+fit@diagnostics$batch_contrasts
+fit@diagnostics$outcomes
+```
+
+These plots show reference-selection behavior, correction support,
+empirical-Bayes moderation, and adjustment outcomes. They do not independently
+demonstrate absence of residual confounding, complete removal of unwanted
+structure, or preservation of every biological signal. For differential-
+expression inference, use the original counts and model batch directly in the
+inferential design, as described in [Getting started](getting-started.html).
