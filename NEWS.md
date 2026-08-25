@@ -9,6 +9,8 @@
 - Added a dedicated diagnostic-plots vignette showing the four `autoplot()`
   diagnostics individually and as the default 2 × 2 overview, with pkgdown
   website integration.
+- Updated the plotting vignette to use a compact bundled subset of the real
+  GFRN benchmark, with pinned-source provenance and no build-time download.
 
 # combatrefql 0.0.3
 

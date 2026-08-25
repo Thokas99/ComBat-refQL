@@ -5,6 +5,7 @@
 ^validation$
 ^LICENSES$
 ^\.claude$
+^data-raw$
 ^\.gitnexus$
 ^AGENTS\.md$
 ^CLAUDE\.md$

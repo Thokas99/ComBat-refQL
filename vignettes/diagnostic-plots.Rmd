@@ -24,50 +24,55 @@ ComBat-refQL stores detailed diagnostics during fitting. `ggplot2::autoplot()`
 provides a compact visual interface to the main diagnostics without requiring
 users to manually extract the underlying tables.
 
-## Reproducible example
+## GFRN benchmark
 
-The example below has three balanced batches, a biological group effect, and
-batch-dependent count variability. The reference batch has more stable counts,
-so automatic reference selection has a clear candidate while the example stays
-small enough for a vignette build.
+This vignette uses a compact subset of the real Growth Factor Receptor Network
+(GFRN) RNA-seq dataset used in the ComBat-seq and ComBat-ref real-data
+benchmarks. Human mammary epithelial cells were transfected with HER2, EGFR,
+KRAS, or GFP control constructs across three experimental batches. GFP
+controls are represented across batches, making the dataset a useful real-world
+example of technical batch structure alongside known biological perturbations.
+The original data are available from GEO under [GSE83083](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE83083)
+and [GSE59765](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE59765).
 
-```{r synthetic-fit, results='hide'}
-set.seed(20260825)
+The original GFRN study is [Activity of distinct growth factor receptor network
+components in breast tumors uncovers two biologically relevant
+subtypes](https://pmc.ncbi.nlm.nih.gov/articles/PMC5406893/). Related methods
+are described in the [ComBat-seq paper](https://doi.org/10.1093/nargab/lqaa078)
+and the [ComBat-ref paper](https://doi.org/10.1016/j.csbj.2024.12.010).
+The bundled object was prepared from the commit-pinned
+[ComBat-ref repository](https://github.com/xiaoyu12/Combat-ref/tree/f0c6d3f313e9f1f29de2c8c8f12b98113443be55)
+using its `real_data_application/signature_data.rds` source file.
 
-n_genes <- 120L
-batch <- factor(rep(c("reference", "batch_B", "batch_C"), each = 4L))
-group <- factor(rep(rep(c("control", "treated"), each = 2L), 3L))
+To keep package builds lightweight, the package bundles a deterministic subset
+of 1,000 well-supported genes while retaining all 47 selected samples, their
+original count values, batch labels, and biological labels. The preparation
+script uses genes observed with a positive count in every selected sample, then
+orders eligible genes by decreasing mean count with gene IDs as deterministic
+tie-breakers. It does not select genes using correction results, differential
+expression, or visual appearance.
 
-base_mean <- stats::rgamma(n_genes, shape = 8, rate = 0.2)
-group_effect <- ifelse(seq_len(n_genes) <= n_genes / 2, 1.5, 1)
-batch_effect <- c(reference = 1, batch_B = 1.8, batch_C = 0.65)
-batch_size <- c(reference = 20, batch_B = 6, batch_C = 6)
-
-sample_mean <- vapply(seq_along(batch), function(i) {
-  base_mean * batch_effect[as.character(batch[i])] *
-    ifelse(group[i] == "treated", group_effect, 1)
-}, numeric(n_genes))
-
-counts <- vapply(seq_along(batch), function(i) {
-  stats::rnbinom(
-    n_genes,
-    mu = sample_mean[, i],
-    size = batch_size[as.character(batch[i])]
-  )
-}, numeric(n_genes))
-
-dimnames(counts) <- list(
-  paste0("gene_", seq_len(n_genes)),
-  paste0("sample_", seq_len(ncol(counts)))
+```{r gfrn-fit, results='hide'}
+gfrn_file <- system.file(
+  "extdata",
+  "gfrn-vignette.rds",
+  package = "combatrefql"
 )
 
+gfrn <- readRDS(gfrn_file)
+
 fit <- combat_ref_ql(
-  counts,
-  batch = batch,
-  group = group,
+  gfrn$counts,
+  batch = gfrn$batch,
+  group = gfrn$group,
   verbose = FALSE
 )
 ```
+
+The bundled subset retains the biological labels `gfp`, `her2`, `egfr`, and
+`kraswt` and the original batch labels `1`, `2`, and `3`. It is provided solely
+as a compact reproducible documentation example; it is not the complete GFRN
+dataset and does not imply that ComBat-refQL generated the original data.
 
 ## Diagnostic overview
 
