@@ -120,6 +120,17 @@ information, and full timing data. See [Input sanity and correction
 confidence](https://thokas99.github.io/ComBat-refQL/articles/input-sanity-and-confidence.html)
 for interpretation of replication, design association, and confidence labels.
 
+For a compact diagnostic overview, use the ggplot2-compatible plotting method:
+
+```r
+ggplot2::autoplot(fit)
+ggplot2::autoplot(fit, type = "confidence")
+```
+
+The default is a 2 × 2 overview of reference selection, correction confidence,
+empirical-Bayes moderation, and gene outcomes. Individual panels are ordinary
+ggplot2 plots and can be customized with standard ggplot2 syntax.
+
 ## Reference selection
 
 Choose `reference` explicitly when a target batch is scientifically preferred.

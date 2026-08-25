@@ -3,3 +3,5 @@
 export(CombatRefQLFit)
 export(CombatRefQLSummary)
 export(combat_ref_ql)
+importFrom(ggplot2,autoplot)
+importFrom(patchwork,wrap_plots)

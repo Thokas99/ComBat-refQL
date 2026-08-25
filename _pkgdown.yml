@@ -39,6 +39,9 @@ reference:
   contents:
   - CombatRefQLFit
   - CombatRefQLSummary
+- title: Diagnostics
+  contents:
+  - autoplot
 
 articles:
 - title: Guides
