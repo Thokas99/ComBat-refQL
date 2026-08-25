@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use ComBat-refQL, please cite it as below."
 title: "ComBat-refQL"
 type: software
-version: "0.0.3"
-date-released: 2026-08-07
+version: "0.0.4"
+date-released: 2026-08-25
 license: MIT
 repository-code: "https://github.com/Thokas99/ComBat-refQL"
 url: "https://thokas99.github.io/ComBat-refQL/"

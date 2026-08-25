@@ -1,7 +1,8 @@
 test_that("startup banner is versioned and suppressible", {
   attach <- getFromNamespace(".onAttach", "combatrefql")
+  version <- as.character(utils::packageVersion("combatrefql"))
   expect_message(attach(.libPaths()[1L], "combatrefql"),
-    "ComBat-refQL 0.0.3", fixed = TRUE)
+    paste0("ComBat-refQL ", version), fixed = TRUE)
   expect_silent(suppressPackageStartupMessages(
     attach(.libPaths()[1L], "combatrefql")))
 })

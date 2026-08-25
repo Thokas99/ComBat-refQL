@@ -1,3 +1,12 @@
+# combatrefql 0.0.4
+
+- Added a ggplot2-compatible `autoplot()` interface with a default 2 × 2
+  diagnostic overview and individual reference, confidence, moderation, and
+  outcome plots.
+- Added `ggplot2` and `patchwork` as runtime plotting dependencies.
+- Simplified the package startup message and refreshed the README and package
+  reference documentation.
+
 # combatrefql 0.0.3
 
 ## User interface
@@ -14,16 +23,12 @@
   outcomes, correction confidence, and interpretable batch diagnostics.
 - Retained detailed diagnostics and timing information inside fitted objects
   for reproducibility and inspection.
-- Added a ggplot2-compatible `autoplot()` interface with a default 2 × 2
-  diagnostic overview and individual reference, confidence, moderation, and
-  outcome plots.
 
 ## Documentation
 
 - Expanded downstream-analysis guidance.
 - Redesigned the README and pkgdown website.
 - Refreshed examples, vignettes, documentation, and release metadata.
-- Simplified the package startup message.
 
 # combatrefql 0.0.2
 

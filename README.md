@@ -15,6 +15,9 @@ an observed reference batch while preserving modelled biological structure.
 [Method](https://thokas99.github.io/ComBat-refQL/articles/method.html) ·
 [Validation](https://thokas99.github.io/ComBat-refQL/articles/validation.html)
 
+**Current release: 0.0.4** ·
+[release notes](https://github.com/Thokas99/ComBat-refQL/releases/tag/v0.0.4)
+
 ## Highlights
 
 - **Reference-based adjustment** — maps source batches toward one observed
