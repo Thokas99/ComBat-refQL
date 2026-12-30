@@ -28,6 +28,8 @@ An optional second argument runs one case only, for example
 All cases use the default automatic reference selection. `gfrn_full` and `nasa`
 use the pinned inputs and filtering of [validation](../validation/README.md),
 loaded by the same functions, and share its download cache.
+`prepare_validation()` renames the genes of these two cases to `g1` to `gN` after
+filtering, so equal identifiers do not prove that the same genes were kept.
 
 `baseline` saves timings, results and the environment to
 `benchmarks/.cache/baseline.rds`, which Git ignores. With a case name it
@@ -61,6 +63,9 @@ For every case, whether or not it passes, `compare` then prints:
 - for `gfrn_full` and `nasa`, the raw and adjusted validation alignment metrics.
 
 Values that cannot be computed because genes or rows no longer match are `NA`.
+The largest score difference is also `NA` when a score changed between `NA` and a
+number. If the adjusted counts do not have the dimensions of the input,
+reference-batch invariance is `FALSE` and the alignment metrics are left out.
 
 `compare` exits with a non-zero status if any adjusted count differs, if either
 of the two validity checks fails, or if `model`, `gene_status` or any table in

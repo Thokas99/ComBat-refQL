@@ -93,19 +93,21 @@ run_case <- function(name) {
   diagnostics$mapping$seconds <- NULL
   reference <- fit@specification$reference_batch
   in_reference <- data$batch == reference
+  # A change that drops genes or samples must still reach the parity report.
+  same_shape <- identical(dim(fit@counts), dim(data$counts))
   list(
     environment = current_environment,
     seconds = c(stats::setNames(timing$seconds, timing$stage), wall = wall),
     counts = fit@counts,
     reference = reference,
-    reference_invariant =
+    reference_invariant = same_shape &&
       all(fit@counts[, in_reference] == data$counts[, in_reference]),
     integer_counts = all(is.finite(fit@counts) & fit@counts >= 0 &
       fit@counts == round(fit@counts)),
     model = fit@model,
     gene_status = fit@gene_status,
     diagnostics = diagnostics,
-    alignment = if (name %in% real_cases) cbind(
+    alignment = if (name %in% real_cases && same_shape) cbind(
       raw = alignment_metrics(data$counts, data$batch, data$group),
       adjusted = alignment_metrics(fit@counts, data$batch, data$group))
   )
@@ -163,7 +165,8 @@ print_parity <- function(saved, result) {
     "largest confidence score difference" = max(score)
   )
   cat(sprintf("  %-36s %s\n", names(report), report), sep = "")
-  if (is.null(result$alignment)) return(invisible())
+  if (is.null(saved$alignment) || is.null(result$alignment))
+    return(invisible())
   cat(sprintf("  %-56s %10s %10s\n", "alignment metric", "before", "after"))
   for (kind in colnames(result$alignment))
     cat(sprintf("  %-56s %10.7f %10.7f\n",
