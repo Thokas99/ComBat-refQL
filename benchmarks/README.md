@@ -1,9 +1,9 @@
 # Benchmarks
 
 `run.R` times `combat_ref_ql()` and checks that a change did not alter its
-results. It needs `devtools` and loads the package from the source tree. The two
-full real datasets also need `SummarizedExperiment` (GFRN) and, on first use, a
-network connection.
+results. It needs `devtools` and loads the package from the source tree,
+recompiling any native code without debug flags. The two full real datasets also
+need `SummarizedExperiment` (GFRN) and, on first use, a network connection.
 
 Run from the package root, once before a change and once after it:
 
@@ -32,8 +32,11 @@ loaded by the same functions, and share its download cache.
 filtering, so equal identifiers do not prove that the same genes were kept.
 
 `baseline` saves timings, results and the environment to
-`benchmarks/.cache/baseline.rds`, which Git ignores. With a case name it
-replaces that case and keeps the others.
+`benchmarks/.cache/baseline.rds`, which Git ignores. The file is written after
+each case, so a later failure keeps the finished ones. A run of all cases
+replaces the whole file, and `compare` stops if a case is missing from it. With a
+case name, `baseline` replaces that case and keeps the others, so their commit
+and environment can differ. Both are stored with each case.
 
 Each run prints and saves the Git commit and whether the tree was modified, the
 R, edgeR and limma versions, the BLAS library, the CPU model, the number of
@@ -68,11 +71,12 @@ number. If the adjusted counts do not have the dimensions of the input,
 reference-batch invariance is `FALSE` and the alignment metrics are left out.
 
 `compare` exits with a non-zero status if any adjusted count differs, if either
-of the two validity checks fails, or if `model`, `gene_status` or any table in
-`fit@diagnostics` (except `timing` and `mapping$seconds`) differs. In those,
-non-numeric values and attributes must be identical and numbers must agree to
-1e-10 (absolute below magnitude 1, relative above it). `NA` and `NaN` are not
-equal.
+of the two validity checks fails, or if `samples`, `specification`, `model`,
+`gene_status` or any table in `fit@diagnostics` (except `timing` and
+`mapping$seconds`) differs. In those, non-numeric values and attributes must be
+identical and numbers must agree to 1e-10 (absolute below magnitude 1, relative
+above it). `NA` and `NaN` are not equal. A failed table is listed with its
+largest numeric difference on that same scale, when numbers are what differ.
 
 ## Measured times
 

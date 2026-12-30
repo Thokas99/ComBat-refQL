@@ -13,7 +13,11 @@ if (!mode %in% c("baseline", "compare") || length(only) > 1L ||
     paste(case_names, collapse = "|"), "]", call. = FALSE)
 selected_cases <- if (length(only)) only else case_names
 
-baseline <- if (file.exists(baseline_file)) readRDS(baseline_file) else list()
+# A run of all cases starts from nothing, so that cases it does not reach are
+# missing from the saved file instead of being left over from an earlier run.
+refresh_all <- mode == "baseline" && !length(only)
+baseline <- if (!refresh_all && file.exists(baseline_file))
+  readRDS(baseline_file) else list()
 if (mode == "compare") {
   missing_cases <- setdiff(selected_cases, names(baseline))
   if (length(missing_cases))
@@ -21,7 +25,9 @@ if (mode == "compare") {
       ". Run `Rscript benchmarks/run.R baseline` first.", call. = FALSE)
 }
 
-suppressMessages(devtools::load_all(".", quiet = TRUE))
+# A future native backend must not be timed as a debug build.
+suppressMessages(devtools::load_all(".", quiet = TRUE, recompile = TRUE,
+  debug = FALSE))
 source("validation/real_data/common.R")
 source("validation/real_data/gfrn/run.R")
 source("validation/real_data/nasa/run.R")
@@ -104,6 +110,8 @@ run_case <- function(name) {
       all(fit@counts[, in_reference] == data$counts[, in_reference]),
     integer_counts = all(is.finite(fit@counts) & fit@counts >= 0 &
       fit@counts == round(fit@counts)),
+    samples = fit@samples,
+    specification = fit@specification,
     model = fit@model,
     gene_status = fit@gene_status,
     diagnostics = diagnostics,
@@ -130,6 +138,17 @@ agrees <- function(a, b, tolerance = 1e-10) {
   identical(is.na(a), is.na(b)) && identical(is.nan(a), is.nan(b)) &&
     all(a == b | (is.finite(a) & abs(a - b) <= tolerance * pmax(1, abs(a))),
       na.rm = TRUE)
+}
+
+# Largest difference between matching numbers, on the scale agrees() uses. Zero
+# when the difference is not in the numbers, such as a changed label or shape.
+largest_difference <- function(a, b) {
+  if (length(a) != length(b)) return(0)
+  if (is.list(a) && is.list(b))
+    return(max(0, unlist(Map(largest_difference, a, b))))
+  if (!is.numeric(a) || !is.numeric(b)) return(0)
+  difference <- abs(a - b) / pmax(1, abs(a))
+  max(0, difference[which(a != b)], na.rm = TRUE)
 }
 
 count_changed <- function(a, b)
@@ -174,8 +193,9 @@ print_parity <- function(saved, result) {
       result$alignment[, kind]), sep = "")
 }
 
-# model, gene_status and every diagnostic table, compared by the same rule.
-tables <- function(x) c(x[c("model", "gene_status")], x$diagnostics)
+# The other slots and every diagnostic table, compared by the same rule.
+tables <- function(x)
+  c(x[c("samples", "specification", "model", "gene_status")], x$diagnostics)
 
 failures <- character()
 for (name in selected_cases) {
@@ -186,6 +206,8 @@ for (name in selected_cases) {
     cat(sprintf("  %-20s %9.3f s\n", names(result$seconds), result$seconds),
       sep = "")
     baseline[[name]] <- result
+    dir.create(dirname(baseline_file), showWarnings = FALSE, recursive = TRUE)
+    saveRDS(baseline, baseline_file)
     next
   }
   saved <- baseline[[name]]
@@ -208,20 +230,23 @@ for (name in selected_cases) {
   before <- tables(saved)
   after <- tables(result)
   checked <- union(names(before), names(after))
+  failed <- checked[!vapply(checked, function(table)
+    agrees(before[[table]], after[[table]]), logical(1))]
+  described <- vapply(failed, function(table) {
+    size <- largest_difference(before[[table]], after[[table]])
+    if (size > 0) sprintf("%s (largest difference %.2g)", table, size) else table
+  }, character(1))
   different <- c(
     if (!identical(result$counts, saved$counts)) "adjusted counts",
     if (!result$reference_invariant) "reference batch counts",
     if (!result$integer_counts) "integer counts",
-    checked[!vapply(checked, function(table)
-      agrees(before[[table]], after[[table]]), logical(1))]
+    described
   )
   if (length(different))
     failures <- c(failures, paste0(name, ": ", paste(different, collapse = ", ")))
 }
 
 if (mode == "baseline") {
-  dir.create(dirname(baseline_file), showWarnings = FALSE, recursive = TRUE)
-  saveRDS(baseline, baseline_file)
   cat("\nSaved", baseline_file, "\n")
 } else if (length(failures)) {
   cat("\nFAILED, results differ from the baseline:\n",

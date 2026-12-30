@@ -17,8 +17,8 @@ Rscript validation/run_all.R
 ```
 
 The runner downloads commit-pinned inputs into ignored `validation/.cache/`,
-measures raw and adjusted alignment, checks adjusted regression anchors and
-exact reference invariance, then writes:
+measures raw and adjusted alignment, checks raw and adjusted regression anchors
+and exact reference invariance, then writes:
 
 - `real_data_metrics.tsv`: retained dimensions, selected reference, outcomes,
   alignment diagnostics, transformation magnitude, and reference invariance;
@@ -26,7 +26,7 @@ exact reference invariance, then writes:
 
 For conditional batch R2, mean-alignment RMSE, and residual logCPM variance
 alignment, smaller is better. Raw columns make the direction and magnitude of
-change auditable; adjusted columns are the prespecified regression anchors.
+change auditable; both are checked against prespecified regression anchors.
 The residual-variance score is not negative-binomial dispersion, and neither
 dataset provides uniform biological ground truth.
 

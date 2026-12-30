@@ -1,4 +1,4 @@
-# Prepare the compact real-data example used by vignettes/diagnostic-plots.Rmd.
+# Prepare the compact real-data example used by the package documentation and benchmarks.
 # The source is the GFRN benchmark derived from GEO GSE83083 and GSE59765.
 # This derived object is solely a lightweight reproducible documentation
 # example; it is not a replacement for the complete upstream dataset.

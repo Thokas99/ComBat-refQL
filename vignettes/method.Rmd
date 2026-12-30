@@ -18,7 +18,8 @@ $$
 For reference batch $r$, the transport estimand is
 $\delta_{gb}=\gamma_{gb}-\gamma_{gr}$. The design must identify batch separately
 from supplied biological groups and covariates. Genes that are all zero in at
-least one batch are not modelled and keep their original counts.
+least one batch are left out of the model fit and mapping and keep their original
+counts.
 
 ## Reference selection
 
