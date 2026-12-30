@@ -3,7 +3,8 @@
 - `combat_ref_ql()` has a new last argument, `nthreads` (default 1), for the
   edgeR quasi-likelihood fits. Results do not depend on it, and the other stages
   run serially.
-- The minimum edgeR version is now 5.0.0.
+- The minimum R version is now 4.6 and the minimum edgeR version is now 5.0.0,
+  which Bioconductor 3.24 provides.
 
 # combatrefql 0.0.5
 

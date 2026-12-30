@@ -216,12 +216,15 @@ for (name in selected_cases) {
   saved <- baseline[[name]]
   # The commit and dirty flag are expected to change between the two runs.
   fields <- setdiff(names(result$environment), c("commit", "dirty"))
-  moved <- fields[result$environment[fields] != saved$environment[fields]]
+  # An older baseline can lack a field.
+  old <- stats::setNames(saved$environment[fields], fields)
+  old[is.na(old)] <- "not recorded"
+  moved <- fields[result$environment[fields] != old]
   cat(sprintf("  baseline commit %s, dirty %s\n",
     saved$environment[["commit"]], saved$environment[["dirty"]]))
   if (length(moved))
     cat(sprintf("  WARNING: %s differs: %s -> %s\n", moved,
-      saved$environment[moved], result$environment[moved]), sep = "")
+      old[moved], result$environment[moved]), sep = "")
   stages <- union(names(result$seconds), names(saved$seconds))
   stages <- c(setdiff(stages, c("total", "wall")), "total", "wall")
   before <- saved$seconds[stages]

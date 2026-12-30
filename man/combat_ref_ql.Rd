@@ -42,7 +42,11 @@ batch is selected from biologically adjusted within-batch QL fits.}
 runtime messages. Warnings and errors are not suppressed when \code{FALSE}.}
 
 \item{nthreads}{Positive number of threads for the edgeR quasi-likelihood
-fits only. Results do not depend on it. All other stages run serially.}
+fits only. Results do not depend on it. All other stages run serially.
+edgeR caps the count at the OpenMP maximum, so with \code{OMP_NUM_THREADS=1}
+the fits stay on one thread. After a call with more than one thread, a
+forked worker (for example from \code{parallel::mclapply()}) that also uses more
+than one thread can hang, so use \code{nthreads = 1} in forked workers.}
 }
 \value{
 A validated \link{CombatRefQLFit} object with adjusted counts and structured

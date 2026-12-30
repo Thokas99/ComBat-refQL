@@ -10,16 +10,14 @@ anchors <- data.frame(
   raw_conditional_batch_r2 = c(0.5494121, 0.8390334),
   raw_descriptive_residual_logcpm_variance_alignment =
     c(0.2701446, 0.5302757),
-  mean_alignment_rmse = c(0.0812774, 0.1917808),
-  conditional_batch_r2 = c(0.0311140, 0.1007872),
-  descriptive_residual_logcpm_variance_alignment = c(0.1777319, 0.0929263)
+  mean_alignment_rmse = c(0.0813263, 0.1917745),
+  conditional_batch_r2 = c(0.0310240, 0.1007845),
+  descriptive_residual_logcpm_variance_alignment = c(0.1778639, 0.0929299)
 )
 matched <- anchors[match(metrics$dataset, anchors$dataset), ]
-# limma 4, used by edgeR 5, changed the robust prior degrees of freedom, which
-# moves these metrics by up to 0.3%. benchmarks/run.R checks exact parity.
 for (column in setdiff(names(anchors), "dataset"))
   stopifnot(isTRUE(all.equal(metrics[[column]], matched[[column]],
-    tolerance = 5e-3)))
+    tolerance = 5e-4)))
 stopifnot(all(metrics$reference_invariant))
 
 utils::write.table(metrics, "validation/real_data_metrics.tsv", sep = "\t",

@@ -149,8 +149,9 @@ earlier edgeR release, so the edgeR times differ from the table above.
 
 ### Inside edgeR: 8.0 s (45%)
 
-These times can only be reduced by calling edgeR differently, which changes the
-method.
+The `estimateDisp` time can only be reduced by calling edgeR differently, which
+changes the method. The `glmQLFit` fits can also use several threads
+(`nthreads`), which does not change the results.
 
 | edgeR call | Called from | Seconds |
 |------------|-------------|--------:|

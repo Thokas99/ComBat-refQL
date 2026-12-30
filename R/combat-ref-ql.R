@@ -22,6 +22,10 @@
 #'   runtime messages. Warnings and errors are not suppressed when `FALSE`.
 #' @param nthreads Positive number of threads for the edgeR quasi-likelihood
 #'   fits only. Results do not depend on it. All other stages run serially.
+#'   edgeR caps the count at the OpenMP maximum, so with `OMP_NUM_THREADS=1`
+#'   the fits stay on one thread. After a call with more than one thread, a
+#'   forked worker (for example from `parallel::mclapply()`) that also uses more
+#'   than one thread can hang, so use `nthreads = 1` in forked workers.
 #' @return A validated [CombatRefQLFit] object with adjusted counts and structured
 #'   input, batch-quality, and correction-confidence diagnostics.
 #' @examples

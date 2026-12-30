@@ -23,7 +23,8 @@ on one scale.
 pak::pak("Thokas99/ComBat-refQL")
 ```
 
-ComBat-refQL requires R 4.3 or later and edgeR 5.0 or later.
+ComBat-refQL requires R 4.6 or later with Bioconductor 3.24 (edgeR 5.0 or
+later).
 
 ## Quick start
 
@@ -103,8 +104,8 @@ better):
 
 | Dataset | Conditional batch R² | Mean-alignment RMSE | Residual variance alignment |
 |---|---:|---:|---:|
-| GFRN | 0.54941 → 0.03111 | 1.19145 → 0.08128 | 0.27014 → 0.17773 |
-| NASA GeneLab | 0.83903 → 0.10079 | 1.38250 → 0.19178 | 0.53028 → 0.09293 |
+| GFRN | 0.54941 → 0.03102 | 1.19145 → 0.08133 | 0.27014 → 0.17786 |
+| NASA GeneLab | 0.83903 → 0.10078 | 1.38250 → 0.19177 | 0.53028 → 0.09293 |
 
 These measure alignment, not recovery of a known biological truth. See the
 [validation article](https://thokas99.github.io/ComBat-refQL/articles/validation.html).
