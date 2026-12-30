@@ -4,9 +4,19 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+# A newer push to a pull request replaces the run in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   R-CMD-check:
+    # macOS runners are often unavailable, which fails the run without testing
+    # anything, so macOS runs weekly and on request only.
     name: R-CMD-check (${{ matrix.os }}, Bioconductor ${{ matrix.bioc }})
     runs-on: ${{ matrix.os }}
     env:
@@ -15,9 +25,9 @@ jobs:
       fail-fast: false
       matrix:
         # Bioconductor 3.24 has edgeR 5, the oldest version the package accepts.
-        include:
-          - {os: ubuntu-latest, r: release, bioc: "3.24"}
-          - {os: macos-latest, r: release, bioc: "3.24"}
+        os: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        r: [release]
+        bioc: ["3.24"]
 
     steps:
       - uses: actions/checkout@v7
