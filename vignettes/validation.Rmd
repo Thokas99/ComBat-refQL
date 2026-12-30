@@ -10,8 +10,9 @@ vignette: >
 ## Datasets
 
 The suite reuses the count matrices and sample definitions from the archived
-ComBat-ref implementation. GFRN retains 47 samples across six biological
-signatures. The NASA collection combines mouse liver studies OSD/GLDS 47, 48,
+ComBat-ref implementation. GFRN retains 47 samples in three batches and four
+biological groups: GFP controls (three source labels, merged), HER2, EGFR and
+wild-type KRAS. The NASA collection combines mouse liver studies OSD/GLDS 47, 48,
 137, 173, 242, and 245; GLDS-168 is excluded to match the ComBat-ref analysis.
 Condition is the protected biological factor and study-mission is the batch.
 The source files are pinned to ComBat-ref commit
@@ -22,6 +23,9 @@ library preparation as major technical variables in seven combined GeneLab
 mouse-liver RNA-seq datasets ([doi:10.3389/fspas.2023.1200132](https://doi.org/10.3389/fspas.2023.1200132)).
 
 ## Reproduce
+
+Run this from a checkout of the repository. It needs `devtools`,
+`SummarizedExperiment` and, on first use, a network connection.
 
 ```{r, eval=FALSE}
 system("Rscript validation/run_all.R")
@@ -36,14 +40,13 @@ metrics
 | GFRN | 0.54941 -> 0.03111 | 1.19145 -> 0.08128 | 0.27014 -> 0.17773 |
 | NASA GeneLab | 0.83903 -> 0.10079 | 1.38250 -> 0.19178 | 0.53028 -> 0.09293 |
 
-`validation/run_all.R` checks these regression anchors directly against the TSV
-output. Reference counts are exactly invariant in both datasets, and the TSV
-also records retained samples/genes, outcomes, reference batch, and
+`validation/run_all.R` stops unless these raw and adjusted values are reproduced
+and reference counts are exactly invariant in both datasets, then writes the
+TSV, which also records retained samples/genes, outcomes, reference batch, and
 transformation magnitude.
 
 For all three diagnostics, smaller values indicate closer cross-batch
-alignment after conditioning on biology. The table reports both raw and
-adjusted values; the adjusted values remain regression anchors. Residual logCPM
+alignment after conditioning on biology. Residual logCPM
 variance alignment is descriptive, not negative-binomial dispersion. Neither
 dataset provides uniform biological ground truth, so the suite tests alignment
 and invariants rather than claiming biological superiority.

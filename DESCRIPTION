@@ -1,6 +1,6 @@
 Package: combatrefql
 Title: Reference-Batch Adjustment of Bulk RNA-Seq Counts
-Version: 0.0.4
+Version: 0.0.4.9000
 Authors@R: c(
     person(
       "Xiaoyu",
@@ -30,14 +30,12 @@ Imports:
     patchwork,
     stats
 Suggests:
-    devtools,
     knitr,
     rmarkdown,
-    SummarizedExperiment,
     testthat (>= 3.0.0)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.2
 URL: https://thokas99.github.io/ComBat-refQL/,
     https://github.com/Thokas99/ComBat-refQL
 BugReports: https://github.com/Thokas99/ComBat-refQL/issues

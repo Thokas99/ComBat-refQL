@@ -3,7 +3,7 @@ bibentry(
   title = "ComBat-refQL: Reference-Batch Adjustment for RNA-Seq Counts",
   author = person("Thomas", "Sirchi"),
   year = "2026",
-  note = "R package version 0.0.4",
+  note = paste("R package version", meta$Version),
   url = "https://github.com/Thokas99/ComBat-refQL"
 )
 
@@ -13,6 +13,8 @@ bibentry(
   author = person("Xiaoyu", "Zhang"),
   journal = "Computational and Structural Biotechnology Journal",
   year = "2025",
+  volume = "27",
+  pages = "58-64",
   doi = "10.1016/j.csbj.2024.12.010",
   pmid = "39802213"
 )

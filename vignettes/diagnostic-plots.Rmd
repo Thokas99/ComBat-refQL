@@ -29,9 +29,10 @@ users to manually extract the underlying tables.
 This vignette uses a compact subset of the real Growth Factor Receptor Network
 (GFRN) RNA-seq dataset used in the ComBat-seq and ComBat-ref real-data
 benchmarks. Human mammary epithelial cells were transfected with HER2, EGFR,
-KRAS, or GFP control constructs across three experimental batches. GFP
-controls are represented across batches, making the dataset a useful real-world
-example of technical batch structure alongside known biological perturbations.
+KRAS, or GFP control constructs across three experimental batches. GFP controls
+are in all three batches and each of the other constructs is in one, making the
+dataset a useful real-world example of technical batch structure alongside known
+biological perturbations.
 The original data are available from GEO under [GSE83083](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE83083)
 and [GSE59765](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE59765).
 
@@ -143,10 +144,11 @@ see how moderation stabilizes noisy estimated effects.
 ggplot2::autoplot(fit, type = "outcomes")
 ```
 
-The outcome counts distinguish `adjusted`, `unsupported`, and `failed` genes.
-An unsupported gene lacks sufficient support for a reliable correction; it is
-not the same as a failed numerical correction. These categories correspond to
-the status recorded in `fit@gene_status`.
+The bars show the proportion of `adjusted`, `unsupported`, and `failed` genes.
+An unsupported gene is all zero in at least one batch, so no correction is
+attempted; a failed gene could not be mapped numerically. Both keep their
+original counts. These categories correspond to the status recorded in
+`fit@gene_status`.
 
 ## Customizing an individual plot
 

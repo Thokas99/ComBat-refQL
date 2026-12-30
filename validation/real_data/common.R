@@ -38,7 +38,7 @@ alignment_metrics <- function(counts, batch, group) {
   )
 }
 
-run_validation <- function(counts, batch, group, dataset) {
+prepare_validation <- function(counts, batch, group) {
   batch <- droplevels(factor(batch))
   group <- droplevels(factor(group))
   keep <- rowSums(counts) > 0 & vapply(seq_len(nrow(counts)), function(i)
@@ -48,6 +48,14 @@ run_validation <- function(counts, batch, group, dataset) {
   storage.mode(counts) <- "double"
   dimnames(counts) <- list(paste0("g", seq_len(nrow(counts))),
     paste0("s", seq_len(ncol(counts))))
+  list(counts = counts, batch = batch, group = group)
+}
+
+run_validation <- function(counts, batch, group, dataset) {
+  data <- prepare_validation(counts, batch, group)
+  counts <- data$counts
+  batch <- data$batch
+  group <- data$group
 
   fit <- combat_ref_ql(counts, batch, group, verbose = FALSE)
   reference <- fit@specification$reference_batch

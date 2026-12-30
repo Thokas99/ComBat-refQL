@@ -11,3 +11,7 @@
 ^CLAUDE\.md$
 ^CITATION\.cff$
 ^pkgdown$
+^benchmarks$
+^\.superpowers$
+^\.codegraph$
+^LICENSE\.md$

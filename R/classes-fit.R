@@ -39,12 +39,8 @@ CombatRefQLFit <- S7::new_class("CombatRefQLFit", properties = list(
     "dispersion", "input", "design_entanglement", "batch_quality",
     "correction_confidence") %in% names(self@diagnostics)))
     errors <- c(errors, "@diagnostics is missing required tables")
-  batch_columns <- c("batch", "samples", "reference_score", "selected",
-    "selection_method", "local_formula", "local_columns", "dropped_columns",
-    "missing_levels", "fallback", "fallback_reason", "residual_df",
-    "effective_residual_information", "reference_eligible", "second_best", "score_margin")
   if (is.data.frame(self@diagnostics$batches) &&
-      !all(batch_columns %in% names(self@diagnostics$batches)))
+      !all(reference_table_columns %in% names(self@diagnostics$batches)))
     errors <- c(errors, "reference diagnostics are missing required columns")
   contrast_columns <- c("gene", "source_batch", "reference_batch",
     "raw_delta", "ql_variance", "ql_se", "prior_mean", "prior_variance",
