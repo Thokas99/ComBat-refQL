@@ -1,4 +1,4 @@
-# combatrefql (development version)
+# combatrefql 0.0.5
 
 - Fixed `combat_ref_ql()` failing with edgeR 5, where `glmQLFit()` no longer
   accepts `prior.count`. On the full validation datasets a small share of
