@@ -59,7 +59,7 @@ build_local_reference_design <- function(n, group = NULL, covariates = NULL) {
 }
 
 select_reference <- function(dge, batch, group = NULL, covariates = NULL,
-                             explicit = NULL) {
+                             explicit = NULL, nthreads = 1L) {
   if (!is.null(explicit)) {
     candidates <- levels(batch)
     return(list(
@@ -96,7 +96,8 @@ select_reference <- function(dge, batch, group = NULL, covariates = NULL,
     eligible <- sum(idx) > 1L
     fit <- if (!eligible || sum(keep) < 2L) NULL else try(
       edgeR::glmQLFit(local[keep, , keep.lib.sizes = TRUE], local_design$matrix,
-        dispersion = NULL, robust = TRUE, legacy = FALSE), silent = TRUE)
+        dispersion = NULL, robust = TRUE, legacy = FALSE, nthreads = nthreads),
+      silent = TRUE)
     score <- if (is.null(fit) || inherits(fit, "try-error") ||
       length(fit$dispersion) != 1L || !is.finite(fit$dispersion)) Inf else
       as.numeric(fit$dispersion)

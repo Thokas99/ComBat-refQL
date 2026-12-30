@@ -151,8 +151,25 @@ test_that("the public API exposes one integrated statistical method", {
   fit <- combat_ref_ql(z$counts, z$batch, z$group, reference = "1",
     verbose = FALSE)
   expect_identical(names(formals(combat_ref_ql)), c("counts", "batch", "group",
-    "covariates", "reference", "fractional_counts", "chunk_size", "verbose"))
+    "covariates", "reference", "fractional_counts", "chunk_size", "verbose",
+    "nthreads"))
   expect_identical(fit@specification$method,
     "ComBat-refQL integrated reference-batch adjustment")
   expect_identical(fit@counts[, z$batch == 1], z$counts[, z$batch == 1])
+})
+
+test_that("nthreads is validated and does not change results", {
+  z <- combatrefql_test_fixtures()[[1]]
+  # Automatic reference selection, so that all three QL fits get the argument.
+  one <- combat_ref_ql(z$counts, z$batch, z$group, verbose = FALSE)
+  two <- combat_ref_ql(z$counts, z$batch, z$group, verbose = FALSE,
+    nthreads = 2)
+  expect_identical(two@counts, one@counts)
+  expect_identical(two@model, one@model)
+  for (value in list(0, -1, 1.5, NA, Inf, c(1, 2), "2", TRUE, NULL, 3e9)) {
+    expect_error(
+      combat_ref_ql(z$counts, z$batch, z$group, verbose = FALSE,
+        nthreads = value),
+      class = "combatrefql_input_error", regexp = "nthreads")
+  }
 })

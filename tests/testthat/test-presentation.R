@@ -21,7 +21,7 @@ test_that("fitting output reports only the major stages", {
   expect_match(output, "Model fitted")
   expect_match(output, "Adjusted 4 | Unchanged 2 | Failed 0", fixed = TRUE)
   expect_match(output, "Runtime: [0-9.]+ s")
-  expect_false(any(grepl("Fitted preliminary model|Fitted final model|hierarchical batch-specific NB dispersion|Scored reference candidate|Mapped batch|edgeR v4|Model-fitting pipeline|preparation:|normalization:", output)))
+  expect_false(any(grepl("Fitted preliminary model|Fitted final model|hierarchical batch-specific NB dispersion|Scored reference candidate|Mapped batch|edgeR|Model-fitting pipeline|preparation:|normalization:", output)))
   expect_silent(combat_ref_ql(z$counts, z$batch, z$group, reference = "1",
     verbose = FALSE))
 })
@@ -75,13 +75,12 @@ test_that("adaptive EB preserves the fitted QL and dispersion model", {
     tolerance = 1e-12)
   expect_equal(unname(fit@model$nb_dispersion),
     rep(9.76562563324275e-06, 4L), tolerance = 1e-12)
-  # edgeR 4 and 5 differ by about 5e-10 here.
   expect_equal(unname(fit@model$ql_dispersion),
-    c(0.0311771154128187, 0.055907752553489, 0.10374820379279,
-      0.00708625931717186), tolerance = 1e-8)
+    c(0.0311771153988577, 0.0559077525485668, 0.103748203823168,
+      0.00708625930753161), tolerance = 1e-12)
   expect_equal(unname(fit@model$posterior_ql_dispersion),
-    c(0.031172337929441, 0.0558843287582505, 0.103795489369206,
-      0.00708642319654715), tolerance = 1e-8)
+    c(0.031172337915488, 0.055884328753331, 0.103795489399569,
+      0.00708642318690582), tolerance = 1e-12)
   expect_equal(unname(fit@model$batch_dispersion_shifts),
     c(0, -3.87215148833775e-10), tolerance = 1e-12)
   expect_equal(unname(fit@model$batch_dispersion_multipliers),

@@ -14,6 +14,15 @@ Rscript benchmarks/run.R baseline
 Rscript benchmarks/run.R compare
 ```
 
+The environment variable `REFQL_NTHREADS` (default 1) is passed to
+`combat_ref_ql()` as `nthreads`. To check that the thread count does not change
+the results, save the baseline with one thread and compare with more:
+
+```sh
+Rscript benchmarks/run.R baseline
+REFQL_NTHREADS=4 Rscript benchmarks/run.R compare
+```
+
 An optional second argument runs one case only, for example
 `Rscript benchmarks/run.R compare large`.
 
@@ -41,7 +50,8 @@ and environment can differ. Both are stored with each case.
 
 Each run prints and saves the Git commit and whether the tree was modified, the
 R, edgeR and limma versions, the BLAS library, the CPU model, the number of
-cores, and `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `RAYON_NUM_THREADS`.
+cores, `REFQL_NTHREADS`, and `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
+`RAYON_NUM_THREADS`.
 `compare` warns when anything other than the commit and the modified flag differs
 from the baseline.
 
@@ -83,25 +93,50 @@ largest numeric difference on that same scale, when numbers are what differ.
 ## Measured times
 
 AMD Ryzen AI 7 450 (16 threads), 28 GiB RAM, Linux 7.0.0, R 4.6.2,
-edgeR 4.10.7, limma 3.68.5, reference BLAS and LAPACK 3.12.1. Seconds:
+edgeR 5.0.1, limma 4.0.1, reference BLAS and LAPACK 3.12.1. Seconds with
+`REFQL_NTHREADS` at 1:
 
 | Stage | gfrn | small | medium | large | gfrn_full | nasa |
 |-------|-----:|------:|-------:|------:|----------:|-----:|
-| preparation | 0.002 | 0.002 | 0.008 | 0.015 | 0.011 | 0.012 |
-| normalization | 0.008 | 0.008 | 0.152 | 0.139 | 0.097 | 0.084 |
-| reference | 0.078 | 0.073 | 0.717 | 1.164 | 0.794 | 0.830 |
-| preliminary_ql_fit | 0.052 | 0.074 | 0.623 | 1.230 | 0.578 | 0.863 |
-| dispersion | 0.260 | 0.398 | 3.450 | 6.883 | 4.038 | 4.799 |
-| final_ql_fit | 0.031 | 0.054 | 0.524 | 1.041 | 0.518 | 0.758 |
-| contrast_moderation | 0.065 | 0.060 | 0.941 | 2.006 | 0.947 | 1.076 |
-| mapping | 0.048 | 0.016 | 0.244 | 0.466 | 0.438 | 0.331 |
-| diagnostics | 0.006 | 0.009 | 0.073 | 0.108 | 0.068 | 0.080 |
-| total | 0.552 | 0.697 | 6.736 | 13.061 | 7.492 | 8.843 |
-| wall | 0.554 | 0.699 | 6.743 | 13.074 | 7.505 | 8.852 |
+| preparation | 0.002 | 0.002 | 0.009 | 0.016 | 0.011 | 0.012 |
+| normalization | 0.008 | 0.009 | 0.073 | 0.146 | 0.100 | 0.092 |
+| reference | 0.056 | 0.055 | 0.533 | 0.977 | 0.681 | 0.711 |
+| preliminary_ql_fit | 0.039 | 0.061 | 0.541 | 1.052 | 0.497 | 0.741 |
+| dispersion | 0.220 | 0.305 | 3.132 | 6.294 | 3.572 | 4.236 |
+| final_ql_fit | 0.025 | 0.046 | 0.442 | 0.877 | 0.442 | 0.640 |
+| contrast_moderation | 0.067 | 0.061 | 0.963 | 2.056 | 0.980 | 1.113 |
+| mapping | 0.049 | 0.016 | 0.243 | 0.485 | 0.446 | 0.344 |
+| diagnostics | 0.007 | 0.009 | 0.142 | 0.114 | 0.070 | 0.083 |
+| total | 0.474 | 0.566 | 6.084 | 12.024 | 6.808 | 7.978 |
+| wall | 0.476 | 0.568 | 6.091 | 12.051 | 6.825 | 7.994 |
 
-Measured at commit `28253e3` with a clean tree and the three thread variables
-unset. Dispersion estimation is the largest stage on both full real datasets
-(4.0 of 7.5 s on GFRN, 4.8 of 8.8 s on NASA GeneLab).
+Measured at commit `421c30c` with a clean tree and the three BLAS, OpenMP and
+Rayon thread variables unset. Dispersion estimation is the largest stage on both
+full real datasets (3.6 of 6.8 s on GFRN, 4.2 of 8.0 s on NASA GeneLab).
+
+### Threads for the QL fits
+
+The same commit with `REFQL_NTHREADS` at 1, 4 and 8. Seconds:
+
+| Case | Stage | 1 | 4 | 8 |
+|------|-------|--:|--:|--:|
+| large | total | 12.02 | 10.46 | 10.32 |
+| large | preliminary_ql_fit | 1.05 | 0.37 | 0.33 |
+| large | final_ql_fit | 0.88 | 0.35 | 0.28 |
+| large | reference | 0.98 | 0.74 | 0.71 |
+| gfrn_full | total | 6.81 | 6.19 | 6.12 |
+| gfrn_full | preliminary_ql_fit | 0.50 | 0.28 | 0.26 |
+| gfrn_full | final_ql_fit | 0.44 | 0.28 | 0.23 |
+| gfrn_full | reference | 0.68 | 0.51 | 0.51 |
+| nasa | total | 7.98 | 7.09 | 7.00 |
+| nasa | preliminary_ql_fit | 0.74 | 0.34 | 0.30 |
+| nasa | final_ql_fit | 0.64 | 0.32 | 0.28 |
+| nasa | reference | 0.71 | 0.57 | 0.54 |
+
+On these three cases the whole call is 1.10 to 1.15 times as fast with four
+threads and 1.11 to 1.17 times with eight, because only the QL fits run in
+parallel. Results did not depend on the thread count: all six cases passed
+`compare` against the one-thread baseline with 4 and with 8 threads.
 
 ## Where the time goes
 
@@ -109,14 +144,14 @@ The figures below come from `Rprof(line.profiling = TRUE, gc.profiling = TRUE)`
 on one profiled call of the large case (17.96 s sampled, 0.02 s interval). They
 include the garbage collection triggered by each line. The profile predates the
 rewrite of the gene-confidence aggregation in `make_result_tables()`, which took
-about 4 s of that call and now takes less than 0.1 s. It also predates dropping
-`prior.count = 0` from `glmQLFit()`, which edgeR 5 rejects; on edgeR 4 the two
-QL fits now also compute shrunk coefficients that the package does not use.
+about 4 s of that call and now takes less than 0.1 s. It was also taken with an
+earlier edgeR release, so the edgeR times differ from the table above.
 
 ### Inside edgeR: 8.0 s (45%)
 
-These times can only be reduced by calling edgeR differently, which changes the
-method.
+The `estimateDisp` time can only be reduced by calling edgeR differently, which
+changes the method. The `glmQLFit` fits can also use several threads
+(`nthreads`), which does not change the results.
 
 | edgeR call | Called from | Seconds |
 |------------|-------------|--------:|
@@ -124,12 +159,6 @@ method.
 | `glmQLFit`, preliminary and final | `fit_ql_model()`, `R/fit-ql.R` | 1.96 |
 | `glmQLFit`, one per batch | `select_reference()`, `R/select-reference.R` | 1.36 |
 | `normLibSizes` | `normalize_counts()`, `R/prepare-inputs.R` | 0.26 |
-
-edgeR 5 can run `glmQLFit` on several threads through its `nthreads` argument.
-On 20,000 genes x 48 samples with edgeR 5.0.1, one fit took 0.73 s on one
-thread, 0.30 s on four and 0.25 s on eight. The package does not pass
-`nthreads` yet, and `options(edgeR.nthreads = )` had no effect on `glmQLFit` or
-`estimateDisp` in that test.
 
 ### Optimization targets in this package
 

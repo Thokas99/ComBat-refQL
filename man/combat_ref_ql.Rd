@@ -12,7 +12,8 @@ combat_ref_ql(
   reference = NULL,
   fractional_counts = c("round", "error"),
   chunk_size = 5000L,
-  verbose = TRUE
+  verbose = TRUE,
+  nthreads = 1L
 )
 }
 \arguments{
@@ -39,13 +40,20 @@ batch is selected from biologically adjusted within-batch QL fits.}
 
 \item{verbose}{Logical. If \code{TRUE}, print concise progress, outcome, and
 runtime messages. Warnings and errors are not suppressed when \code{FALSE}.}
+
+\item{nthreads}{Positive number of threads for the edgeR quasi-likelihood
+fits only. Results do not depend on it. All other stages run serially.
+edgeR caps the count at the OpenMP maximum, so with \code{OMP_NUM_THREADS=1}
+the fits stay on one thread. After a call with more than one thread, a
+forked worker (for example from \code{parallel::mclapply()}) that also uses more
+than one thread can hang, so use \code{nthreads = 1} in forked workers.}
 }
 \value{
 A validated \link{CombatRefQLFit} object with adjusted counts and structured
 input, batch-quality, and correction-confidence diagnostics.
 }
 \description{
-Fits model-based reference-counterfactual means with edgeR v4, moderates QL
+Fits model-based reference-counterfactual means with edgeR, moderates QL
 batch contrasts with continuous evidence-adaptive EB, and adjusts
 non-reference counts by deterministic negative-binomial mid-P transport.
 }

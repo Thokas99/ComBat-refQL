@@ -37,8 +37,8 @@ metrics
 
 | Dataset | Conditional batch R2, raw -> adjusted | Mean-alignment RMSE, raw -> adjusted | Residual variance alignment, raw -> adjusted |
 |---|---:|---:|---:|
-| GFRN | 0.54941 -> 0.03111 | 1.19145 -> 0.08128 | 0.27014 -> 0.17773 |
-| NASA GeneLab | 0.83903 -> 0.10079 | 1.38250 -> 0.19178 | 0.53028 -> 0.09293 |
+| GFRN | 0.54941 -> 0.03102 | 1.19145 -> 0.08133 | 0.27014 -> 0.17786 |
+| NASA GeneLab | 0.83903 -> 0.10078 | 1.38250 -> 0.19177 | 0.53028 -> 0.09293 |
 
 `validation/run_all.R` stops unless these raw and adjusted values are reproduced
 and reference counts are exactly invariant in both datasets, then writes the

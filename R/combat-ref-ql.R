@@ -1,6 +1,6 @@
 #' Fit ComBat-refQL reference-batch adjustment
 #'
-#' Fits model-based reference-counterfactual means with edgeR v4, moderates QL
+#' Fits model-based reference-counterfactual means with edgeR, moderates QL
 #' batch contrasts with continuous evidence-adaptive EB, and adjusts
 #' non-reference counts by deterministic negative-binomial mid-P transport.
 #'
@@ -20,6 +20,12 @@
 #' @param chunk_size Positive number of genes transported per chunk.
 #' @param verbose Logical. If `TRUE`, print concise progress, outcome, and
 #'   runtime messages. Warnings and errors are not suppressed when `FALSE`.
+#' @param nthreads Positive number of threads for the edgeR quasi-likelihood
+#'   fits only. Results do not depend on it. All other stages run serially.
+#'   edgeR caps the count at the OpenMP maximum, so with `OMP_NUM_THREADS=1`
+#'   the fits stay on one thread. After a call with more than one thread, a
+#'   forked worker (for example from `parallel::mclapply()`) that also uses more
+#'   than one thread can hang, so use `nthreads = 1` in forked workers.
 #' @return A validated [CombatRefQLFit] object with adjusted counts and structured
 #'   input, batch-quality, and correction-confidence diagnostics.
 #' @examples
@@ -39,7 +45,7 @@
 combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
                           reference = NULL,
                           fractional_counts = c("round", "error"), chunk_size = 5000L,
-                          verbose = TRUE) {
+                          verbose = TRUE, nthreads = 1L) {
   call <- match.call()
   fractional_counts <- match.arg(fractional_counts)
   if (length(chunk_size) != 1L || is.na(chunk_size) || chunk_size < 1 ||
@@ -47,7 +53,12 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
     input_error("{.arg chunk_size} must be one positive integer.")
   if (!is.logical(verbose) || length(verbose) != 1L || is.na(verbose))
     input_error("{.arg verbose} must be {.val TRUE} or {.val FALSE}.")
+  if (!is.numeric(nthreads) || length(nthreads) != 1L || !is.finite(nthreads) ||
+      nthreads < 1 || nthreads > .Machine$integer.max ||
+      nthreads != round(nthreads))
+    input_error("{.arg nthreads} must be one positive integer.")
   chunk_size <- as.integer(chunk_size)
+  nthreads <- as.integer(nthreads)
   reporter <- new_reporter(verbose)
   reporter$start()
   timer <- new_timer()
@@ -66,14 +77,14 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
     maximum_entanglement = design$maximum_entanglement)
   keep <- assess_support(prepared$counts, prepared$batch)
   selected <- timer$run("reference", select_reference(dge, prepared$batch,
-    prepared$group, prepared$covariates, prepared$reference))
+    prepared$group, prepared$covariates, prepared$reference, nthreads))
   reference_label <- if (is.null(prepared$reference)) selected$reference else
     sprintf("%s (explicit)", selected$reference)
   reporter$success(sprintf("Reference: %s", reference_label))
 
   preliminary <- timer$run("preliminary_ql_fit", {
     supported <- dge[keep, , keep.lib.sizes = TRUE]
-    fit_ql_model(supported, design$matrix)
+    fit_ql_model(supported, design$matrix, nthreads = nthreads)
   })
 
   dispersion <- timer$run("dispersion", {
@@ -86,7 +97,7 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
   })
 
   fit <- timer$run("final_ql_fit",
-    fit_ql_model(supported, design$matrix, dispersion$dispersion))
+    fit_ql_model(supported, design$matrix, dispersion$dispersion, nthreads))
 
   shrinkage <- timer$run("contrast_moderation", shrink_batch_effects(fit,
     dispersion$dispersion, prepared$batch, selected$reference))

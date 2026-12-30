@@ -26,6 +26,9 @@ Rscript -e 'devtools::test()'
 Rscript -e 'rcmdcheck::rcmdcheck(args = "--no-manual")'
 ```
 
+Pull requests are checked on Linux. macOS is checked weekly, and before a release
+with `gh workflow run R-CMD-check.yaml`.
+
 For documentation changes, also build the site:
 
 ```sh
