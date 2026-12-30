@@ -26,7 +26,7 @@ if (mode == "compare") {
 }
 
 # A future native backend must not be timed as a debug build.
-suppressMessages(devtools::load_all(".", quiet = TRUE, recompile = TRUE,
+suppressMessages(pkgload::load_all(".", quiet = TRUE, recompile = TRUE,
   debug = FALSE))
 source("validation/real_data/common.R")
 source("validation/real_data/gfrn/run.R")

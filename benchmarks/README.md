@@ -1,7 +1,8 @@
 # Benchmarks
 
 `run.R` times `combat_ref_ql()` and checks that a change did not alter its
-results. It needs `devtools` and loads the package from the source tree,
+results. It needs `pkgload` (installed with `devtools`) and loads the package
+from the source tree,
 recompiling any native code without debug flags. The two full real datasets also
 need `SummarizedExperiment` (GFRN) and, on first use, a network connection.
 
@@ -47,9 +48,10 @@ from the baseline.
 `compare` prints seconds per stage before and after, and the speed-up (before
 divided by after). `total` is the package's own timer and `wall` is the elapsed
 time of the whole call. Each case is timed three times and the run with the
-lowest wall time is reported. In two runs of the same code, stages longer than
-0.2 s differed by up to about 12%, and shorter ones by more. Do not trust a
-speed-up of that size without repeating the runs.
+lowest wall time is reported. Between runs of the same code, `total` differed by
+up to about 4%. Single stages often differed by 10 to 20%, and one 0.45 s stage
+once took 0.86 s. Do not trust a speed-up of that size without repeating the
+runs.
 
 ## Parity report
 
@@ -85,21 +87,21 @@ edgeR 4.10.7, limma 3.68.5, reference BLAS and LAPACK 3.12.1. Seconds:
 
 | Stage | gfrn | small | medium | large | gfrn_full | nasa |
 |-------|-----:|------:|-------:|------:|----------:|-----:|
-| preparation | 0.002 | 0.002 | 0.009 | 0.015 | 0.013 | 0.012 |
-| normalization | 0.008 | 0.009 | 0.070 | 0.150 | 0.135 | 0.094 |
-| reference | 0.080 | 0.075 | 0.641 | 1.193 | 0.820 | 0.857 |
-| preliminary_ql_fit | 0.054 | 0.069 | 0.528 | 1.036 | 0.589 | 0.739 |
-| dispersion | 0.267 | 0.400 | 3.517 | 7.033 | 4.142 | 4.955 |
-| final_ql_fit | 0.030 | 0.046 | 0.505 | 0.857 | 0.511 | 0.609 |
-| contrast_moderation | 0.064 | 0.061 | 1.039 | 1.958 | 0.954 | 1.110 |
-| mapping | 0.048 | 0.016 | 0.238 | 0.472 | 0.451 | 0.344 |
-| diagnostics | 0.067 | 0.140 | 1.385 | 4.652 | 2.528 | 3.644 |
-| total | 0.623 | 0.820 | 7.937 | 17.375 | 10.149 | 12.368 |
-| wall | 0.625 | 0.822 | 7.949 | 17.388 | 10.169 | 12.377 |
+| preparation | 0.002 | 0.002 | 0.009 | 0.016 | 0.013 | 0.013 |
+| normalization | 0.008 | 0.008 | 0.070 | 0.147 | 0.102 | 0.097 |
+| reference | 0.079 | 0.076 | 0.638 | 1.185 | 0.812 | 0.852 |
+| preliminary_ql_fit | 0.053 | 0.065 | 0.526 | 1.026 | 0.584 | 0.730 |
+| dispersion | 0.262 | 0.393 | 3.500 | 6.983 | 4.134 | 4.929 |
+| final_ql_fit | 0.030 | 0.048 | 0.414 | 0.934 | 0.509 | 0.603 |
+| contrast_moderation | 0.064 | 0.058 | 1.045 | 1.884 | 0.953 | 1.104 |
+| mapping | 0.048 | 0.016 | 0.236 | 0.479 | 0.445 | 0.337 |
+| diagnostics | 0.069 | 0.141 | 1.394 | 4.468 | 2.524 | 3.622 |
+| total | 0.617 | 0.810 | 7.837 | 17.130 | 10.081 | 12.293 |
+| wall | 0.619 | 0.813 | 7.844 | 17.177 | 10.094 | 12.303 |
 
-Measured at commit `c11fd12` with a clean tree and the three thread variables
+Measured at commit `233f3d7` with a clean tree and the three thread variables
 unset. Dispersion estimation is the largest stage on both full real datasets
-(4.1 of 10.1 s on GFRN, 5.0 of 12.4 s on NASA GeneLab).
+(4.1 of 10.1 s on GFRN, 4.9 of 12.3 s on NASA GeneLab).
 
 ## Where the time goes
 
