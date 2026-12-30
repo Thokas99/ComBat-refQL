@@ -109,7 +109,9 @@ The figures below come from `Rprof(line.profiling = TRUE, gc.profiling = TRUE)`
 on one profiled call of the large case (17.96 s sampled, 0.02 s interval). They
 include the garbage collection triggered by each line. The profile predates the
 rewrite of the gene-confidence aggregation in `make_result_tables()`, which took
-about 4 s of that call and now takes less than 0.1 s.
+about 4 s of that call and now takes less than 0.1 s. It also predates dropping
+`prior.count = 0` from `glmQLFit()`, which edgeR 5 rejects; on edgeR 4 the two
+QL fits now also compute shrunk coefficients that the package does not use.
 
 ### Inside edgeR: 8.0 s (45%)
 
