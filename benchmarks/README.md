@@ -1,7 +1,9 @@
 # Benchmarks
 
 `run.R` times `combat_ref_ql()` and checks that a change did not alter its
-results. It needs `devtools` and loads the package from the source tree.
+results. It needs `devtools` and loads the package from the source tree. The two
+full real datasets also need `SummarizedExperiment` (GFRN) and, on first use, a
+network connection.
 
 Run from the package root, once before a change and once after it:
 
@@ -20,47 +22,75 @@ An optional second argument runs one case only, for example
 | `small` | simulated, fixed seed | 2,000 x 24 | 2 |
 | `medium` | simulated, fixed seed | 10,000 x 48 | 4 |
 | `large` | simulated, fixed seed | 20,000 x 48 | 4 |
+| `gfrn_full` | GFRN, as in validation | 14,724 x 47 | 3 |
+| `nasa` | NASA GeneLab, as in validation | 18,112 x 35 | 3 |
 
-All cases use the default automatic reference selection.
+All cases use the default automatic reference selection. `gfrn_full` and `nasa`
+use the pinned inputs and filtering of [validation](../validation/README.md),
+loaded by the same functions, and share its download cache.
 
-`baseline` saves timings and results to `benchmarks/.cache/baseline.rds`, which
-Git ignores. With a case name it replaces that case and keeps the others.
+`baseline` saves timings, results and the environment to
+`benchmarks/.cache/baseline.rds`, which Git ignores. With a case name it
+replaces that case and keeps the others.
+
+Each run prints and saves the Git commit and whether the tree was modified, the
+R, edgeR and limma versions, the BLAS library, the CPU model, the number of
+cores, and `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `RAYON_NUM_THREADS`.
+`compare` warns when anything other than the commit and the modified flag differs
+from the baseline.
 
 `compare` prints seconds per stage before and after, and the speed-up (before
 divided by after). `total` is the package's own timer and `wall` is the elapsed
-time of the whole call. It exits with a non-zero status unless all of these
-match the baseline:
+time of the whole call. Each case is timed three times and the run with the
+lowest wall time is reported. In two runs of the same code, stages longer than
+0.2 s differed by up to about 12%, and shorter ones by more. Do not trust a
+speed-up of that size without repeating the runs.
 
-- the adjusted counts, which must be identical;
-- `model`, the batch-contrast table, `gene_status` and the
-  correction-confidence table, whose non-numeric values must be identical and
-  whose numbers must agree to 1e-10 (absolute below magnitude 1, relative above
-  it).
+## Parity report
 
-It does not check the other diagnostic tables.
+For every case, whether or not it passes, `compare` then prints:
 
-Each case is timed three times and the run with the lowest wall time is
-reported. In two runs of the same code, stages longer than 0.1 s differed by up
-to about 12%. Do not trust a speed-up of that size without repeating the runs.
+- the selected reference batch before and after;
+- whether dimensions and gene and sample identifiers are equal;
+- whether reference-batch counts are exactly the input counts;
+- whether all adjusted counts are non-negative integers;
+- the number of changed counts and the largest change;
+- the number of genes whose status or confidence label (in `gene_status`)
+  changed, and the largest change in a confidence score (in the
+  correction-confidence table);
+- for `gfrn_full` and `nasa`, the raw and adjusted validation alignment metrics.
+
+Values that cannot be computed because genes or rows no longer match are `NA`.
+
+`compare` exits with a non-zero status if any adjusted count differs, if either
+of the two validity checks fails, or if `model`, `gene_status` or any table in
+`fit@diagnostics` (except `timing` and `mapping$seconds`) differs. In those,
+non-numeric values and attributes must be identical and numbers must agree to
+1e-10 (absolute below magnitude 1, relative above it). `NA` and `NaN` are not
+equal.
 
 ## Measured times
 
 AMD Ryzen AI 7 450 (16 threads), 28 GiB RAM, Linux 7.0.0, R 4.6.2,
 edgeR 4.10.7, limma 3.68.5, reference BLAS and LAPACK 3.12.1. Seconds:
 
-| Stage | gfrn | small | medium | large |
-|-------|-----:|------:|-------:|------:|
-| preparation | 0.002 | 0.002 | 0.008 | 0.016 |
-| normalization | 0.008 | 0.009 | 0.075 | 0.141 |
-| reference | 0.088 | 0.074 | 0.741 | 1.177 |
-| preliminary_ql_fit | 0.060 | 0.069 | 0.529 | 1.030 |
-| dispersion | 0.272 | 0.399 | 3.548 | 6.992 |
-| final_ql_fit | 0.033 | 0.045 | 0.421 | 0.922 |
-| contrast_moderation | 0.070 | 0.062 | 0.979 | 1.980 |
-| mapping | 0.050 | 0.016 | 0.232 | 0.470 |
-| diagnostics | 0.074 | 0.144 | 1.249 | 3.891 |
-| total | 0.660 | 0.823 | 7.787 | 16.626 |
-| wall | 0.662 | 0.825 | 7.795 | 16.638 |
+| Stage | gfrn | small | medium | large | gfrn_full | nasa |
+|-------|-----:|------:|-------:|------:|----------:|-----:|
+| preparation | 0.002 | 0.002 | 0.009 | 0.015 | 0.013 | 0.012 |
+| normalization | 0.008 | 0.009 | 0.070 | 0.150 | 0.135 | 0.094 |
+| reference | 0.080 | 0.075 | 0.641 | 1.193 | 0.820 | 0.857 |
+| preliminary_ql_fit | 0.054 | 0.069 | 0.528 | 1.036 | 0.589 | 0.739 |
+| dispersion | 0.267 | 0.400 | 3.517 | 7.033 | 4.142 | 4.955 |
+| final_ql_fit | 0.030 | 0.046 | 0.505 | 0.857 | 0.511 | 0.609 |
+| contrast_moderation | 0.064 | 0.061 | 1.039 | 1.958 | 0.954 | 1.110 |
+| mapping | 0.048 | 0.016 | 0.238 | 0.472 | 0.451 | 0.344 |
+| diagnostics | 0.067 | 0.140 | 1.385 | 4.652 | 2.528 | 3.644 |
+| total | 0.623 | 0.820 | 7.937 | 17.375 | 10.149 | 12.368 |
+| wall | 0.625 | 0.822 | 7.949 | 17.388 | 10.169 | 12.377 |
+
+Measured at commit `c11fd12` with a clean tree and the three thread variables
+unset. Dispersion estimation is the largest stage on both full real datasets
+(4.1 of 10.1 s on GFRN, 5.0 of 12.4 s on NASA GeneLab).
 
 ## Where the time goes
 
