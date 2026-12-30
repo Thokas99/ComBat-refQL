@@ -46,62 +46,52 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
   chunk_size <- as.integer(chunk_size)
   reporter <- new_reporter(verbose)
   reporter$start()
-  total_start <- proc.time()[["elapsed"]]
-  start <- proc.time()[["elapsed"]]
-  prepared <- prepare_inputs(counts, batch, group, covariates, reference, fractional_counts)
-  timings <- timing_row("preparation", start)
+  timer <- new_timer()
+  prepared <- timer$run("preparation",
+    prepare_inputs(counts, batch, group, covariates, reference, fractional_counts))
   if (prepared$input_actions$affected_values[[1L]])
     reporter$info(prepared$input_actions$message[[1L]])
   reporter$success(sprintf("Prepared %s genes \u00d7 %s samples",
     nrow(prepared$counts), ncol(prepared$counts)))
 
-  start <- proc.time()[["elapsed"]]
-  dge <- normalize_counts(prepared, "TMMwsp")
-  timings <- rbind(timings, timing_row("normalization", start))
+  dge <- timer$run("normalization", normalize_counts(prepared, "TMMwsp"))
 
   design <- build_design(prepared$batch, prepared$group, prepared$covariates)
   if (nrow(design$warnings)) warn_combatrefql("combatrefql_design_warning",
     design$warnings$message[[1L]], stage = "design",
     maximum_entanglement = design$maximum_entanglement)
   keep <- assess_support(prepared$counts, prepared$batch)
-  start <- proc.time()[["elapsed"]]
-  selected <- select_reference(dge, prepared$batch, prepared$group,
-    prepared$covariates, prepared$reference)
-  timings <- rbind(timings, timing_row("reference", start))
+  selected <- timer$run("reference", select_reference(dge, prepared$batch,
+    prepared$group, prepared$covariates, prepared$reference))
   reference_label <- if (is.null(prepared$reference)) selected$reference else
     sprintf("%s (explicit)", selected$reference)
   reporter$success(sprintf("Reference: %s", reference_label))
 
-  start <- proc.time()[["elapsed"]]
-  supported <- dge[keep, , keep.lib.sizes = TRUE]
-  preliminary <- fit_ql_model(supported, design$matrix)
-  timings <- rbind(timings, timing_row("preliminary_ql_fit", start))
+  preliminary <- timer$run("preliminary_ql_fit", {
+    supported <- dge[keep, , keep.lib.sizes = TRUE]
+    fit_ql_model(supported, design$matrix)
+  })
 
-  start <- proc.time()[["elapsed"]]
-  preliminary_phi <- matrix(as.numeric(preliminary$dispersion), sum(keep),
-    ncol(prepared$counts))
-  information <- effective_residual_information(design$matrix, prepared$batch,
-    preliminary$fitted.values, preliminary_phi, preliminary$weights)
-  dispersion <- estimate_batch_dispersion(supported, design$matrix,
-    prepared$batch, selected$reference, preliminary, information)
-  timings <- rbind(timings, timing_row("dispersion", start))
+  dispersion <- timer$run("dispersion", {
+    preliminary_phi <- matrix(as.numeric(preliminary$dispersion), sum(keep),
+      ncol(prepared$counts))
+    information <- effective_residual_information(design$matrix, prepared$batch,
+      preliminary$fitted.values, preliminary_phi, preliminary$weights)
+    estimate_batch_dispersion(supported, design$matrix,
+      prepared$batch, selected$reference, preliminary, information)
+  })
 
-  start <- proc.time()[["elapsed"]]
-  fit <- fit_ql_model(supported, design$matrix, dispersion$dispersion)
-  timings <- rbind(timings, timing_row("final_ql_fit", start))
+  fit <- timer$run("final_ql_fit",
+    fit_ql_model(supported, design$matrix, dispersion$dispersion))
 
-  start <- proc.time()[["elapsed"]]
-  shrinkage <- shrink_batch_effects(fit, dispersion$dispersion,
-    prepared$batch, selected$reference)
-  timings <- rbind(timings, timing_row("contrast_moderation", start))
+  shrinkage <- timer$run("contrast_moderation", shrink_batch_effects(fit,
+    dispersion$dispersion, prepared$batch, selected$reference))
   reporter$success("Model fitted")
 
-  start <- proc.time()[["elapsed"]]
-  transported <- transport_counts(prepared$counts, keep, prepared$batch,
-    selected$reference, fit, shrinkage, dispersion,
-    chunk_size)
-  timings <- rbind(timings, timing_row("mapping", start))
-  timings <- rbind(timings, data.frame(stage = "total", seconds = proc.time()[["elapsed"]] - total_start))
+  transported <- timer$run("mapping", transport_counts(prepared$counts, keep,
+    prepared$batch, selected$reference, fit, shrinkage, dispersion,
+    chunk_size))
+  timings <- timer$table()
   built <- build_combatrefql_result(prepared, dge, design, selected, fit,
     shrinkage, dispersion, transported, keep, timings, call, "TMMwsp",
     chunk_size)

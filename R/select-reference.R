@@ -1,3 +1,8 @@
+reference_table_columns <- c("batch", "samples", "reference_score", "selected",
+  "selection_method", "local_formula", "local_columns", "dropped_columns",
+  "missing_levels", "fallback", "fallback_reason", "residual_df",
+  "effective_residual_information", "reference_eligible", "second_best", "score_margin")
+
 build_local_reference_design <- function(n, group = NULL, covariates = NULL) {
   data <- data.frame(row.names = seq_len(n))
   candidates <- character()
@@ -126,9 +131,6 @@ select_reference <- function(dge, batch, group = NULL, covariates = NULL,
   data$score_margin <- margin
   data$selection_method <-
     "automatic_biologically_adjusted_minimum_nb_dispersion"
-  data <- data[c("batch", "samples", "reference_score", "selected",
-    "selection_method", "local_formula", "local_columns", "dropped_columns",
-    "missing_levels", "fallback", "fallback_reason", "residual_df",
-    "effective_residual_information", "reference_eligible", "second_best", "score_margin")]
+  data <- data[reference_table_columns]
   list(reference = selected, batches = data)
 }
