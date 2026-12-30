@@ -87,27 +87,29 @@ edgeR 4.10.7, limma 3.68.5, reference BLAS and LAPACK 3.12.1. Seconds:
 
 | Stage | gfrn | small | medium | large | gfrn_full | nasa |
 |-------|-----:|------:|-------:|------:|----------:|-----:|
-| preparation | 0.002 | 0.002 | 0.009 | 0.016 | 0.013 | 0.013 |
-| normalization | 0.008 | 0.008 | 0.070 | 0.147 | 0.102 | 0.097 |
-| reference | 0.079 | 0.076 | 0.638 | 1.185 | 0.812 | 0.852 |
-| preliminary_ql_fit | 0.053 | 0.065 | 0.526 | 1.026 | 0.584 | 0.730 |
-| dispersion | 0.262 | 0.393 | 3.500 | 6.983 | 4.134 | 4.929 |
-| final_ql_fit | 0.030 | 0.048 | 0.414 | 0.934 | 0.509 | 0.603 |
-| contrast_moderation | 0.064 | 0.058 | 1.045 | 1.884 | 0.953 | 1.104 |
-| mapping | 0.048 | 0.016 | 0.236 | 0.479 | 0.445 | 0.337 |
-| diagnostics | 0.069 | 0.141 | 1.394 | 4.468 | 2.524 | 3.622 |
-| total | 0.617 | 0.810 | 7.837 | 17.130 | 10.081 | 12.293 |
-| wall | 0.619 | 0.813 | 7.844 | 17.177 | 10.094 | 12.303 |
+| preparation | 0.002 | 0.002 | 0.008 | 0.015 | 0.011 | 0.012 |
+| normalization | 0.008 | 0.008 | 0.152 | 0.139 | 0.097 | 0.084 |
+| reference | 0.078 | 0.073 | 0.717 | 1.164 | 0.794 | 0.830 |
+| preliminary_ql_fit | 0.052 | 0.074 | 0.623 | 1.230 | 0.578 | 0.863 |
+| dispersion | 0.260 | 0.398 | 3.450 | 6.883 | 4.038 | 4.799 |
+| final_ql_fit | 0.031 | 0.054 | 0.524 | 1.041 | 0.518 | 0.758 |
+| contrast_moderation | 0.065 | 0.060 | 0.941 | 2.006 | 0.947 | 1.076 |
+| mapping | 0.048 | 0.016 | 0.244 | 0.466 | 0.438 | 0.331 |
+| diagnostics | 0.006 | 0.009 | 0.073 | 0.108 | 0.068 | 0.080 |
+| total | 0.552 | 0.697 | 6.736 | 13.061 | 7.492 | 8.843 |
+| wall | 0.554 | 0.699 | 6.743 | 13.074 | 7.505 | 8.852 |
 
-Measured at commit `233f3d7` with a clean tree and the three thread variables
+Measured at commit `28253e3` with a clean tree and the three thread variables
 unset. Dispersion estimation is the largest stage on both full real datasets
-(4.1 of 10.1 s on GFRN, 4.9 of 12.3 s on NASA GeneLab).
+(4.0 of 7.5 s on GFRN, 4.8 of 8.8 s on NASA GeneLab).
 
 ## Where the time goes
 
 The figures below come from `Rprof(line.profiling = TRUE, gc.profiling = TRUE)`
 on one profiled call of the large case (17.96 s sampled, 0.02 s interval). They
-include the garbage collection triggered by each line.
+include the garbage collection triggered by each line. The profile predates the
+rewrite of the gene-confidence aggregation in `make_result_tables()`, which took
+about 4 s of that call and now takes less than 0.1 s.
 
 ### Inside edgeR: 8.0 s (45%)
 
@@ -121,30 +123,28 @@ method.
 | `glmQLFit`, one per batch | `select_reference()`, `R/select-reference.R` | 1.36 |
 | `normLibSizes` | `normalize_counts()`, `R/prepare-inputs.R` | 0.26 |
 
+edgeR 5 can run `glmQLFit` on several threads through its `nthreads` argument.
+On 20,000 genes x 48 samples with edgeR 5.0.1, one fit took 0.73 s on one
+thread, 0.30 s on four and 0.25 s on eight. The package does not pass
+`nthreads` yet, and `options(edgeR.nthreads = )` had no effect on `glmQLFit` or
+`estimateDisp` in that test.
+
 ### Optimization targets in this package
 
 Ranked by measured time.
 
-1. **Gene lookup by name**, `make_result_tables()` in `R/build-result.R`:
-   2.76 s (15%). Two `vapply` loops index the list `gene_confidence[[gene]]` for
-   every gene, and each lookup searches the names linearly. One pass of such
-   lookups on its own took 0.14, 0.62 and 2.40 s for 10,000, 20,000 and 40,000
-   genes, so the cost is quadratic in the number of genes.
-2. **Per-gene contrast covariance**, `contrast_covariance()` in
+1. **Per-gene contrast covariance**, `contrast_covariance()` in
    `R/glm-information.R`: 1.98 s (11%). An R loop over genes, run once per
    non-reference batch.
-3. **Batch dispersion optimization**, `estimate_batch_dispersion()` in
+2. **Batch dispersion optimization**, `estimate_batch_dispersion()` in
    `R/estimate-batch-dispersion.R`: 1.70 s (9.5%), of which 1.68 s is inside
    `stats::dnbinom`, evaluated on the whole batch at each step of
    `stats::optim`. There is little R overhead to remove, and changing the
    number of evaluations can change the estimates.
-4. **Per-gene data-frame split**, `make_result_tables()` in `R/build-result.R`:
-   1.22 s (6.8%), in `split(confidence, confidence$gene)` and the `lapply` over
-   its result.
-5. **Per-gene leverage**, `effective_residual_information()` in
+3. **Per-gene leverage**, `effective_residual_information()` in
    `R/glm-information.R`: 1.22 s (6.8%). An R loop over genes.
 
-`solve()` accounts for only 0.78 s across targets 2 and 5, so a faster solver
+`solve()` accounts for only 0.78 s across targets 1 and 3, so a faster solver
 alone would gain little; the rest is the per-gene R code around it.
 
 Count transport (`transport_counts()`, 0.60 s) is not a priority.
