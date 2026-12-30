@@ -5,6 +5,13 @@
   run serially.
 - The minimum R version is now 4.6 and the minimum edgeR version is now 5.0.0,
   which Bioconductor 3.24 provides.
+- `combat_ref_ql()` is faster, about 1.8 to 2 times on the bundled and
+  simulated benchmarks. A small share of adjusted counts changes; accuracy
+  against simulated truth does not.
+- The means used to estimate batch dispersions now come from a fit with each
+  gene's own dispersion instead of one shared by all genes.
+  `fit@diagnostics$timing` therefore no longer has a `preliminary_ql_fit` stage;
+  this work is part of `dispersion`.
 
 # combatrefql 0.0.5
 

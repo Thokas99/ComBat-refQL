@@ -1,9 +1,9 @@
-estimate_batch_dispersion <- function(dge, design, batch, reference,
-                                      preliminary, information) {
-  genes <- rownames(dge$counts)
-  batches <- levels(batch)
+estimate_gene_dispersion <- function(dge, design) {
+  # edgeR's grid with its default spacing, stopped at 0.1 * 2^6 = 6.4 because
+  # dispersions are capped at 4 below.
   estimated <- tryCatch(edgeR::estimateDisp(dge, design = design,
-      robust = TRUE, trend.method = "locfit"), error = function(error)
+      robust = TRUE, trend.method = "locfit", grid.range = c(-10, 6),
+      grid.length = 17), error = function(error)
         abort_combatrefql("combatrefql_statistical_error",
           sprintf("Batch-dispersion baseline estimation failed: %s",
             conditionMessage(error)), stage = "dispersion"))
@@ -12,8 +12,22 @@ estimate_batch_dispersion <- function(dge, design, batch, reference,
   if (length(fallback) == 1L) fallback <- rep(fallback, length(baseline))
   baseline[!is.finite(baseline) | baseline <= 0] <-
     fallback[!is.finite(baseline) | baseline <= 0]
-  baseline <- pmin(pmax(as.numeric(baseline), 1e-8), 4)
+  pmin(pmax(as.numeric(baseline), 1e-8), 4)
+}
+
+fit_gene_means <- function(dge, design, dispersion, nthreads = 1L) {
+  tryCatch(edgeR::glmFit(dge, design, dispersion = dispersion,
+      prior.count = 0, nthreads = nthreads)$fitted.values,
+    error = function(error) abort_combatrefql("combatrefql_statistical_error",
+      sprintf("Preliminary mean fitting failed: %s", conditionMessage(error)),
+      stage = "dispersion"))
+}
+
+estimate_batch_dispersion <- function(dge, batch, reference, baseline, fitted,
+                                      information) {
+  genes <- rownames(dge$counts)
   names(baseline) <- genes
+  batches <- levels(batch)
   total_precision <- colSums(information$precision)
   if (!is.finite(total_precision[reference]) || total_precision[reference] <= 0)
     abort_combatrefql("combatrefql_statistical_error",
@@ -32,11 +46,16 @@ estimate_batch_dispersion <- function(dge, design, batch, reference,
       next
     }
     idx <- batch == b
+    counts <- dge$counts[, idx, drop = FALSE]
+    means <- fitted[, idx, drop = FALSE]
+    # NB log-likelihood without the terms that do not depend on phi. Faster than
+    # dnbinom(); lgamma() differences are accurate because edgeR's grid keeps the
+    # baseline near 1e-4 or above.
     objective <- function(log_multiplier) {
       phi <- baseline * exp(log_multiplier)
-      ll <- rowMeans(stats::dnbinom(dge$counts[, idx, drop = FALSE],
-        mu = preliminary$fitted.values[, idx, drop = FALSE],
-        size = 1 / phi, log = TRUE))
+      size <- 1 / phi
+      ll <- rowMeans(lgamma(counts + size) -
+        (counts + size) * log1p(means * phi) + counts * log(phi)) - lgamma(size)
       -sum(information$precision[, b] * ll, na.rm = TRUE)
     }
     opt <- stats::optim(0, objective, method = "Brent",

@@ -92,6 +92,10 @@ largest numeric difference on that same scale, when numbers are what differ.
 
 ## Measured times
 
+The tables in this section and the profile below predate the vectorized gene
+matrices, the cheaper reference fits and the removal of the
+`preliminary_ql_fit` stage.
+
 AMD Ryzen AI 7 450 (16 threads), 28 GiB RAM, Linux 7.0.0, R 4.6.2,
 edgeR 5.0.1, limma 4.0.1, reference BLAS and LAPACK 3.12.1. Seconds with
 `REFQL_NTHREADS` at 1:
@@ -155,27 +159,20 @@ changes the method. The `glmQLFit` fits can also use several threads
 
 | edgeR call | Called from | Seconds |
 |------------|-------------|--------:|
-| `estimateDisp` | `estimate_batch_dispersion()`, `R/estimate-batch-dispersion.R` | 4.44 |
+| `estimateDisp` | `estimate_gene_dispersion()`, `R/estimate-batch-dispersion.R` | 4.44 |
 | `glmQLFit`, preliminary and final | `fit_ql_model()`, `R/fit-ql.R` | 1.96 |
 | `glmQLFit`, one per batch | `select_reference()`, `R/select-reference.R` | 1.36 |
 | `normLibSizes` | `normalize_counts()`, `R/prepare-inputs.R` | 0.26 |
 
 ### Optimization targets in this package
 
-Ranked by measured time.
+The per-gene loops of `contrast_covariance()` and
+`effective_residual_information()` were the first and third targets. They now
+work on all genes at once (`inverse_information()` in `R/glm-information.R`).
 
-1. **Per-gene contrast covariance**, `contrast_covariance()` in
-   `R/glm-information.R`: 1.98 s (11%). An R loop over genes, run once per
-   non-reference batch.
-2. **Batch dispersion optimization**, `estimate_batch_dispersion()` in
-   `R/estimate-batch-dispersion.R`: 1.70 s (9.5%), of which 1.68 s is inside
-   `stats::dnbinom`, evaluated on the whole batch at each step of
-   `stats::optim`. There is little R overhead to remove, and changing the
-   number of evaluations can change the estimates.
-3. **Per-gene leverage**, `effective_residual_information()` in
-   `R/glm-information.R`: 1.22 s (6.8%). An R loop over genes.
+What remains is the batch dispersion optimization, `estimate_batch_dispersion()`
+in `R/estimate-batch-dispersion.R`: nearly all of it is the likelihood, evaluated
+on the whole batch about ten times by `stats::optim`. A looser tolerance saves
+only one or two evaluations.
 
-`solve()` accounts for only 0.78 s across targets 1 and 3, so a faster solver
-alone would gain little; the rest is the per-gene R code around it.
-
-Count transport (`transport_counts()`, 0.60 s) is not a priority.
+Count transport (`transport_counts()`) is not a priority.

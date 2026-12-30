@@ -82,18 +82,14 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
     sprintf("%s (explicit)", selected$reference)
   reporter$success(sprintf("Reference: %s", reference_label))
 
-  preliminary <- timer$run("preliminary_ql_fit", {
-    supported <- dge[keep, , keep.lib.sizes = TRUE]
-    fit_ql_model(supported, design$matrix, nthreads = nthreads)
-  })
-
+  supported <- dge[keep, , keep.lib.sizes = TRUE]
   dispersion <- timer$run("dispersion", {
-    preliminary_phi <- matrix(as.numeric(preliminary$dispersion), sum(keep),
-      ncol(prepared$counts))
+    baseline <- estimate_gene_dispersion(supported, design$matrix)
+    fitted <- fit_gene_means(supported, design$matrix, baseline, nthreads)
     information <- effective_residual_information(design$matrix, prepared$batch,
-      preliminary$fitted.values, preliminary_phi, preliminary$weights)
-    estimate_batch_dispersion(supported, design$matrix,
-      prepared$batch, selected$reference, preliminary, information)
+      fitted, matrix(baseline, nrow(fitted), ncol(fitted)))
+    estimate_batch_dispersion(supported, prepared$batch, selected$reference,
+      baseline, fitted, information)
   })
 
   fit <- timer$run("final_ql_fit",

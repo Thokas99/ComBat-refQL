@@ -109,23 +109,23 @@ test_that("zero batch information has explicit source and reference behavior", {
   keep <- combatrefql:::assess_support(prepared$counts, prepared$batch)
   dge <- dge[keep, , keep.lib.sizes = TRUE]
   design <- combatrefql:::build_design(prepared$batch, prepared$group)$matrix
-  preliminary <- combatrefql:::fit_ql_model(dge, design)
+  baseline <- combatrefql:::estimate_gene_dispersion(dge, design)
+  fitted <- combatrefql:::fit_gene_means(dge, design, baseline)
   information <- combatrefql:::effective_residual_information(design,
-    prepared$batch, preliminary$fitted.values,
-    matrix(preliminary$dispersion, nrow(dge), ncol(dge)))
+    prepared$batch, fitted, matrix(baseline, nrow(dge), ncol(dge)))
 
   source_zero <- information
   source_zero$precision[, "2"] <- 0
-  estimated <- combatrefql:::estimate_batch_dispersion(dge, design,
-    prepared$batch, "1", preliminary, source_zero)
+  estimated <- combatrefql:::estimate_batch_dispersion(dge,
+    prepared$batch, "1", baseline, fitted, source_zero)
   expect_identical(unname(estimated$shifts["2"]), 0)
   expect_true(all(estimated$diagnostics$status[estimated$diagnostics$batch == "2"] ==
     "not_estimable"))
 
   reference_zero <- information
   reference_zero$precision[, "1"] <- 0
-  expect_error(combatrefql:::estimate_batch_dispersion(dge, design,
-    prepared$batch, "1", preliminary, reference_zero),
+  expect_error(combatrefql:::estimate_batch_dispersion(dge,
+    prepared$batch, "1", baseline, fitted, reference_zero),
     class = "combatrefql_statistical_error")
 })
 
@@ -190,4 +190,21 @@ test_that("batched information inverses equal per-gene solve()", {
   expect_true(all(is.na(expected[2, ])) && all(is.finite(expected[1, ])))
   # Chunks of one gene give the same rows as one large chunk.
   expect_identical(combatrefql:::by_gene_chunk(50, 5e6, function(g) w[g, ]), w)
+})
+
+test_that("batch dispersion multipliers and effects recover a simulated truth", {
+  set.seed(21)
+  genes <- 1500L
+  batch <- factor(rep(c("A", "B"), each = 8))
+  group <- rep(c("x", "y"), 8)
+  effect <- stats::rnorm(genes, 0, 0.6)
+  mu <- stats::rlnorm(genes, 5, 1) * exp(outer(effect, batch == "B"))
+  phi <- rep(ifelse(batch == "B", 0.1, 0.05), each = genes)
+  counts <- matrix(stats::rnbinom(length(mu), mu = mu, size = 1 / phi), genes,
+    dimnames = list(paste0("g", seq_len(genes)), paste0("s", 1:16)))
+  fit <- combat_ref_ql(counts, batch, group, reference = "A", verbose = FALSE)
+  expect_equal(unname(fit@model$batch_dispersion_multipliers["B"]), 2,
+    tolerance = 0.15)
+  contrasts <- fit@diagnostics$batch_contrasts
+  expect_gt(stats::cor(contrasts$posterior_delta, effect), 0.95)
 })
