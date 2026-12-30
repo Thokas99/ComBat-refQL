@@ -13,3 +13,5 @@
 ^pkgdown$
 ^benchmarks$
 ^\.superpowers$
+^\.codegraph$
+^LICENSE\.md$

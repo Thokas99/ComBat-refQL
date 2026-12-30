@@ -18,12 +18,16 @@ combat_ref_ql(
 \arguments{
 \item{counts}{Numeric raw-count matrix with genes in rows and samples in columns.}
 
-\item{batch}{Sample batch vector, optionally named for automatic reordering.}
+\item{batch}{Batch vector with one value per sample. A vector named with the
+sample identifiers is reordered to match \code{colnames(counts)}; an unnamed
+vector must follow column order.}
 
-\item{group}{Optional biological group vector to preserve. Exact batch/group
-aliasing is an error; strong association is reported as a warning.}
+\item{group}{Optional biological group vector to preserve, aligned like
+\code{batch}. Exact batch/group aliasing is an error; strong association is
+reported as a warning.}
 
-\item{covariates}{Optional sample-by-covariate data frame or matrix. Constant
+\item{covariates}{Optional sample-by-covariate data frame or matrix. Its row
+names must equal \code{colnames(counts)}; rows are reordered to match. Constant
 columns are recorded and omitted; redundant or aliased terms are errors.}
 
 \item{reference}{Optional reference batch. When \code{NULL}, the minimum-dispersion

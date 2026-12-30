@@ -15,7 +15,6 @@
 #' @name autoplot
 #' @usage NULL
 #' @examples
-#' \dontrun{
 #' set.seed(1)
 #' counts <- matrix(stats::rpois(60, 20), nrow = 10,
 #'   dimnames = list(paste0("gene", 1:10), paste0("sample", 1:6)))
@@ -23,7 +22,6 @@
 #'   verbose = FALSE)
 #' ggplot2::autoplot(fit)
 #' ggplot2::autoplot(fit, type = "confidence")
-#' }
 #' @importFrom ggplot2 autoplot
 #' @importFrom patchwork wrap_plots
 #' @export

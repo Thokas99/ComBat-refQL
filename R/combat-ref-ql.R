@@ -5,10 +5,14 @@
 #' non-reference counts by deterministic negative-binomial mid-P transport.
 #'
 #' @param counts Numeric raw-count matrix with genes in rows and samples in columns.
-#' @param batch Sample batch vector, optionally named for automatic reordering.
-#' @param group Optional biological group vector to preserve. Exact batch/group
-#'   aliasing is an error; strong association is reported as a warning.
-#' @param covariates Optional sample-by-covariate data frame or matrix. Constant
+#' @param batch Batch vector with one value per sample. A vector named with the
+#'   sample identifiers is reordered to match `colnames(counts)`; an unnamed
+#'   vector must follow column order.
+#' @param group Optional biological group vector to preserve, aligned like
+#'   `batch`. Exact batch/group aliasing is an error; strong association is
+#'   reported as a warning.
+#' @param covariates Optional sample-by-covariate data frame or matrix. Its row
+#'   names must equal `colnames(counts)`; rows are reordered to match. Constant
 #'   columns are recorded and omitted; redundant or aliased terms are errors.
 #' @param reference Optional reference batch. When `NULL`, the minimum-dispersion
 #'   batch is selected from biologically adjusted within-batch QL fits.

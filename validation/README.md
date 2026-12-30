@@ -1,12 +1,16 @@
 # Real-data validation
 
 The suite uses the archived ComBat-ref GFRN and NASA GeneLab count matrices.
-GFRN retains 47 samples across six biological signatures. NASA retains 35 mouse
-liver samples from OSD/GLDS 47, 48, 137, 173, 242, and 245; GLDS-168 is excluded
-to match the ComBat-ref analysis. Condition is protected while study-mission is
-treated as batch.
+GFRN retains 47 samples in three batches and four biological groups. NASA
+retains 35 mouse liver samples from OSD/GLDS 47, 48, 137, 173, 242, and 245;
+GLDS-168 is excluded to match the ComBat-ref analysis. Condition is protected
+while study-mission is treated as batch.
 
-From the repository root, run:
+`run_all.R` is the entry point. `real_data/common.R` holds the filtering and the
+metrics, and `real_data/gfrn/run.R` and `real_data/nasa/run.R` load each dataset.
+
+The scripts need `devtools` and `SummarizedExperiment`, which the package itself
+does not depend on. From the repository root, run:
 
 ```sh
 Rscript validation/run_all.R

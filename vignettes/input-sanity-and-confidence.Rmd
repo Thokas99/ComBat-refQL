@@ -14,6 +14,28 @@ columns. Counts must be finite, non-negative, and identified by unique gene and
 sample names. Each sample belongs to exactly one discrete batch. `group` and
 sample-by-covariate columns are optional preserved biology.
 
+## Sample alignment
+
+Metadata is matched to `colnames(counts)` as follows.
+
+- A named `batch` or `group` vector is reordered automatically. Its names must be
+  the sample identifiers, each exactly once.
+- An unnamed `batch` or `group` vector, such as a column taken from a metadata
+  data frame, must already follow column order. The package cannot detect a
+  wrong order.
+- A `covariates` data frame or matrix must have row names equal to
+  `colnames(counts)`. Its rows are reordered by row name. Without sample row
+  names the call fails with "Covariate row names do not match sample
+  identifiers."
+
+```{r, eval=FALSE}
+covariates <- data.frame(age = metadata$age, row.names = metadata$sample)
+combat_ref_ql(counts, batch = setNames(metadata$batch, metadata$sample),
+  covariates = covariates)
+```
+
+## Calls and checks
+
 ```{r, eval=FALSE}
 fit <- combat_ref_ql(counts, batch) # zero-covariate workflow
 fit <- combat_ref_ql(counts, batch, group, covariates)
@@ -22,7 +44,7 @@ fit <- combat_ref_ql(counts, batch, group, covariates)
 The package errors on invalid counts or identifiers, metadata misalignment,
 fewer than two batches, invalid references, normalized/transformed expression
 when confidently recognizable, exact rank deficiency, and zero residual degrees
-of freedom. Constant terms and unused factor levels are recorded in
+of freedom. Constant terms and unused levels of covariate factors are recorded in
 `fit@diagnostics$input`; constant terms are omitted because they preserve no
 sample-varying information. Library-size outliers are flagged relative to the
 median (below one quarter or above four times it), not by a universal count
@@ -94,18 +116,20 @@ where `batch_cap` is `0.25`, `0.50`, or `1` for source sizes 1, 2, or at least
 3, and `dispersion_cap` is `1` when independently estimable and `0.25` when the
 existing fallback is used. A mapping failure sets the score to zero and the
 label to `failed`. Otherwise labels are `high` for scores at least `0.75`,
-`moderate` for scores at least `0.50`, and `low` below `0.50`.
+`moderate` for scores at least `0.50`, and `low` below `0.50`. Genes that are all
+zero in at least one batch are not corrected and have no score.
 
 The score is a deterministic reliability/support index, not a posterior
-probability, p-value, or test of whether a batch effect exists. Raw effects,
-standard and adaptive EB weights, and posterior effects remain visible in the
-same row. Adaptive weight describes how the estimate combines gene evidence
-and the fitted prior; it is deliberately not treated as evidence that the
-correction is reliable, so a small estimated batch effect is not automatically
-penalized.
+probability, p-value, or test of whether a batch effect exists. The standard and
+adaptive EB weights are in the same row of
+`fit@diagnostics$correction_confidence`; the raw and posterior effects are in
+`fit@diagnostics$batch_contrasts`. Adaptive weight describes how the estimate
+combines gene evidence and the fitted prior; it is deliberately not treated as
+evidence that the correction is reliable, so a small estimated batch effect is
+not automatically penalized.
 
-`fit@gene_status` conservatively uses the minimum score and worst label across
-all source corrections for each gene.
+`fit@gene_status` conservatively uses the minimum score across all source
+corrections for each gene, and the label of that correction.
 
 The score distributions can also be inspected directly with:
 

@@ -7,67 +7,81 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-ComBat-refQL expects raw counts with genes in rows and samples in columns. Batch,
-group, and covariate metadata must align with the sample columns.
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dpi = 96)
+```
 
-```{r, eval=FALSE}
+ComBat-refQL expects raw counts with genes in rows and samples in columns, and
+one batch label per sample. A biological `group` and sample-level `covariates`
+are optional. Named `batch` and `group` vectors are reordered to match the
+columns of `counts`; unnamed ones must already follow column order. See
+[Input sanity and correction confidence](input-sanity-and-confidence.html) for
+the alignment rules.
+
+## Fit
+
+The package bundles 1,000 genes of the GFRN dataset: 47 samples in three
+batches.
+
+```{r fit}
 library(combatrefql)
 
-fit <- combat_ref_ql(
-  counts,
-  batch = metadata$batch,
-  group = metadata$condition
-)
+gfrn <- readRDS(system.file("extdata", "gfrn-vignette.rds",
+  package = "combatrefql"))
 
+fit <- combat_ref_ql(gfrn$counts, batch = gfrn$batch, group = gfrn$group,
+  verbose = FALSE)
 fit
+```
+
+The method picked the reference batch from within-batch fits. Set
+`reference = "batch_name"` to choose it yourself. Reference counts remain
+unchanged.
+
+```{r summary}
 summary(fit)
-corrected <- fit@counts
 ```
 
-To suppress fitting messages:
+## Results
 
-```{r, eval=FALSE}
-fit <- combat_ref_ql(counts, batch = metadata$batch,
-  group = metadata$condition, verbose = FALSE)
+The adjusted counts are in `fit@counts`. `fit@gene_status` records each gene as
+adjusted, unsupported (all zero in at least one batch) or failed, and
+unsupported and failed genes keep their original counts.
+
+```{r status}
+head(fit@gene_status)
 ```
 
-Set an explicit target with `reference = "batch_name"`; otherwise the method
-selects a reference using biologically adjusted within-batch fits. Reference
-counts remain unchanged.
+`fit@diagnostics` holds reference scores, raw and moderated batch contrasts,
+dispersion multipliers, mapping events and timings. `autoplot()` shows the main
+ones; see [Diagnostic plots](diagnostic-plots.html).
 
-`fit@gene_status` records adjusted, unsupported, and failed genes.
-`fit@diagnostics` contains reference scores, raw and moderated batch contrasts,
-dispersion multipliers, mapping events, and timings.
-
-A compact visual summary is available with:
-
-```{r, eval=FALSE}
+```{r overview, fig.width=9, fig.height=7, out.width="100%"}
 ggplot2::autoplot(fit)
 ```
 
-See [Diagnostic plots](diagnostic-plots.html) for the 2 × 2 overview and the
-individual diagnostics.
-
 ## Downstream analysis
 
-For differential-expression inference, use the original counts and include
-batch directly in the statistical design. This retains the observed count
-observations and carries batch structure through the inferential model used by
-edgeR, limma-voom, DESeq2, or an equivalent workflow.
+For differential expression, use the original counts and include batch in the
+statistical design (edgeR, limma-voom, DESeq2 or similar). This keeps the
+observed counts and carries the batch structure into the inference.
 
-Adjusted counts are useful for analyses that operate directly on an expression
-matrix and benefit from a harmonized feature space, including PCA, clustering,
-heatmaps, visualization, machine learning, and integrative analysis.
+Adjusted counts suit analyses that work on the expression matrix itself, such as
+PCA, clustering, heatmaps and machine learning:
 
-```{r, eval=FALSE}
+```{r pca}
 log_cpm <- edgeR::cpm(fit@counts, log = TRUE, prior.count = 2)
 pca <- prcomp(t(log_cpm), scale. = FALSE)
+round(summary(pca)$importance[, 1:3], 3)
 ```
 
-For predictive modelling, perform data-dependent preprocessing within the
-training workflow and apply the learned procedure to held-out samples.
+`combat_ref_ql()` cannot apply a fit to new samples. In predictive modelling,
+adjusting all samples before splitting them leaks information into the test set.
 
-Fractional counts are audibly rounded by default. Use
-`fractional_counts = "error"` to reject them. Set `verbose = FALSE` to suppress
-fitting messages. `chunk_size` is an advanced transport-memory option that does
-not change results.
+## Options
+
+Fractional counts are rounded by default, and the rounding is recorded in the
+fit (`fit@diagnostics$input_actions`). Use `fractional_counts = "error"` to
+reject them. `verbose = FALSE` suppresses progress messages. `chunk_size` sets
+how many genes are mapped at a time, to limit memory use; it does not change the
+results.

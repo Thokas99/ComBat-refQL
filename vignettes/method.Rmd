@@ -17,7 +17,18 @@ $$
 
 For reference batch $r$, the transport estimand is
 $\delta_{gb}=\gamma_{gb}-\gamma_{gr}$. The design must identify batch separately
-from supplied biological groups and covariates.
+from supplied biological groups and covariates. Genes that are all zero in at
+least one batch are not modelled and keep their original counts.
+
+## Reference selection
+
+Unless `reference` is set, each batch with at least two samples is fitted on its
+own with `edgeR::glmQLFit`, using an intercept plus the group and covariate
+terms that can be estimated within that batch. Terms that are constant there, or
+would leave the design rank deficient or without residual degrees of freedom,
+are dropped. The score of a batch is the common NB dispersion that edgeR
+estimates for this fit from the most abundant genes, and the batch with the
+smallest score is the reference.
 
 ## Hierarchical dispersion
 
@@ -34,7 +45,8 @@ coefficient uncertainty and never enters NB count probabilities.
 ## Evidence-adaptive EB moderation
 
 For raw QL contrast $\delta_g$, QL variance $s_g^2$, prior mean $m$, and prior
-variance $\tau^2$, the standard EB weight is
+variance $\tau^2$ (both estimated across genes for each source batch by maximum
+marginal likelihood), the standard EB weight is
 
 $$w_g=\frac{\tau^2}{\tau^2+s_g^2}.$$
 
@@ -62,11 +74,13 @@ $\mu_{gj}^{(r)}=\mu_{gj}\exp(-\delta_{g,\mathrm{final}})$. Given observed count
 $y$, the deterministic mid-P probability is
 
 $$
-q=F_b(y-1;\mu_{gj},\phi_{gb})+	frac12P_b(Y=y;\mu_{gj},\phi_{gb}),
+q=F_b(y-1;\mu_{gj},\phi_{gb})+\tfrac12P_b(Y=y;\mu_{gj},\phi_{gb}),
 $$
 
 and $y^*=F_r^{-1}(q;\mu_{gj}^{(r)},\phi_{gr})$. Machine-safe clipping handles
-distribution tails. Reference observations bypass transport and remain exact.
+distribution tails. Reference observations bypass transport and remain exact. If
+a gene cannot be mapped, its whole row keeps the original counts and its status
+is `failed`.
 
 TMMwsp identifies a relative compositional scale. An unanchored absolute global
 RNA-output shift is not identifiable without external information.

@@ -4,7 +4,8 @@
 # example; it is not a replacement for the complete upstream dataset.
 # Run this script intentionally from the package root when refreshing the
 # bundled object; it is not run during installation, testing, or vignette
-# builds.
+# builds. It needs SummarizedExperiment (Bioconductor) to read the source file,
+# which the package itself does not depend on.
 
 upstream_commit <- "f0c6d3f313e9f1f29de2c8c8f12b98113443be55"
 # Upstream repository: https://github.com/xiaoyu12/Combat-ref

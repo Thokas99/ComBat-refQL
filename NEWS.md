@@ -1,3 +1,13 @@
+# combatrefql (development version)
+
+- `fit@diagnostics$timing` has a new `diagnostics` stage, and `total` now
+  includes it.
+- Documented how sample metadata is aligned: `covariates` needs row names equal
+  to `colnames(counts)`.
+- Fixed the mid-P equation in the method article and corrected several
+  statements in the README and articles. The getting-started article now runs on
+  the bundled GFRN subset.
+
 # combatrefql 0.0.4
 
 - Added a ggplot2-compatible `autoplot()` interface with a default 2 × 2

@@ -4,15 +4,14 @@
 *.tmp
 *.log
 *.png
+!man/figures/README-before-after.png
 *.mat
 *_corrected.mat
 site/
 docs/
-.DS_Store
 validation/.cache/
 benchmarks/.cache/
 .Rhistory
 .Rproj.user/
 AGENTS.md
 CLAUDE.md
-docs

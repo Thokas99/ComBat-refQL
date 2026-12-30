@@ -28,7 +28,6 @@ Diagnostic plots for a ComBat-refQL fit
 }
 }
 \examples{
-\dontrun{
 set.seed(1)
 counts <- matrix(stats::rpois(60, 20), nrow = 10,
   dimnames = list(paste0("gene", 1:10), paste0("sample", 1:6)))
@@ -36,5 +35,4 @@ fit <- combat_ref_ql(counts, batch = rep(c("A", "B"), each = 3),
   verbose = FALSE)
 ggplot2::autoplot(fit)
 ggplot2::autoplot(fit, type = "confidence")
-}
 }
