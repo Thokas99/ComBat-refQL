@@ -49,7 +49,7 @@ from the baseline.
 divided by after). `total` is the package's own timer and `wall` is the elapsed
 time of the whole call. Each case is timed three times and the run with the
 lowest wall time is reported. Between runs of the same code, `total` differed by
-up to about 4%. Single stages often differed by 10 to 20%, and one 0.45 s stage
+up to about 5%. Single stages often differed by 10 to 20%, and one 0.45 s stage
 once took 0.86 s. Do not trust a speed-up of that size without repeating the
 runs.
 
