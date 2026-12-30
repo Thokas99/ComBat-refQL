@@ -1,7 +1,7 @@
 devtools::load_all(".", quiet = TRUE)
-source("validation/common.R")
-source("validation/gfrn.R")
-source("validation/nasa.R")
+source("validation/real_data/common.R")
+source("validation/real_data/gfrn/run.R")
+source("validation/real_data/nasa/run.R")
 
 metrics <- rbind(run_gfrn(), run_nasa())
 anchors <- data.frame(
