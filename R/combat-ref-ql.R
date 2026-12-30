@@ -91,9 +91,11 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
   transported <- timer$run("mapping", transport_counts(prepared$counts, keep,
     prepared$batch, selected$reference, fit, shrinkage, dispersion,
     chunk_size))
+  tables <- timer$run("diagnostics", make_result_tables(prepared, selected,
+    shrinkage, dispersion, transported, keep))
   timings <- timer$table()
   built <- build_combatrefql_result(prepared, dge, design, selected, fit,
-    shrinkage, dispersion, transported, keep, timings, call, "TMMwsp",
+    shrinkage, dispersion, transported, tables, timings, call, "TMMwsp",
     chunk_size)
   if (nrow(built$warnings)) reporter$warning(built$warnings$message[[1L]])
   outcomes <- stats::setNames(built$result@diagnostics$outcomes$genes,

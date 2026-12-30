@@ -56,7 +56,8 @@ test_that("fit printing is compact and summary retains diagnostics", {
     c("adjusted", "unsupported", "failed"))
   expect_true(all(c("preparation", "normalization", "reference",
     "preliminary_ql_fit", "dispersion", "final_ql_fit",
-    "contrast_moderation", "mapping", "total") %in% diagnostic@timings$stage))
+    "contrast_moderation", "mapping", "diagnostics", "total") %in%
+    diagnostic@timings$stage))
 })
 
 test_that("adaptive EB preserves the fitted QL and dispersion model", {

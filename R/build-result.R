@@ -1,7 +1,5 @@
-build_combatrefql_result <- function(prepared, dge, design, selected, fit,
-                                     shrinkage, dispersion, transported, keep,
-                                     timings, call, normalization,
-                                     chunk_size) {
+make_result_tables <- function(prepared, selected, shrinkage, dispersion,
+                               transported, keep) {
   gene_status <- make_gene_status(prepared$counts, prepared$batch, keep,
     transported$mapping_valid)
   confidence <- make_correction_confidence(shrinkage, dispersion, transported,
@@ -15,6 +13,17 @@ build_combatrefql_result <- function(prepared, dge, design, selected, fit,
   gene_status$confidence_label <- vapply(gene_status$gene, function(gene)
     if (is.null(gene_confidence[[gene]])) NA_character_ else gene_confidence[[gene]]["label"], character(1))
   batch_quality <- make_batch_quality(selected, dispersion, prepared$batch)
+  list(gene_status = gene_status, confidence = confidence,
+    batch_quality = batch_quality)
+}
+
+build_combatrefql_result <- function(prepared, dge, design, selected, fit,
+                                     shrinkage, dispersion, transported, tables,
+                                     timings, call, normalization,
+                                     chunk_size) {
+  gene_status <- tables$gene_status
+  confidence <- tables$confidence
+  batch_quality <- tables$batch_quality
   mapping_warnings <- if (nrow(transported$failures)) data.frame(
     stage = "mapping", class = "combatrefql_mapping_error",
     message = sprintf("NB transport failed for %s genes; complete original rows were retained.",
