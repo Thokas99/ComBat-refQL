@@ -75,12 +75,13 @@ test_that("adaptive EB preserves the fitted QL and dispersion model", {
     tolerance = 1e-12)
   expect_equal(unname(fit@model$nb_dispersion),
     rep(9.76562563324275e-06, 4L), tolerance = 1e-12)
+  # edgeR 4 and 5 differ by about 5e-10 here.
   expect_equal(unname(fit@model$ql_dispersion),
     c(0.0311771154128187, 0.055907752553489, 0.10374820379279,
-      0.00708625931717186), tolerance = 1e-12)
+      0.00708625931717186), tolerance = 1e-8)
   expect_equal(unname(fit@model$posterior_ql_dispersion),
     c(0.031172337929441, 0.0558843287582505, 0.103795489369206,
-      0.00708642319654715), tolerance = 1e-12)
+      0.00708642319654715), tolerance = 1e-8)
   expect_equal(unname(fit@model$batch_dispersion_shifts),
     c(0, -3.87215148833775e-10), tolerance = 1e-12)
   expect_equal(unname(fit@model$batch_dispersion_multipliers),

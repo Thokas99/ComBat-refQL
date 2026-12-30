@@ -4,14 +4,13 @@ make_result_tables <- function(prepared, selected, shrinkage, dispersion,
     transported$mapping_valid)
   confidence <- make_correction_confidence(shrinkage, dispersion, transported,
     prepared$batch, selected$reference)
-  gene_confidence <- lapply(split(confidence, confidence$gene), function(x) {
-    worst <- which.min(x$confidence_score)
-    c(score = x$confidence_score[worst], label = x$confidence_label[worst])
-  })
-  gene_status$confidence_score <- vapply(gene_status$gene, function(gene)
-    if (is.null(gene_confidence[[gene]])) NA_real_ else as.numeric(gene_confidence[[gene]]["score"]), numeric(1))
-  gene_status$confidence_label <- vapply(gene_status$gene, function(gene)
-    if (is.null(gene_confidence[[gene]])) NA_character_ else gene_confidence[[gene]]["label"], character(1))
+  # match() keeps the first row per gene: the lowest score, ties in row order.
+  ranked <- order(confidence$confidence_score)
+  worst <- ranked[match(gene_status$gene, confidence$gene[ranked])]
+  gene_status$confidence_score <- stats::setNames(
+    confidence$confidence_score[worst], gene_status$gene)
+  gene_status$confidence_label <- stats::setNames(
+    confidence$confidence_label[worst], gene_status$gene)
   batch_quality <- make_batch_quality(selected, dispersion, prepared$batch)
   list(gene_status = gene_status, confidence = confidence,
     batch_quality = batch_quality)

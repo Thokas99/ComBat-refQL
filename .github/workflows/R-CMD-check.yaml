@@ -7,12 +7,18 @@ on:
 
 jobs:
   R-CMD-check:
+    name: R-CMD-check (${{ matrix.os }}, Bioconductor ${{ matrix.bioc }})
     runs-on: ${{ matrix.os }}
+    env:
+      R_BIOC_VERSION: ${{ matrix.bioc }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        r: [release]
+        # Bioconductor 3.23 has edgeR 4, and 3.24 has edgeR 5.
+        include:
+          - {os: ubuntu-latest, r: release, bioc: "3.24"}
+          - {os: ubuntu-latest, r: release, bioc: "3.23"}
+          - {os: macos-latest, r: release, bioc: "3.24"}
 
     steps:
       - uses: actions/checkout@v7
@@ -30,6 +36,9 @@ jobs:
             any::rcmdcheck
             bioc::edgeR
           needs: check
+
+      - name: Show edgeR version
+        run: Rscript -e 'packageVersion("edgeR")'
 
       - name: Document
         run: |
