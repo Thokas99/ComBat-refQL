@@ -49,14 +49,24 @@ invisible(fit_case(simulate(200, 8, 2, seed = 0)))
 
 run_case <- function(name) {
   data <- cases[[name]]()
-  gc()
-  wall <- system.time(fit <- fit_case(data))[["elapsed"]]
+  # Timed three times; the run with the lowest wall time is kept.
+  wall <- Inf
+  for (i in 1:3) {
+    gc()
+    elapsed <- system.time(candidate <- fit_case(data))[["elapsed"]]
+    if (elapsed < wall) {
+      wall <- elapsed
+      fit <- candidate
+    }
+  }
   timing <- fit@diagnostics$timing
   list(
     seconds = c(stats::setNames(timing$seconds, timing$stage), wall = wall),
     counts = fit@counts,
     model = fit@model,
-    batch_contrasts = fit@diagnostics$batch_contrasts
+    batch_contrasts = fit@diagnostics$batch_contrasts,
+    gene_status = fit@gene_status,
+    correction_confidence = fit@diagnostics$correction_confidence
   )
 }
 
@@ -94,7 +104,10 @@ for (name in selected_cases) {
   different <- c(
     if (!identical(result$counts, saved$counts)) "adjusted counts",
     if (!agrees(saved$model, result$model)) "model",
-    if (!agrees(saved$batch_contrasts, result$batch_contrasts)) "batch contrasts"
+    if (!agrees(saved$batch_contrasts, result$batch_contrasts)) "batch contrasts",
+    if (!agrees(saved$gene_status, result$gene_status)) "gene status",
+    if (!agrees(saved$correction_confidence, result$correction_confidence))
+      "correction confidence"
   )
   if (length(different))
     failures <- c(failures, paste0(name, ": ", paste(different, collapse = ", ")))

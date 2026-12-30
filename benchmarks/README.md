@@ -28,15 +28,20 @@ Git ignores. With a case name it replaces that case and keeps the others.
 
 `compare` prints seconds per stage before and after, and the speed-up (before
 divided by after). `total` is the package's own timer and `wall` is the elapsed
-time of the whole call. It exits with a non-zero status unless the adjusted
-counts are identical and the numbers in `model` and the batch-contrast table
-agree to 1e-10 (absolute below magnitude 1, relative above it). It does not check
-`gene_status` or the other diagnostic tables, so compare those separately when
-changing how they are built.
+time of the whole call. It exits with a non-zero status unless all of these
+match the baseline:
 
-Each case is timed once. In two runs of the same code, stages longer than 0.1 s
-differed by up to about 35%, and shorter ones by more. Repeat the
-run before trusting a small speed-up.
+- the adjusted counts, which must be identical;
+- `model`, the batch-contrast table, `gene_status` and the
+  correction-confidence table, whose non-numeric values must be identical and
+  whose numbers must agree to 1e-10 (absolute below magnitude 1, relative above
+  it).
+
+It does not check the other diagnostic tables.
+
+Each case is timed three times and the run with the lowest wall time is
+reported. In two runs of the same code, stages longer than 0.1 s differed by up
+to about 12%. Do not trust a speed-up of that size without repeating the runs.
 
 ## Measured times
 
@@ -45,23 +50,23 @@ edgeR 4.10.7, limma 3.68.5, reference BLAS and LAPACK 3.12.1. Seconds:
 
 | Stage | gfrn | small | medium | large |
 |-------|-----:|------:|-------:|------:|
-| preparation | 0.033 | 0.002 | 0.008 | 0.016 |
-| normalization | 0.008 | 0.009 | 0.082 | 0.150 |
-| reference | 0.096 | 0.074 | 0.827 | 1.274 |
-| preliminary_ql_fit | 0.050 | 0.069 | 0.532 | 1.032 |
-| dispersion | 0.299 | 0.399 | 3.699 | 7.223 |
-| final_ql_fit | 0.032 | 0.046 | 0.420 | 0.919 |
-| contrast_moderation | 0.089 | 0.063 | 1.065 | 2.091 |
-| mapping | 0.083 | 0.016 | 0.241 | 0.487 |
-| diagnostics | 0.092 | 0.142 | 1.368 | 4.660 |
-| total | 0.801 | 0.823 | 8.246 | 17.861 |
-| wall | 0.852 | 0.825 | 8.253 | 17.873 |
+| preparation | 0.002 | 0.002 | 0.008 | 0.016 |
+| normalization | 0.008 | 0.009 | 0.075 | 0.141 |
+| reference | 0.088 | 0.074 | 0.741 | 1.177 |
+| preliminary_ql_fit | 0.060 | 0.069 | 0.529 | 1.030 |
+| dispersion | 0.272 | 0.399 | 3.548 | 6.992 |
+| final_ql_fit | 0.033 | 0.045 | 0.421 | 0.922 |
+| contrast_moderation | 0.070 | 0.062 | 0.979 | 1.980 |
+| mapping | 0.050 | 0.016 | 0.232 | 0.470 |
+| diagnostics | 0.074 | 0.144 | 1.249 | 3.891 |
+| total | 0.660 | 0.823 | 7.787 | 16.626 |
+| wall | 0.662 | 0.825 | 7.795 | 16.638 |
 
 ## Where the time goes
 
 The figures below come from `Rprof(line.profiling = TRUE, gc.profiling = TRUE)`
-on the large case (17.96 s sampled, 0.02 s interval). They include the garbage
-collection triggered by each line.
+on one profiled call of the large case (17.96 s sampled, 0.02 s interval). They
+include the garbage collection triggered by each line.
 
 ### Inside edgeR: 8.0 s (45%)
 
