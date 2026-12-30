@@ -1,5 +1,10 @@
 # combatrefql (development version)
 
+- Fixed `combat_ref_ql()` failing with edgeR 5, where `glmQLFit()` no longer
+  accepts `prior.count`. edgeR 4.2 and later still work. On the full validation
+  datasets a small share of adjusted counts differs between edgeR 4 and 5.
+- Building the diagnostics no longer slows quadratically with the number of
+  genes. Full fits on the validation datasets take 22% to 28% less time.
 - `fit@diagnostics$timing` has a new `diagnostics` stage, and `total` now
   includes it.
 - Documented how sample metadata is aligned: `covariates` needs row names equal
