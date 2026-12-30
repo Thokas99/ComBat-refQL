@@ -1,9 +1,11 @@
 # Usage, from the package root: Rscript benchmarks/run.R baseline|compare [case]
+# REFQL_NTHREADS sets `nthreads` for the edgeR QL fits (default 1).
 
 arguments <- commandArgs(trailingOnly = TRUE)
 mode <- arguments[1L]
 only <- arguments[-1L]
 baseline_file <- file.path("benchmarks", ".cache", "baseline.rds")
+nthreads <- as.numeric(Sys.getenv("REFQL_NTHREADS", "1"))
 real_cases <- c("gfrn_full", "nasa")
 case_names <- c("gfrn", "small", "medium", "large", real_cases)
 
@@ -54,7 +56,7 @@ cases <- list(
 )
 
 fit_case <- function(data) combat_ref_ql(data$counts, data$batch, data$group,
-  verbose = FALSE)
+  verbose = FALSE, nthreads = nthreads)
 
 git <- function(...) system2("git", c(...), stdout = TRUE)
 
@@ -70,6 +72,7 @@ describe_environment <- function() {
     BLAS = extSoftVersion()[["BLAS"]],
     CPU = if (length(cpu)) sub(".*:\\s*", "", cpu[1L]) else "unknown",
     cores = as.character(parallel::detectCores()),
+    REFQL_NTHREADS = as.character(nthreads),
     stats::setNames(Sys.getenv(threads, unset = "unset"), threads))
 }
 current_environment <- describe_environment()

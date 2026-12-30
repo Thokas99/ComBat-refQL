@@ -23,7 +23,7 @@ on one scale.
 pak::pak("Thokas99/ComBat-refQL")
 ```
 
-ComBat-refQL requires R 4.3 or later and edgeR 4.4 or later.
+ComBat-refQL requires R 4.3 or later and edgeR 5.0 or later.
 
 ## Quick start
 

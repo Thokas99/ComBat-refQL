@@ -14,10 +14,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Bioconductor 3.23 has edgeR 4, and 3.24 has edgeR 5.
+        # Bioconductor 3.24 has edgeR 5, the oldest version the package accepts.
         include:
           - {os: ubuntu-latest, r: release, bioc: "3.24"}
-          - {os: ubuntu-latest, r: release, bioc: "3.23"}
           - {os: macos-latest, r: release, bioc: "3.24"}
 
     steps:

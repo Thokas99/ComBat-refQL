@@ -1,5 +1,12 @@
 # combatrefql (development version)
 
+- `combat_ref_ql()` has a new last argument, `nthreads` (default 1), for the
+  edgeR quasi-likelihood fits. Results do not depend on it, and the other stages
+  run serially.
+- The minimum edgeR version is now 5.0.0.
+
+# combatrefql 0.0.5
+
 - Fixed `combat_ref_ql()` failing with edgeR 5, where `glmQLFit()` no longer
   accepts `prior.count`. On the full validation datasets a small share of
   adjusted counts differs between edgeR 4 and 5.

@@ -14,6 +14,15 @@ Rscript benchmarks/run.R baseline
 Rscript benchmarks/run.R compare
 ```
 
+The environment variable `REFQL_NTHREADS` (default 1) is passed to
+`combat_ref_ql()` as `nthreads`. To check that the thread count does not change
+the results, save the baseline with one thread and compare with more:
+
+```sh
+Rscript benchmarks/run.R baseline
+REFQL_NTHREADS=4 Rscript benchmarks/run.R compare
+```
+
 An optional second argument runs one case only, for example
 `Rscript benchmarks/run.R compare large`.
 
@@ -41,7 +50,8 @@ and environment can differ. Both are stored with each case.
 
 Each run prints and saves the Git commit and whether the tree was modified, the
 R, edgeR and limma versions, the BLAS library, the CPU model, the number of
-cores, and `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `RAYON_NUM_THREADS`.
+cores, `REFQL_NTHREADS`, and `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
+`RAYON_NUM_THREADS`.
 `compare` warns when anything other than the commit and the modified flag differs
 from the baseline.
 
@@ -109,9 +119,8 @@ The figures below come from `Rprof(line.profiling = TRUE, gc.profiling = TRUE)`
 on one profiled call of the large case (17.96 s sampled, 0.02 s interval). They
 include the garbage collection triggered by each line. The profile predates the
 rewrite of the gene-confidence aggregation in `make_result_tables()`, which took
-about 4 s of that call and now takes less than 0.1 s. It also predates dropping
-`prior.count = 0` from `glmQLFit()`, which edgeR 5 rejects; on edgeR 4 the two
-QL fits now also compute shrunk coefficients that the package does not use.
+about 4 s of that call and now takes less than 0.1 s. It was also taken with an
+earlier edgeR release, so the edgeR times differ from the table above.
 
 ### Inside edgeR: 8.0 s (45%)
 
@@ -124,12 +133,6 @@ method.
 | `glmQLFit`, preliminary and final | `fit_ql_model()`, `R/fit-ql.R` | 1.96 |
 | `glmQLFit`, one per batch | `select_reference()`, `R/select-reference.R` | 1.36 |
 | `normLibSizes` | `normalize_counts()`, `R/prepare-inputs.R` | 0.26 |
-
-edgeR 5 can run `glmQLFit` on several threads through its `nthreads` argument.
-On 20,000 genes x 48 samples with edgeR 5.0.1, one fit took 0.73 s on one
-thread, 0.30 s on four and 0.25 s on eight. The package does not pass
-`nthreads` yet, and `options(edgeR.nthreads = )` had no effect on `glmQLFit` or
-`estimateDisp` in that test.
 
 ### Optimization targets in this package
 

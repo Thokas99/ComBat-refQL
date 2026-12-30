@@ -21,7 +21,7 @@ test_that("fitting output reports only the major stages", {
   expect_match(output, "Model fitted")
   expect_match(output, "Adjusted 4 | Unchanged 2 | Failed 0", fixed = TRUE)
   expect_match(output, "Runtime: [0-9.]+ s")
-  expect_false(any(grepl("Fitted preliminary model|Fitted final model|hierarchical batch-specific NB dispersion|Scored reference candidate|Mapped batch|edgeR v4|Model-fitting pipeline|preparation:|normalization:", output)))
+  expect_false(any(grepl("Fitted preliminary model|Fitted final model|hierarchical batch-specific NB dispersion|Scored reference candidate|Mapped batch|edgeR|Model-fitting pipeline|preparation:|normalization:", output)))
   expect_silent(combat_ref_ql(z$counts, z$batch, z$group, reference = "1",
     verbose = FALSE))
 })
