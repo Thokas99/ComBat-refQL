@@ -20,6 +20,7 @@ on one scale.
 
 ```r
 # install.packages("pak")
+Sys.setenv(R_BIOC_VERSION = "3.24") # pak may otherwise use an older Bioconductor
 pak::pak("Thokas99/ComBat-refQL")
 ```
 

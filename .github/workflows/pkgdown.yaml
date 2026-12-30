@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      R_BIOC_VERSION: "3.24"
     steps:
       - uses: actions/checkout@v7
 
