@@ -173,3 +173,21 @@ test_that("nthreads is validated and does not change results", {
       class = "combatrefql_input_error", regexp = "nthreads")
   }
 })
+
+test_that("batched information inverses equal per-gene solve()", {
+  set.seed(7)
+  design <- stats::model.matrix(~ 0 + factor(rep(1:3, each = 4)) +
+    factor(rep(1:2, 6)) + stats::rnorm(12))
+  w <- matrix(stats::rexp(50 * 12), 50)
+  w[1, 1:4] <- 1e-9                # badly scaled: handled by solve()
+  w[2, 1:4] <- 0                   # singular
+  w[3, 1] <- NaN
+  expected <- t(apply(w, 1, function(x) tryCatch(
+    as.vector(solve(crossprod(design * sqrt(x)))),
+    error = function(error) rep(NA_real_, ncol(design)^2))))
+  expect_equal(combatrefql:::inverse_information(design, w), expected,
+    tolerance = 1e-10, ignore_attr = TRUE)
+  expect_true(all(is.na(expected[2, ])) && all(is.finite(expected[1, ])))
+  # Chunks of one gene give the same rows as one large chunk.
+  expect_identical(combatrefql:::by_gene_chunk(50, 5e6, function(g) w[g, ]), w)
+})

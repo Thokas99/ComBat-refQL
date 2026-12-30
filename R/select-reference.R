@@ -94,9 +94,12 @@ select_reference <- function(dge, batch, group = NULL, covariates = NULL,
     local <- dge[, idx, keep.lib.sizes = TRUE]
     keep <- rowSums(local$counts) > 0
     eligible <- sum(idx) > 1L
+    # Only the NB dispersion is used; it does not depend on the QL prior options,
+    # so the slower robust trended prior is not fitted.
     fit <- if (!eligible || sum(keep) < 2L) NULL else try(
       edgeR::glmQLFit(local[keep, , keep.lib.sizes = TRUE], local_design$matrix,
-        dispersion = NULL, robust = TRUE, legacy = FALSE, nthreads = nthreads),
+        dispersion = NULL, robust = FALSE, abundance.trend = FALSE,
+        legacy = FALSE, nthreads = nthreads),
       silent = TRUE)
     score <- if (is.null(fit) || inherits(fit, "try-error") ||
       length(fit$dispersion) != 1L || !is.finite(fit$dispersion)) Inf else
