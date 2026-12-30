@@ -88,3 +88,19 @@ test_that("confidence invariants and conservative gene aggregation hold", {
   expect_gte(score(0.2, 10, 6, TRUE, TRUE), score(0.2, 1, 6, TRUE, TRUE))
   expect_equal(score(0.2, 10, 6, TRUE, FALSE), 0)
 })
+
+test_that("gene confidence takes the first lowest-scoring correction", {
+  tables <- function(scores, labels) {
+    genes <- c("tie", "failed", "unsupported")
+    local_mocked_bindings(
+      make_gene_status = function(...) data.frame(gene = genes),
+      make_correction_confidence = function(...) data.frame(
+        gene = rep(genes[1:2], 2), confidence_score = scores,
+        confidence_label = labels),
+      make_batch_quality = function(...) NULL)
+    make_result_tables(list(), list(), NULL, NULL, list(), NULL)$gene_status
+  }
+  status <- tables(c(0.6, 0.8, 0.6, 0), c("first", "high", "second", "failed"))
+  expect_equal(unname(status$confidence_score), c(0.6, 0, NA))
+  expect_equal(unname(status$confidence_label), c("first", "failed", NA))
+})
