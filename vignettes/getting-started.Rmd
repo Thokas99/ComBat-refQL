@@ -51,7 +51,7 @@ Genes that are all zero in some batch (`unsupported`) or could not be mapped
 (`failed`) keep their original counts. The plots summarise the rest;
 [Reading the diagnostic plots](diagnostic-plots.html) explains each one.
 
-```{r overview, fig.width=8, fig.height=10.5, out.width="100%"}
+```{r overview, fig.width=8, fig.height=11, out.width="100%"}
 ggplot2::autoplot(fit)
 ```
 

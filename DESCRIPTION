@@ -26,7 +26,7 @@ Imports:
     S7 (>= 0.2.0),
     cli,
     edgeR (>= 5.0.0),
-    ggplot2,
+    ggplot2 (>= 3.5.0),
     grDevices,
     patchwork,
     stats,

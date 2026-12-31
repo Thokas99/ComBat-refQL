@@ -16,7 +16,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dpi = 96,
 while the biology stayed? Which corrections should you distrust? Was the
 reference a sensible choice?
 
-```{r overview, fig.width=8, fig.height=10.5}
+```{r overview, fig.width=8, fig.height=11}
 library(combatrefql)
 
 gfrn <- readRDS(system.file("extdata", "gfrn-vignette.rds",
@@ -29,7 +29,7 @@ ggplot2::autoplot(fit)
 
 ## Samples before and after
 
-```{r samples, fig.width=8}
+```{r samples, fig.width=8, fig.height=4.3}
 ggplot2::autoplot(fit, type = "samples")
 ```
 
@@ -40,21 +40,25 @@ Afterwards, batches should mix and groups should stay apart.
 The panel titles give the share of the variation that only batch, or only group,
 explains. A low batch share after adjustment shows that the correction was
 applied. It does not prove that it was right, because the same model estimated
-and removed the batch effect. Look mainly at samples of the same group in
-different batches, such as the GFP controls here.
+and removed the batch effect.
+
+The lines join the same group across batches, here the GFP controls. That is the
+fair comparison: these samples differ only by batch. The two panels have their
+own axis scales.
 
 ## Size and confidence of the corrections
 
-```{r corrections, fig.width=8}
+```{r corrections, fig.width=8, fig.height=4.5}
 ggplot2::autoplot(fit, type = "corrections")
 ```
 
-Each point is a gene, with one panel per adjusted batch. Further from the centre
-means a larger change. A higher point means more confidence that the change is
-right.
+Each point is a gene, with one panel per adjusted batch. Height is the change
+applied to its counts: ×2 doubles them, ÷2 halves them. Genes with low counts are
+on the left, where large changes are least reliable.
 
-- **Genes in the grey area** are more likely wrong than right. The five largest
-  changes are named. Check them before you interpret those genes.
+- **Low-confidence genes** (triangles) are more likely wrong than right. The five
+  largest changes in each batch are named. Check them before you interpret those
+  genes. This example has none.
 - **Genes beyond noise** have a batch effect of more than two standard errors.
   Around 5% is what you would see without any batch effect; adjusting is then
   not worthwhile.
@@ -64,12 +68,13 @@ score.
 
 ## Choice of reference
 
-```{r reference, fig.height=2.5}
+```{r reference, fig.width=8, fig.height=2.8}
 ggplot2::autoplot(fit, type = "reference")
 ```
 
 The biological coefficient of variation (BCV) says how much samples of the same
-group differ within a batch. The batch with the lowest value is selected. If you
+group differ within a batch. The batch with the lowest value, at the top, is
+selected. If you
 name the reference yourself, check here that it is not much more variable than
 the others, or very small.
 

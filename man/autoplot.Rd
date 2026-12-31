@@ -21,12 +21,16 @@ Diagnostic plots for a ComBat-refQL fit
 \itemize{
 \item \code{"samples"}: did the batches come together and the groups stay apart? A PCA
 before and after adjustment, with the share of the variation that only batch
-or only group explains.
+or only group explains. Lines join the same group across batches.
 \item \code{"corrections"}: how large is each correction, and which should you
-distrust? The applied change of each gene against its confidence score.
+distrust? The change applied to each gene against its mean count, marked by
+confidence.
 \item \code{"reference"}: was the reference a sensible choice? The variation within
-each batch.
+each batch, lowest first.
 }
+
+The reference batch is always blue. With more than five groups, the shapes are
+left out.
 }
 \examples{
 set.seed(1)

@@ -14,9 +14,12 @@
   from bad ones. Scores and labels therefore change for all data, and batches
   with one or two samples no longer have a fixed upper limit; their corrections
   keep the status `low_information`.
-- **New diagnostic plots.** `autoplot()` now shows the samples before and after
-  adjustment (`"samples"`), the size and confidence of each correction
-  (`"corrections"`), and the variation within each batch (`"reference"`).
+- **New diagnostic plots.** `autoplot()` now asks three questions. Did the
+  batches come together (`"samples"`), with lines joining the same group across
+  batches? Which corrections should you distrust (`"corrections"`), by mean
+  count, size and confidence? Was the reference a sensible choice
+  (`"reference"`)? The reference batch is blue in every plot.
+- **New logo, graphical abstract and website design.**
 
 ## Changed results
 

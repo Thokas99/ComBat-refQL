@@ -57,6 +57,9 @@ test_that("automatic and explicit references plot cleanly", {
   expect_s3_class(ggplot2::autoplot(automatic, type = "reference"), "ggplot")
   expect_s3_class(ggplot2::autoplot(explicit, type = "reference"), "ggplot")
   expect_true(any(explicit@diagnostics$batches$selected))
+  colours <- batch_colours(explicit@diagnostics$batches)
+  expect_identical(names(colours)[colours == plot_blue], "1")
+  expect_length(unique(colours), nrow(explicit@diagnostics$batches))
 })
 
 test_that("multiple source batches and low-information batches remain legible", {

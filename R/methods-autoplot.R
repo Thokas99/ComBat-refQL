@@ -8,11 +8,15 @@
 #' @details
 #' * `"samples"`: did the batches come together and the groups stay apart? A PCA
 #'   before and after adjustment, with the share of the variation that only batch
-#'   or only group explains.
+#'   or only group explains. Lines join the same group across batches.
 #' * `"corrections"`: how large is each correction, and which should you
-#'   distrust? The applied change of each gene against its confidence score.
+#'   distrust? The change applied to each gene against its mean count, marked by
+#'   confidence.
 #' * `"reference"`: was the reference a sensible choice? The variation within
-#'   each batch.
+#'   each batch, lowest first.
+#'
+#' The reference batch is always blue. With more than five groups, the shapes are
+#' left out.
 #' @name autoplot
 #' @usage NULL
 #' @examples
@@ -40,21 +44,46 @@ S7::method(autoplot, CombatRefQLFit) <- function(object,
     })
 }
 
-utils::globalVariables(c("PC1", "PC2", "applied", "batch", "bcv",
-  "confidence_score", "gene", "group", "label", "low", "selected", "text"))
+utils::globalVariables(c("PC1", "PC2", "applied", "batch", "bcv", "confidence",
+  "expression", "gene", "group", "label", "selected", "text", "xend", "yend"))
 
+plot_ink <- "#1B2430"
+plot_muted <- "#5B6673"
 plot_blue <- "#0072B2"
 plot_orange <- "#D55E00"
 
 combatrefql_plot_theme <- function() {
-  ggplot2::theme_bw() +
+  ggplot2::theme_classic(base_size = 11) +
     ggplot2::theme(
-      plot.title = ggplot2::element_text(face = "bold"),
-      plot.caption = ggplot2::element_text(hjust = 0, colour = "grey30"),
-      panel.grid.minor = ggplot2::element_blank(),
+      text = ggplot2::element_text(colour = plot_ink),
+      plot.title = ggplot2::element_text(face = "bold", size = 13),
+      plot.title.position = "plot",
+      plot.subtitle = ggplot2::element_text(colour = plot_muted,
+        margin = ggplot2::margin(b = 10)),
+      plot.caption = ggplot2::element_text(hjust = 0, colour = plot_muted),
+      plot.caption.position = "plot",
+      axis.line = ggplot2::element_line(colour = "grey70", linewidth = 0.3),
+      axis.ticks = ggplot2::element_line(colour = "grey70", linewidth = 0.3),
+      axis.text = ggplot2::element_text(colour = plot_muted),
       strip.background = ggplot2::element_blank(),
-      strip.text = ggplot2::element_text(hjust = 0)
+      strip.text = ggplot2::element_text(colour = plot_ink, hjust = 0,
+        lineheight = 1.1),
+      strip.clip = "off",
+      panel.spacing = ggplot2::unit(18, "pt"),
+      legend.key.size = ggplot2::unit(14, "pt")
     )
+}
+
+# The reference is always blue, so it can be followed from plot to plot.
+batch_colours <- function(batches) {
+  others <- batches$batch[!batches$selected]
+  hues <- c(plot_orange, "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000",
+    "#8C6D31")
+  if (length(others) > length(hues))
+    hues <- grDevices::hcl.colors(length(others), "Dark 3")
+  colours <- stats::setNames(rep(plot_blue, nrow(batches)), batches$batch)
+  colours[others] <- hues[seq_along(others)]
+  colours
 }
 
 # PCA of the most variable genes before and after adjustment. The counts before
@@ -88,27 +117,40 @@ plot_samples <- function(object) {
   pca$batch <- factor(samples$batch, object@diagnostics$batches$batch)
   pca$group <- samples$group
   percent <- function(x) ifelse(x < 0.01, "<1%", paste0(round(100 * x), "%"))
-  panel <- paste0(pca$stage, ": batch explains ", percent(pca$batch_share),
+  panel <- paste0(pca$stage, "\nbatch explains ", percent(pca$batch_share),
     ifelse(is.na(pca$group_share), "",
       paste0(", group ", percent(pca$group_share))))
   pca$panel <- factor(panel, unique(panel))
-  batches <- nlevels(pca$batch)
   groups <- length(unique(stats::na.omit(pca$group)))
-  # More than six shapes cannot be told apart, so the group is then left out.
-  shapes <- groups > 0L && groups <= 6L
-  p <- ggplot2::ggplot(pca, ggplot2::aes(PC1, PC2, colour = batch)) +
+  # Only five shapes can be filled, so with more groups the shape is left out.
+  shapes <- groups > 0L && groups <= 5L
+  # Batches are comparable only within a group: join the centre of each batch to
+  # the centre of its group.
+  within <- list(panel = pca$panel,
+    group = if (groups) pca$group else rep("all", nrow(pca)))
+  centres <- stats::aggregate(pca[c("PC1", "PC2")],
+    c(within, list(batch = pca$batch)), mean)
+  centres$xend <- stats::ave(centres$PC1, centres$panel, centres$group)
+  centres$yend <- stats::ave(centres$PC2, centres$panel, centres$group)
+  ggplot2::ggplot(pca, ggplot2::aes(PC1, PC2)) +
+    ggplot2::geom_segment(ggplot2::aes(xend = xend, yend = yend), centres,
+      colour = "#8FA3B5", linewidth = 0.5, lineend = "round") +
+    (if (shapes)
+      ggplot2::geom_point(ggplot2::aes(fill = batch, shape = group), size = 2.8,
+        colour = "white", stroke = 0.4) else
+      ggplot2::geom_point(ggplot2::aes(fill = batch), size = 2.8, shape = 21,
+        colour = "white", stroke = 0.4)) +
+    (if (shapes) ggplot2::scale_shape_manual("Group",
+      values = c(21, 24, 22, 23, 25)[seq_len(groups)],
+      guide = ggplot2::guide_legend(override.aes = list(fill = plot_muted)))) +
     ggplot2::facet_wrap(~ panel, scales = "free") +
-    ggplot2::scale_colour_manual(values = if (batches <= 8L)
-      c(plot_blue, plot_orange, "#009E73", "#CC79A7", "#E69F00", "#56B4E9",
-        "#000000", "#F0E442")[seq_len(batches)] else
-      grDevices::hcl.colors(batches, "Dark 3")) +
-    ggplot2::labs(title = "Samples before and after adjustment",
-      colour = "Batch", caption = if (groups)
-        "Good: batches mix and groups stay apart." else "Good: batches mix.") +
+    ggplot2::scale_fill_manual("Batch",
+      values = batch_colours(object@diagnostics$batches),
+      guide = ggplot2::guide_legend(override.aes = list(shape = 21))) +
+    ggplot2::labs(title = "Did the batches come together?",
+      subtitle = paste("Lines join", if (groups) "the same group across batches."
+        else "the batch centres.", "After adjustment, colours should mix.")) +
     combatrefql_plot_theme()
-  if (shapes) p + ggplot2::geom_point(ggplot2::aes(shape = group), size = 2.5,
-    alpha = 0.8) + ggplot2::scale_shape_manual("Group",
-      values = c(16, 17, 15, 18, 3, 4)[seq_len(groups)]) else p + ggplot2::geom_point(size = 2.5, alpha = 0.8)
 }
 
 plot_corrections <- function(object) {
@@ -116,10 +158,11 @@ plot_corrections <- function(object) {
   confidence <- object@diagnostics$correction_confidence
   corrections <- data.frame(gene = contrasts$gene,
     source_batch = contrasts$source_batch,
+    expression = rowMeans(object@counts)[contrasts$gene],
     applied = -contrasts$posterior_delta / log(2),
     clear = abs(contrasts$raw_delta) > 2 * contrasts$ql_se,
-    confidence_score = confidence$confidence_score,
-    low = confidence$confidence_label == "low")
+    confidence = factor(confidence$confidence_label,
+      c("high", "moderate", "low")))
   corrections <- corrections[confidence$mapping_valid, , drop = FALSE]
   sizes <- table(object@samples$batch)
   corrections$panel <- unsplit(lapply(
@@ -128,27 +171,45 @@ plot_corrections <- function(object) {
       x$source_batch[1L], sizes[[x$source_batch[1L]]], 100 * mean(x$clear),
       2^stats::median(abs(x$applied))), nrow(x))), corrections$source_batch)
   corrections$panel <- factor(corrections$panel, unique(corrections$panel))
-  worst <- corrections[corrections$low, , drop = FALSE]
+  # Doubtful genes are drawn last, on top.
+  corrections <- corrections[order(corrections$confidence), , drop = FALSE]
+  worst <- corrections[corrections$confidence == "low", , drop = FALSE]
   worst <- worst[order(-abs(worst$applied)), , drop = FALSE]
   worst <- worst[stats::ave(seq_len(nrow(worst)), worst$panel,
     FUN = seq_along) <= 5, , drop = FALSE]
   unchanged <- sum(object@gene_status$status != "adjusted")
-  limit <- 1.15 * max(abs(corrections$applied), 1)
-  ggplot2::ggplot(corrections, ggplot2::aes(applied, confidence_score)) +
-    ggplot2::annotate("rect", xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = 0.5,
-      fill = "grey92") +
-    ggplot2::geom_vline(xintercept = 0, colour = "grey60", linewidth = 0.3) +
-    ggplot2::geom_point(ggplot2::aes(colour = low), alpha = 0.35, size = 1,
-      show.legend = FALSE) +
+  fold <- function(x) ifelse(x == 0, "1",
+    paste0(ifelse(x < 0, "\u00f7", "\u00d7"), 2^abs(x)))
+  ggplot2::ggplot(corrections, ggplot2::aes(expression, applied)) +
+    ggplot2::geom_hline(yintercept = 0, colour = "grey70", linewidth = 0.3) +
+    ggplot2::geom_point(ggplot2::aes(colour = confidence, shape = confidence,
+      size = confidence, alpha = confidence), show.legend = TRUE) +
     ggplot2::geom_text(ggplot2::aes(label = gene), data = worst, size = 2.8,
-      vjust = -0.6, check_overlap = TRUE) +
-    ggplot2::facet_wrap(~ panel, ncol = min(4L, nlevels(corrections$panel))) +
-    ggplot2::scale_colour_manual(
-      values = c("FALSE" = plot_blue, "TRUE" = plot_orange)) +
-    ggplot2::coord_cartesian(xlim = c(-limit, limit), ylim = c(0, 1)) +
-    ggplot2::labs(title = "Size and confidence of the corrections",
-      x = "Change applied to the counts (log2)", y = "Confidence score",
-      caption = paste0("Distrust genes in the grey area. ",
+      hjust = "inward", vjust = -0.9, colour = plot_ink, check_overlap = TRUE) +
+    ggplot2::facet_wrap(~ panel, ncol = min(4L, nlevels(corrections$panel)),
+      axes = "all", axis.labels = "margins") +
+    ggplot2::scale_x_log10(n.breaks = 4L, labels = function(x)
+      format(x, big.mark = ",", scientific = FALSE, trim = TRUE,
+        drop0trailing = TRUE),
+      guide = ggplot2::guide_axis(check.overlap = TRUE)) +
+    ggplot2::scale_y_continuous(labels = fold,
+      breaks = function(x) unique(round(pretty(x))),
+      expand = ggplot2::expansion(mult = 0.08)) +
+    ggplot2::expand_limits(y = c(-1, 1)) +
+    ggplot2::scale_colour_manual("Confidence", drop = FALSE,
+      values = c(high = "#8FA3B5", moderate = "#E69F00", low = plot_orange)) +
+    ggplot2::scale_shape_manual("Confidence", drop = FALSE,
+      values = c(high = 16, moderate = 15, low = 17)) +
+    ggplot2::scale_size_manual("Confidence", drop = FALSE,
+      values = c(high = 0.9, moderate = 1.3, low = 1.9)) +
+    ggplot2::scale_alpha_manual("Confidence", drop = FALSE,
+      values = c(high = 0.45, moderate = 0.8, low = 0.9)) +
+    ggplot2::guides(colour = ggplot2::guide_legend(
+      override.aes = list(size = 2.5, alpha = 1))) +
+    ggplot2::labs(title = "Which corrections should you distrust?",
+      subtitle = "Each point is a gene. Check those with low confidence.",
+      x = "Mean adjusted count", y = "Change applied to the counts",
+      caption = paste0(
         "Without a batch effect, about 5% of genes are beyond noise.",
         if (unchanged) sprintf("\n%d genes kept their original counts.",
           unchanged))) +
@@ -165,23 +226,29 @@ plot_reference <- function(object) {
       stats::median)[reference$batch])
   })
   reference$bcv[!is.finite(reference$bcv)] <- NA
+  reference <- reference[order(reference$bcv), , drop = FALSE]
   label <- sprintf("%s (n = %d)", reference$batch, reference$samples)
   reference$label <- factor(label, rev(label))
   reference$text <- paste0(ifelse(is.na(reference$bcv), "not scored",
     sprintf("%.1f%%", 100 * reference$bcv)),
     ifelse(reference$selected, "  reference", ""))
-  ggplot2::ggplot(reference, ggplot2::aes(bcv, label)) +
-    ggplot2::geom_point(ggplot2::aes(colour = selected), size = 3,
+  ggplot2::ggplot(reference, ggplot2::aes(bcv, label, colour = selected)) +
+    ggplot2::geom_segment(ggplot2::aes(xend = 0, yend = label), linewidth = 1,
       na.rm = TRUE, show.legend = FALSE) +
+    ggplot2::geom_point(size = 3.5, na.rm = TRUE, show.legend = FALSE) +
     ggplot2::geom_text(ggplot2::aes(x = ifelse(is.na(bcv), 0, bcv),
-      label = paste0("  ", text)), hjust = 0, size = 3.2) +
+      label = paste0("   ", text)), hjust = 0, size = 3.4, colour = plot_ink) +
     ggplot2::scale_colour_manual(
-      values = c("FALSE" = "grey40", "TRUE" = plot_blue)) +
+      values = c("FALSE" = "#A9B4BF", "TRUE" = plot_blue)) +
     ggplot2::scale_x_continuous(labels = function(x) paste0(100 * x, "%"),
-      limits = c(0, 1.4 * max(reference$bcv, na.rm = TRUE))) +
-    ggplot2::labs(title = "Choice of reference", y = NULL,
+      limits = c(0, 1.3 * max(reference$bcv, na.rm = TRUE)),
+      expand = ggplot2::expansion(c(0, 0.05))) +
+    ggplot2::labs(title = "Was the reference a sensible choice?", y = NULL,
+      subtitle = "It should vary little and have several samples.",
       x = if (scored) "Variation within the batch (common BCV)" else
-        "Variation within the batch (median BCV)",
-      caption = "Good: the reference varies little and has several samples.") +
-    combatrefql_plot_theme()
+        "Variation within the batch (median BCV)") +
+    combatrefql_plot_theme() +
+    ggplot2::theme(axis.line.y = ggplot2::element_blank(),
+      axis.ticks.y = ggplot2::element_blank(),
+      axis.text.y = ggplot2::element_text(colour = plot_ink, size = 11))
 }

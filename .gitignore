@@ -4,7 +4,7 @@
 *.tmp
 *.log
 *.png
-!man/figures/README-before-after.png
+!man/figures/*.png
 *.mat
 *_corrected.mat
 site/

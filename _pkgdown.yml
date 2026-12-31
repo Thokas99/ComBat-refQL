@@ -3,19 +3,33 @@ url: https://thokas99.github.io/ComBat-refQL/
 home:
   title: ComBat-refQL
   sidebar:
-    structure: [links, citation, license, authors, dev]
+    structure: [links, citation, license, authors]
 
 template:
   bootstrap: 5
   light-switch: true
   bslib:
-    base_font: {google: {family: "Source Sans 3", wght: [400, 600, 700]}}
+    base_font: {google: {family: "Source Sans 3", wght: [400, 600], ital: [0, 1]}}
     code_font: {google: {family: "Source Code Pro", wght: [400, 600]}}
     font-size-base: 1.0625rem
-    headings-font-weight: 700
-    primary: "#0b5c8f"
-    body-color: "#17212b"
+    line-height-base: 1.6
+    headings-font-weight: 600
+    h1-font-size: 2rem
+    h2-font-size: 1.4rem
+    h3-font-size: 1.15rem
+    h4-font-size: 1rem
+    primary: "#0B5A8A"
+    body-bg: "#ffffff"
+    body-color: "#1B2430"
+    body-secondary-color: "#5B6673"
+    border-color: "#E3E7EB"
     border-radius: 0.25rem
+    body-bg-dark: "#12161C"
+    body-color-dark: "#DCE2E9"
+    body-secondary-color-dark: "#9AA6B4"
+    border-color-dark: "#2B333D"
+    link-color-dark: "#7CC0EA"
+    link-hover-color-dark: "#A8D6F3"
 
 navbar:
   type: light

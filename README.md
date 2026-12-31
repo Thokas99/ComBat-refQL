@@ -1,4 +1,4 @@
-# ComBat-refQL
+# ComBat-refQL <img src="man/figures/logo.png" align="right" height="138" alt="ComBat-refQL hexagon sticker">
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/Thokas99/ComBat-refQL/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Thokas99/ComBat-refQL/actions/workflows/R-CMD-check.yaml)
@@ -11,9 +11,10 @@ reference batch, while keeping the biological groups you name. You get integer
 counts for the same genes and samples, ready for PCA, clustering, heatmaps or
 machine learning.
 
-<img src="man/figures/README-before-after.png" alt="Two PCA plots of the same 47 samples. Before adjustment they form three clusters, one per batch. After adjustment the GFP controls of all three batches overlap, and the HER2 and KRAS samples stand apart." width="100%">
+<img src="man/figures/graphical-abstract.png" alt="Left, a PCA in which the samples of batch 1 and batch 2 each follow a line from their raw counts to the reference batch, which stays in place. Right, a PCA of the adjusted counts: the controls of all batches and the EGFR samples lie together, HER2 and KRAS apart." width="100%">
 
-*The bundled GFRN example: 47 samples, 1,000 genes. Axis scales differ.*
+*The bundled GFRN example. Left, each line follows one sample through the
+adjustment. Right, the adjusted samples.*
 
 ## Install
 
