@@ -143,7 +143,9 @@ methods that return counts are also tested with edgeR quasi-likelihood.
 
 This tests what users get when they analyse a corrected matrix. It is known to
 overstate significance, because the analysis does not know that batch effects
-were estimated, and `removeBatchEffect` is documented as not meant for it. Limma
+were estimated, and the authors of both `removeBatchEffect` and
+DESeq2-MultiBatch advise against it. That advice must be shown beside their
+scores. Limma
 used as its authors advise is the "Batch in the model" row, and the results must
 say so.
 
