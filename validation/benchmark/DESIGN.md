@@ -65,17 +65,21 @@ variation. GFRN and NASA supply that.
 ## Tests
 
 **1. Fold changes (SEQC).** Groups are samples C and D, which are 3:1 and 1:3
-mixtures of A and B, so most differences are below 4-fold. Truth for a gene is
-its within-site log2 fold change, averaged over the three sites *not* being
-corrected. Within a site there is no batch effect to remove. First check this
-truth two ways: against the mixing proportions applied to A and B, and against
-the TaqMan measurements in `seqc`. If either correlation is below 0.9, stop and
-revise the test.
+mixtures of A and B, so all true differences are below about 4-fold. Truth comes
+from A and B, which no scored analysis contains: within each site, apply the
+mixing proportions to the mean of A and B (library replicates 1 and 2, full
+depth), allowing for their different mRNA content, take the log2 ratio, and
+average over the same three sites. Within a site there is no batch effect to
+remove. No data crosses from the final sites into development.
+
+First check this truth against the C and D fold changes seen within each site,
+and the A and B values against the TaqMan measurements in `seqc`. If either
+correlation is below 0.9, stop and revise the test.
 
 **2. Planted signals (GFRN, NASA).** Split the controls at random into two fake
 groups. For 10% of genes, lower the counts of one group by binomial thinning, to
 give log2 differences of 0.5 to 2 in size, half in each direction. Batch effects
-and biological variation stay real; the answer is exact.
+and biological variation stay real, and the truth is the planted ratio.
 
 **3. Pure noise (GFRN, NASA).** The same split with nothing planted. Every
 discovery is false.
@@ -90,10 +94,12 @@ batches is:
 | Nearly tangled | all, none, 1/2 |
 | Fully tangled | all, none, all |
 
-SEQC uses four libraries per site. GFRN and NASA use all controls, rounded, with
-at least one sample of each group in a batch unless the share is all or none.
-Rotate which batch takes which share. Use 30 random draws per level, the same
-draws for every method.
+SEQC uses four libraries per site in total, drawn from its four C and four D
+libraries. GFRN and NASA use all controls, rounded, with at least one sample of
+each group in a batch unless the share is all or none. Rotate which batch takes
+which share. Use 30 random draws per level, the same draws for every method, and
+thin again in every draw. The fully tangled SEQC level always uses the same
+libraries, so it gets three draws, one per rotation, and no interval.
 
 When fully tangled, no method can know the answer. Refusing is the right result
 and is reported as "refused"; methods that return numbers are scored.
@@ -107,15 +113,25 @@ and is reported as "refused"; methods that return numbers are scored.
 | ComBat-ref | authors' repository, commit `f0c6d3f` | defaults, group given |
 | limma | `removeBatchEffect` | logCPM, group in the design |
 | RUV-III | `ruv` 0.9.7.2 | see below |
+| DESeq2-MultiBatch | authors' repository, pinned commit | reference mode |
 | No correction | | baseline |
 | Batch in the model | `limma` | baseline: `~ batch + group`, raw counts |
 
 RUV-III needs samples repeated in every batch and stable genes. It gets two
-libraries each of samples A and B per site as its replicates, the housekeeping
-genes of Eisenberg and Levanon (2013), and `k = 2` (batches minus one). It runs
-on SEQC only and is reported apart, because the others do not get this help.
+libraries each of samples A and B per site as its replicates (library replicates
+3 and 4, not the ones behind the truth), the housekeeping genes of Eisenberg and
+Levanon (2013), and `k = 2` (batches minus one). The A and B libraries are added
+to its input only, after gene filtering, and dropped before scoring. It is not
+told which libraries are C and D. It runs on SEQC only and is reported apart,
+because the others do not get this help.
 
-Up to three newer methods may be added, but only before the first scored run.
+DESeq2-MultiBatch (2026) was added after a search for newer methods: it is peer
+reviewed, written in R, returns counts and can use a reference batch. Left out:
+Caris-ComBat-seq (Python only), reComBat-seq (close to ComBat-seq unless there
+are many covariates), RUV-III with pseudo-replicates (needs more groups than our
+data has), omicsGMF and USADAE (hidden factors, not known batches). More methods
+may be added only before the first scored run.
+
 Third-party code is downloaded at a pinned version, never copied into this
 repository. No method is tuned; if one errors, record it and carry on.
 
@@ -125,9 +141,15 @@ All methods are judged by the same analysis: logCPM with TMMwsp factors, then
 limma-trend with `~ group`. Log-scale outputs enter directly. As a second view,
 methods that return counts are also tested with edgeR quasi-likelihood.
 
+This tests what users get when they analyse a corrected matrix. It is known to
+overstate significance, because the analysis does not know that batch effects
+were estimated, and `removeBatchEffect` is documented as not meant for it. Limma
+used as its authors advise is the "Batch in the model" row, and the results must
+say so.
+
 | Measure | Test | Best |
 |:--|:--|:--|
-| **Fold-change error:** RMSE against the truth | 1, 2 | 0 |
+| **Fold-change error:** RMSE against the truth; test 2 uses the planted genes only, or shrinking everything to zero would score well | 1, 2 | 0 |
 | **Signal kept:** slope of estimated on true fold change | 1, 2 | 1 |
 | **Real false discovery rate** at a claimed 5% | 2 | 5% or less |
 | **Power:** true signals found when the real rate is 5% | 2 | 100% |
@@ -135,13 +157,21 @@ methods that return counts are also tested with edgeR quasi-likelihood.
 | **Batch left:** distance between the same sample at two sites, divided by the distance between replicates at one site | 1 | 1 |
 | Seconds per run | all | |
 
-The first, third and fourth are the headline measures. Signal kept is what stops
-a method from winning by erasing biology.
+Fold-change error and signal kept use genes averaging at least 10 counts, since
+smaller counts blur fold changes for every method alike. The first, third and
+fourth are the headline measures.
 
-**A method is best only if**, at each of the first three levels, it has lower
-fold-change error and higher power than every other correction method, with a 95%
-interval for the paired difference across draws that excludes zero, and its real
-false discovery rate stays at or below 10%. Otherwise we report who wins where.
+**A method is best only if**, on the final data and at each of the first three
+levels separately:
+
+- its fold-change error is lower than every other correction method's on both
+  SEQC and NASA, and its power is higher on NASA, each with a 95% interval for
+  the paired difference across draws that excludes zero;
+- its real false discovery rate, averaged over draws, is at most 10%;
+- its signal kept is between 0.9 and 1.1.
+
+RUV-III is compared on SEQC only. If no method meets all of this, we report who
+wins where and call none of them best.
 Batch in the model is not a correction method, but we always show it: if it wins,
 readers doing only differential expression should use it instead.
 
@@ -156,6 +186,19 @@ future ones.
 - If it does not win on the final data, we publish that. Trying again needs new
   final data; the Quartet reference samples are the first choice.
 
+Starting ideas, to be ranked by what stage 1 shows and checked against the
+literature before anything is called new:
+
+1. **Carry the uncertainty.** A corrected matrix hides that batch effects were
+   estimated. Return that uncertainty with the counts, so later tests stop
+   overstating significance. Because batch effects are pooled across genes, this
+   could also beat batch in the model when designs are lopsided.
+2. **Learn from gene properties.** Lab effects often follow GC content, length
+   and expression. Predict each gene's batch effect from them instead of pulling
+   every gene toward one average.
+3. **Use shared samples.** Let repeated samples anchor the correction, so fully
+   tangled designs can be solved when such samples exist.
+
 ## Output
 
 - `validation/benchmark/run.R`: one command; splits work over cores; caches
@@ -164,8 +207,8 @@ future ones.
   method and measure. Versions go in a session file beside it.
 - One figure and one table on the website's validation page, in the style of the
   package's plots.
-- A self-check on a small made-up dataset with a perfect method, which must get
-  perfect scores, and a method that erases all differences, which must fail.
+- A self-check on a small made-up dataset with high counts: a perfect method
+  must score near-perfectly, and one that erases all differences must fail.
 
 Nothing is added to the package or its dependencies.
 
