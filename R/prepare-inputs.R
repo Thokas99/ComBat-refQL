@@ -45,12 +45,14 @@ prepare_inputs <- function(counts, batch, group, covariates,
 
   batch <- align_vector(batch, counts, "batch", required = TRUE)
   if (anyNA(batch) || any(batch == "")) input_error("{.arg batch} contains missing or empty values.")
+  unused <- unused_levels("batch", batch)
   batch <- factor(batch)
   if (nlevels(batch) < 2L) input_error("{.arg batch} must contain at least two batches.")
   batch_sizes <- table(batch)
   group <- align_vector(group, counts, "group", required = FALSE)
   if (!is.null(group)) {
     if (anyNA(group) || any(group == "")) input_error("{.arg group} contains missing or empty values.")
+    unused <- c(unused, unused_levels("group", group))
     group <- factor(group)
   }
   covariates <- align_covariates(covariates, counts)
@@ -58,12 +60,8 @@ prepare_inputs <- function(counts, batch, group, covariates,
   if (length(reserved) || anyDuplicated(names(covariates)))
     input_error("{.arg covariates} must have unique column names other than those of the model terms {.val batch} and {.val group}.",
       "*" = "Rename the column, or remove it if it repeats {.arg batch} or {.arg group}.")
-  unused <- character()
   constant <- character()
   if (!is.null(group)) {
-    absent <- setdiff(levels(group), unique(as.character(group)))
-    unused <- c(unused, paste0("group:", absent))
-    group <- droplevels(group)
     if (length(unique(group)) < 2L) {
       constant <- c(constant, "group")
       group <- NULL
@@ -79,8 +77,7 @@ prepare_inputs <- function(counts, batch, group, covariates,
   if (!is.null(covariates)) for (name in names(covariates)) {
     if (is.character(covariates[[name]])) covariates[[name]] <- factor(covariates[[name]])
     if (is.factor(covariates[[name]])) {
-      absent <- setdiff(levels(covariates[[name]]), unique(as.character(covariates[[name]])))
-      unused <- c(unused, paste0(name, ":", absent))
+      unused <- c(unused, unused_levels(name, covariates[[name]]))
       covariates[[name]] <- droplevels(covariates[[name]])
     } else if (!is.logical(covariates[[name]])) {
       # Batch contrasts do not depend on the origin or unit of a covariate, but
@@ -127,6 +124,10 @@ check_reference <- function(reference, batch) {
 # TRUE when `x` is one positive integer value.
 positive_integer <- function(x) is.numeric(x) && length(x) == 1L &&
   is.finite(x) && x >= 1 && x <= .Machine$integer.max && x == round(x)
+
+# sprintf() gives nothing, not "name:", when no level is unused.
+unused_levels <- function(name, x)
+  sprintf("%s:%s", name, setdiff(levels(x), as.character(x)))
 
 constant_term <- function(x) {
   if (length(unique(x)) < 2L) return(TRUE)
@@ -175,6 +176,7 @@ align_covariates <- function(x, counts) {
   if (is.null(x)) return(NULL)
   if (!is.data.frame(x) && !is.matrix(x)) input_error("{.arg covariates} must be a data frame or matrix.")
   x <- as.data.frame(x, check.names = FALSE)
+  if (.row_names_info(x) < 0) input_error("{.arg covariates} must have row names equal to {.code colnames(counts)}.")
   if (nrow(x) != ncol(counts) || anyNA(x)) input_error("{.arg covariates} must have one complete row per sample.")
   if (!is.null(rownames(x))) {
     if (anyDuplicated(rownames(x)) || !setequal(rownames(x), colnames(counts))) {

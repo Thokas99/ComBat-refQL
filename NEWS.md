@@ -27,7 +27,20 @@
   barely change: the validation measures move by at most 0.7%. Genes with a large
   effect in an otherwise weak batch are corrected less fully than before.
 
-@@FIXES@@
+## Bug fixes
+
+- Covariates without row names are now an error, as documented. Before, samples
+  named `"1"`, `"2"`, ... in another order could be matched to the wrong rows
+  without any message.
+- A batch name with braces no longer stops a run with `verbose = TRUE`.
+- Design warnings are no longer given twice.
+- `chunk_size = Inf` and very large values give a clear error.
+- Unused `group` and `batch` levels are recorded by name in
+  `@diagnostics$input$unused_factor_levels`, which is now empty when there are
+  none.
+- Gene and batch names with spaces can no longer be mixed up in the confidence
+  table.
+
 ## Breaking changes
 
 - `autoplot()` no longer has the types `"confidence"`, `"shrinkage"` and

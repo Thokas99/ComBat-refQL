@@ -24,7 +24,7 @@ build_design <- function(batch, group = NULL, covariates = NULL) {
     redundant <- sort(decomposition$pivot[-seq_len(rank)])
     warnings <- data.frame(stage = "design", class = "combatrefql_design_warning",
       message = sprintf("Dropped design columns that repeat other group or covariate terms: %s.",
-        literal(paste(colnames(design)[redundant], collapse = ", "))),
+        paste(colnames(design)[redundant], collapse = ", ")),
       stringsAsFactors = FALSE)
     design <- design[, -redundant, drop = FALSE]
     assignment <- assignment[-redundant]

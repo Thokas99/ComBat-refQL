@@ -37,12 +37,15 @@ confidence_score <- function(contrasts) {
 
 make_correction_confidence <- function(contrast, dispersion, transported,
                                        batch, reference) {
-  key <- paste(dispersion$diagnostics$gene, dispersion$diagnostics$batch)
-  matched <- match(paste(contrast$gene, contrast$source_batch), key)
+  # A separator that names do not contain keeps "g x" + "y" and "g" + "x y" apart.
+  key <- function(gene, batch) paste(gene, batch, sep = "\r")
+  corrections <- key(contrast$gene, contrast$source_batch)
+  matched <- match(corrections,
+    key(dispersion$diagnostics$gene, dispersion$diagnostics$batch))
   info <- dispersion$diagnostics$weighted_residual_information[matched]
   estimable <- dispersion$diagnostics$estimable[matched]
-  failures <- paste(transported$failures$gene, transported$failures$source_batch)
-  mapping_valid <- !paste(contrast$gene, contrast$source_batch) %in% failures & contrast$valid
+  mapping_valid <- !corrections %in% key(transported$failures$gene,
+    transported$failures$source_batch) & contrast$valid
   samples <- as.integer(table(batch)[contrast$source_batch])
   score <- ifelse(mapping_valid, confidence_score(contrast), 0)
   data.frame(gene = contrast$gene, source_batch = contrast$source_batch,

@@ -143,3 +143,42 @@ test_that("matrix covariates, rounding noise and braces in names are handled", {
   expect_error(run(z$frame(x = complex(real = z$age))),
     class = "combatrefql_input_error", regexp = "complex")
 })
+
+test_that("names cannot be misread as code, sample order or another gene", {
+  z <- combatrefql_test_fixtures()[[1L]]
+  braces <- paste0("{", z$batch, "}")
+  shown <- testthat::capture_messages(combat_ref_ql(z$counts, braces, z$group))
+  expect_match(paste(shown, collapse = "\n"), "Reference: {", fixed = TRUE)
+
+  # Automatic row names look like sample names "1", "2", ...
+  counts <- z$counts
+  colnames(counts) <- rev(seq_len(ncol(counts)))
+  expect_error(combat_ref_ql(counts, z$batch,
+    covariates = data.frame(age = seq_len(ncol(counts))), verbose = FALSE),
+    class = "combatrefql_input_error")
+
+  # "g x" in batch "y" and "g" in batch "x y" are different corrections.
+  contrast <- data.frame(gene = c("g x", "g"), source_batch = c("y", "x y"),
+    raw_delta = 0, standard_eb_delta = 0, posterior_delta = 0, ql_se = 1,
+    shrinkage_weight = 1, adaptive_weight = 1, valid = TRUE)
+  confidence <- make_correction_confidence(contrast,
+    list(diagnostics = data.frame(gene = c("g", "g x"), batch = c("x y", "y"),
+      weighted_residual_information = c(3, 1), estimable = TRUE)),
+    list(failures = data.frame(gene = "g", source_batch = "x y")),
+    factor(c("y", "x y")), "r")
+  expect_equal(confidence$effective_information, c(1, 3))
+  expect_equal(confidence$mapping_valid, c(TRUE, FALSE))
+})
+
+test_that("unused levels and dropped terms are recorded by name", {
+  z <- combatrefql_test_fixtures()[[1L]]
+  batch <- factor(z$batch, levels = c(1, 2, 9))
+  group <- factor(z$group, levels = c(unique(as.character(z$group)), "zz"))
+  covariates <- data.frame(k = factor(paste0("{", z$group, "}")),
+    row.names = colnames(z$counts))
+  expect_warning(prepared <- combat_prepare(z$counts, batch, group, covariates),
+    "k{", fixed = TRUE)
+  expect_equal(prepared$input$unused_factor_levels, "batch:9,group:zz")
+  expect_no_match(prepared$design$warnings$message, "{{", fixed = TRUE)
+  expect_equal(combat_prepare(z$counts, z$batch)$input$unused_factor_levels, "")
+})

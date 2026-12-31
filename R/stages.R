@@ -49,7 +49,7 @@ combat_prepare <- function(counts, batch, group = NULL, covariates = NULL,
   prepared$design <- build_design(prepared$batch, prepared$group,
     prepared$covariates)
   for (message in prepared$design$warnings$message) warn_combatrefql(
-    "combatrefql_design_warning", message, stage = "design",
+    "combatrefql_design_warning", literal(message), stage = "design",
     maximum_entanglement = prepared$design$maximum_entanglement)
   prepared$keep <- assess_support(prepared$counts, prepared$batch)
   prepared$timings <- timer$table()

@@ -68,7 +68,7 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
     nrow(prepared$counts), ncol(prepared$counts)))
 
   model <- combat_fit(prepared, reference, nthreads)
-  reporter$success(sprintf("Reference: %s%s", model$reference,
+  reporter$success(sprintf("Reference: %s%s", literal(model$reference),
     if (is.null(reference)) "" else " (explicit)"))
   reporter$success("Model fitted")
 
