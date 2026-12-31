@@ -50,3 +50,92 @@ test_that("verbose is a single logical value", {
       class = "combatrefql_input_error", regexp = "verbose")
   }
 })
+
+covariate_fixture <- function() {
+  set.seed(5)
+  counts <- matrix(stats::rnbinom(200 * 24, mu = 80, size = 8), 200,
+    dimnames = list(paste0("g", 1:200), paste0("s", 1:24)))
+  list(counts = counts, batch = rep(c("A", "B", "C"), each = 8),
+    group = rep(c("x", "y"), 12), age = stats::rnorm(24, 50, 12),
+    frame = function(...) data.frame(..., row.names = colnames(counts)))
+}
+
+test_that("covariates cannot be hidden by batch, group or each other", {
+  z <- covariate_fixture()
+  fit <- function(covariates, group = z$group) combat_ref_ql(z$counts, z$batch,
+    group, covariates, verbose = FALSE)
+  duplicated <- z$frame(a = z$age, b = rev(z$age))
+  names(duplicated) <- c("a", "a")
+  for (covariates in list(z$frame(batch = z$age), z$frame(group = z$age),
+      duplicated))
+    expect_error(fit(covariates), class = "combatrefql_input_error",
+      regexp = "unique column names")
+  # Without `group` the name is free, and the covariate reaches the design.
+  expect_true("group" %in%
+    colnames(fit(z$frame(group = z$age), group = NULL)@model$design_matrix))
+})
+
+test_that("the unit and origin of a covariate do not change the adjustment", {
+  z <- covariate_fixture()
+  fit <- function(age) combat_ref_ql(z$counts, z$batch, z$group,
+    z$frame(age = age), verbose = FALSE)@counts
+  expected <- fit(z$age)
+  expect_identical(fit(z$age * 1e7), expected)
+  expect_identical(fit(z$age * 1e-9), expected)
+  expect_identical(fit(z$age + 1e6), expected)
+  dates <- as.Date("2020-01-01") + 1:24
+  expect_identical(fit(dates), fit(1:24))
+  expect_error(fit(replace(z$age, 1, Inf)), class = "combatrefql_input_error",
+    regexp = "infinite")
+})
+
+test_that("redundant biology is dropped but confounding with batch is an error", {
+  z <- covariate_fixture()
+  expected <- combat_ref_ql(z$counts, z$batch, z$group,
+    z$frame(age = z$age), verbose = FALSE)
+  expect_warning(fit <- combat_ref_ql(z$counts, z$batch, z$group,
+    z$frame(age = z$age, months = 12 * z$age, treated = z$group == "y"),
+    verbose = FALSE), "months, treatedTRUE")
+  expect_identical(fit@counts, expected@counts)
+  expect_match(fit@diagnostics$warnings$message, "repeat other")
+  for (covariates in list(z$frame(site = z$batch), z$frame(late = z$batch == "C"),
+      z$frame(late = z$batch == "C", again = z$batch == "C")))
+    expect_error(combat_ref_ql(z$counts, z$batch, z$group, covariates,
+      verbose = FALSE), class = "combatrefql_design_error")
+})
+
+test_that("a sample that rounds to all zero is an input error", {
+  z <- covariate_fixture()
+  z$counts[, 1] <- 0
+  z$counts[1:50, 1] <- 0.4
+  expect_error(combat_ref_ql(z$counts, z$batch, verbose = FALSE),
+    class = "combatrefql_input_error", regexp = "after rounding")
+})
+
+test_that("matrix covariates, rounding noise and braces in names are handled", {
+  z <- covariate_fixture()
+  run <- function(covariates, ...) combat_ref_ql(z$counts, z$batch, ...,
+    covariates = covariates, verbose = FALSE)
+
+  matrix_covariate <- z$frame(age = z$age)
+  matrix_covariate$spline <- stats::poly(z$age, 2)
+  matrix_covariate$age <- NULL
+  expect_true(all(c("spline1", "spline2") %in%
+    colnames(run(matrix_covariate)@model$design_matrix)))
+
+  noisy <- run(z$frame(w = rep(c(0.3, 0.1 + 0.2, 0.3), 8)))
+  expect_identical(noisy@counts, run(NULL)@counts)
+  expect_match(noisy@diagnostics$input$constant_terms_dropped, "w")
+
+  arm <- z$frame(arm = ifelse(z$group == "y", "trt{hr}", "ctl"))
+  expect_warning(run(arm, group = z$group), "armtrt{hr}", fixed = TRUE)
+  infinite <- z$frame(x = replace(z$age, 1, Inf))
+  names(infinite) <- "v{x}"
+  expect_error(run(infinite), "v{x}", fixed = TRUE,
+    class = "combatrefql_input_error")
+
+  expect_true("huge" %in%
+    colnames(run(z$frame(huge = z$age * 1e200))@model$design_matrix))
+  expect_error(run(z$frame(x = complex(real = z$age))),
+    class = "combatrefql_input_error", regexp = "complex")
+})

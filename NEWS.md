@@ -12,6 +12,20 @@
   gene's own dispersion instead of one shared by all genes.
   `fit@diagnostics$timing` therefore no longer has a `preliminary_ql_fit` stage;
   this work is part of `dispersion`.
+- Fixed a covariate named `batch` or `group` being silently ignored. Such names,
+  and duplicated names, are now input errors.
+- Numeric covariates are centred and scaled, so large or small units (such as
+  dates or read numbers) no longer fail or change the result.
+- Group or covariate terms that repeat each other are dropped with a warning.
+  Confounding with batch is still an error.
+- A sample that is all zero after rounding and infinite covariate values are
+  now clear input errors.
+- Fixed large counts being mapped to smaller values because their tail
+  probability could not be represented. Counts too extreme even for that (tail
+  probability below `exp(-300)`) are now scaled and counted in `tail_events`.
+- The `batch_dispersion` status `not_converged` is now `at_search_limit`, and
+  its always-empty `iterations` column is gone. The `complete_pooling` shrinkage
+  status is now `zero_prior_variance`.
 
 # combatrefql 0.0.5
 

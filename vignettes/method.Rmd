@@ -78,8 +78,11 @@ $$
 q=F_b(y-1;\mu_{gj},\phi_{gb})+\tfrac12P_b(Y=y;\mu_{gj},\phi_{gb}),
 $$
 
-and $y^*=F_r^{-1}(q;\mu_{gj}^{(r)},\phi_{gr})$. Machine-safe clipping handles
-distribution tails. Reference observations bypass transport and remain exact. If
+and $y^*=F_r^{-1}(q;\mu_{gj}^{(r)},\phi_{gr})$. Counts above the source
+mean are mapped through upper-tail probabilities, and all probabilities are
+computed on the log scale. A count beyond the tail probability $e^{-300}$ is
+scaled by the ratio of the two quantiles at that probability and recorded as a
+tail event. Reference observations bypass transport and remain exact. If
 a gene cannot be mapped, its whole row keeps the original counts and its status
 is `failed`.
 

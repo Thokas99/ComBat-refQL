@@ -208,3 +208,17 @@ test_that("batch dispersion multipliers and effects recover a simulated truth", 
   contrasts <- fit@diagnostics$batch_contrasts
   expect_gt(stats::cor(contrasts$posterior_delta, effect), 0.95)
 })
+
+test_that("a batch multiplier at the search limit is flagged", {
+  counts <- matrix(rep(c(1, 400, 30, 900), 50 * 4), 50, 16, byrow = TRUE,
+    dimnames = list(paste0("g", 1:50), paste0("s", 1:16)))
+  batch <- factor(rep(c("A", "B"), each = 8))
+  baseline <- rep(1e-3, 50)
+  fitted <- matrix(mean(counts), 50, 16)
+  information <- combatrefql:::effective_residual_information(
+    stats::model.matrix(~ 0 + batch), batch, fitted, 1e-3)
+  estimated <- combatrefql:::estimate_batch_dispersion(edgeR::DGEList(counts),
+    batch, "A", baseline, fitted, information)
+  expect_true(all(estimated$diagnostics$status == "at_search_limit"))
+  expect_false(any(estimated$diagnostics$converged))
+})

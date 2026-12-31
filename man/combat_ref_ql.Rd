@@ -29,7 +29,11 @@ reported as a warning.}
 
 \item{covariates}{Optional sample-by-covariate data frame or matrix. Its row
 names must equal \code{colnames(counts)}; rows are reordered to match. Constant
-columns are recorded and omitted; redundant or aliased terms are errors.}
+columns are recorded and omitted. Columns that repeat other group or
+covariate terms are dropped with a warning; confounding with batch is an
+error. Numeric columns are centred and scaled, which does not affect the
+adjustment. Columns named \code{batch}, or \code{group} when \code{group} is given, are
+errors.}
 
 \item{reference}{Optional reference batch. When \code{NULL}, the minimum-dispersion
 batch is selected from biologically adjusted within-batch QL fits.}

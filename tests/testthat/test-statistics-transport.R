@@ -87,3 +87,25 @@ test_that("automatic reference and verbose modes are deterministic", {
   expect_identical(a@counts,b@counts)
   expect_equal(sum(a@diagnostics$batches$selected),1L)
 })
+
+test_that("transport keeps large counts apart in the far upper tail", {
+  y <- matrix(c(0, 50, 100, 101, 300, 1000, 10000), 1)
+  mu <- matrix(100, 1, ncol(y))
+  same <- combatrefql:::midp_transport(y, mu, mu, 0.01, 0.01)
+  expect_identical(same$counts, y)
+  halved <- combatrefql:::midp_transport(y, mu, mu / 2, 0.01, 0.01)$counts
+  expect_true(all(diff(as.vector(halved)) > 0))
+})
+
+test_that("transport stays monotone where R's tail functions underflow", {
+  y <- matrix(c(3000, 3900, 4000, 5000, 10000, 35802439), 1)
+  mu <- matrix(100, 1, ncol(y))
+  same <- combatrefql:::midp_transport(y, mu, mu, 0.05, 0.05)
+  expect_identical(same$counts, y)
+  halved <- combatrefql:::midp_transport(y, mu, mu / 2, 0.05, 0.05)
+  expect_true(all(diff(as.vector(halved$counts)) > 0))
+  expect_gt(halved$tail_events, 0)
+  low <- combatrefql:::midp_transport(matrix(50), matrix(1e5), matrix(1e5),
+    1e-10, 1e-10)
+  expect_identical(low$counts, matrix(50))
+})

@@ -13,20 +13,45 @@ midp_transport <- function(counts, observed_mu, reference_mu,
     abort_combatrefql("combatrefql_mapping_error",
       "Negative-binomial transport received invalid dispersions.",
       stage = "mapping")
-  source_size <- ifelse(source_dispersion == 0, Inf, 1 / source_dispersion)
-  target_size <- ifelse(target_dispersion == 0, Inf, 1 / target_dispersion)
-  probability <- stats::pnbinom(counts - 1, mu = observed_mu,
-    size = source_size) + 0.5 * stats::dnbinom(counts, mu = observed_mu,
-      size = source_size)
-  clipped <- probability <= .Machine$double.xmin |
-    probability >= 1 - .Machine$double.eps
-  probability <- pmin(pmax(probability, .Machine$double.xmin), 1 - .Machine$double.eps)
-  mapped <- stats::qnbinom(probability, mu = reference_mu, size = target_size)
+  shape <- dim(counts)
+  source_size <- array(ifelse(source_dispersion == 0, Inf, 1 / source_dispersion), shape)
+  target_size <- array(ifelse(target_dispersion == 0, Inf, 1 / target_dispersion), shape)
+  # Each count uses the tail it lies in, on the log scale: ordinary
+  # probabilities cannot tell large counts apart. R's tail functions lose
+  # accuracy somewhere below exp(-400), so counts further out than exp(-300) are
+  # scaled like the quantile at that depth.
+  deepest <- -300
+  mapped <- probability <- array(0, shape)
+  clipped <- 0L
+  upper <- counts > observed_mu
+  for (tail in list(!upper, upper)) {
+    if (!any(tail)) next
+    lower.tail <- identical(tail, !upper)
+    y <- counts[tail]
+    strict <- stats::pnbinom(if (lower.tail) y - 1 else y,
+      mu = observed_mu[tail], size = source_size[tail],
+      lower.tail = lower.tail, log.p = TRUE)
+    half <- stats::dnbinom(y, mu = observed_mu[tail], size = source_size[tail],
+      log = TRUE) + log(0.5)
+    mass <- pmax(strict, half) + log1p(exp(-abs(strict - half)))
+    far <- !is.finite(mass) | mass < deepest
+    clipped <- clipped + sum(far)
+    mass[far] <- deepest
+    mapped[tail] <- stats::qnbinom(mass, mu = reference_mu[tail],
+      size = target_size[tail], lower.tail = lower.tail, log.p = TRUE)
+    if (any(far)) {
+      i <- which(tail)[far]
+      edge <- stats::qnbinom(mass[far], mu = observed_mu[i],
+        size = source_size[i], lower.tail = lower.tail, log.p = TRUE)
+      mapped[i] <- ifelse(edge > 0, round(counts[i] * mapped[i] / edge), counts[i])
+    }
+    probability[tail] <- if (lower.tail) exp(mass) else -expm1(mass)
+  }
   storage.mode(mapped) <- "double"
   valid <- rowSums(is.na(mapped) | !is.finite(mapped) | mapped < 0 |
     abs(mapped - round(mapped)) > sqrt(.Machine$double.eps)) == 0
   list(counts = mapped, probability = probability, valid = valid,
-    tail_events = sum(clipped, na.rm = TRUE),
+    tail_events = clipped,
     zero_to_positive = sum(counts == 0 & mapped > 0, na.rm = TRUE),
     positive_to_zero = sum(counts > 0 & mapped == 0, na.rm = TRUE))
 }

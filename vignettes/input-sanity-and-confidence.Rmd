@@ -43,8 +43,9 @@ fit <- combat_ref_ql(counts, batch, group, covariates)
 
 The package errors on invalid counts or identifiers, metadata misalignment,
 fewer than two batches, invalid references, normalized/transformed expression
-when confidently recognizable, exact rank deficiency, and zero residual degrees
-of freedom. Constant terms and unused levels of covariate factors are recorded in
+when confidently recognizable, confounding of batch with biology, and zero
+residual degrees of freedom. Group or covariate terms that only repeat each other
+are dropped with a warning, and numeric covariates are centred and scaled. Constant terms and unused levels of covariate factors are recorded in
 `fit@diagnostics$input`; constant terms are omitted because they preserve no
 sample-varying information. Library-size outliers are flagged relative to the
 median (below one quarter or above four times it), not by a universal count

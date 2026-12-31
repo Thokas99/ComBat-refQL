@@ -8,6 +8,9 @@ abort_combatrefql <- function(class, message, ..., stage) {
   do.call(cli::cli_abort, args)
 }
 
+# Messages go through cli, which would evaluate braces in user-supplied names.
+literal <- function(x) gsub("([{}])", "\\1\\1", x)
+
 input_error <- function(message, ..., stage = "input") {
   abort_combatrefql("combatrefql_input_error", message, ..., stage = stage)
 }

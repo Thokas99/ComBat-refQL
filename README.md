@@ -58,8 +58,8 @@ head(fit@gene_status)
 
 A named `batch` or `group` vector is reordered to match the columns of `counts`;
 an unnamed one must already follow column order. Covariate rows are reordered by
-row name. The model must be full rank, so a group that is exactly confounded
-with batch is an error.
+row name. A group or covariate that is exactly confounded with batch is an
+error; terms that only repeat each other are dropped with a warning.
 
 ## Choosing downstream data
 

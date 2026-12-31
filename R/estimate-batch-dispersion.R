@@ -38,7 +38,6 @@ estimate_batch_dispersion <- function(dge, batch, reference, baseline, fitted,
   raw <- stats::setNames(numeric(length(batches)), batches)
   status <- stats::setNames(rep("estimated", length(batches)), batches)
   convergence <- stats::setNames(rep(TRUE, length(batches)), batches)
-  iterations <- stats::setNames(integer(length(batches)), batches)
   for (b in batches) {
     if (!is.finite(total_precision[b]) || total_precision[b] <= 0) {
       raw[b] <- NA_real_
@@ -61,9 +60,8 @@ estimate_batch_dispersion <- function(dge, batch, reference, baseline, fitted,
     opt <- stats::optim(0, objective, method = "Brent",
       lower = -log(10), upper = log(10))
     raw[b] <- opt$par
-    convergence[b] <- opt$convergence == 0L
-    iterations[b] <- unname(opt$counts[["function"]])
-    if (!convergence[b]) status[b] <- "not_converged"
+    convergence[b] <- abs(opt$par) < log(10) - 1e-3
+    if (!convergence[b]) status[b] <- "at_search_limit"
   }
   raw[status == "not_estimable"] <- raw[reference]
   shifts <- raw - raw[reference]
@@ -89,7 +87,7 @@ estimate_batch_dispersion <- function(dge, batch, reference, baseline, fitted,
     precision_weight = information$precision[, b],
     precision_formula = information$formula,
     estimable = status[b] != "not_estimable", status = unname(status[b]),
-    converged = unname(convergence[b]), iterations = unname(iterations[b]),
+    converged = unname(convergence[b]),
     stringsAsFactors = FALSE))
   list(dispersion = dispersion, reference = phi_reference,
     shifts = shifts, multipliers = multipliers,

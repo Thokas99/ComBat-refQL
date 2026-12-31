@@ -52,7 +52,7 @@ CombatRefQLFit <- S7::new_class("CombatRefQLFit", properties = list(
     "baseline_dispersion", "reference_dispersion", "source_dispersion",
     "d_batch", "multiplier", "design_residual_information",
     "weighted_residual_information", "precision_weight", "precision_formula",
-    "estimable", "status", "converged", "iterations")
+    "estimable", "status", "converged")
   if (!all(dispersion_columns %in% names(self@diagnostics$dispersion)))
     errors <- c(errors, "dispersion diagnostics are missing required columns")
   mapping_columns <- c("source_batch", "reference_batch", "genes_attempted",

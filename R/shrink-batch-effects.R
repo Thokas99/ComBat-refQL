@@ -31,7 +31,7 @@ fit_adaptive_eb <- function(delta, variance) {
   list(mean = prior_mean, variance = tau2, weight = weight,
     adaptive_weight = adaptive_weight, standard_posterior = standard_posterior,
     posterior = posterior, valid = valid,
-    status = if (tau2 == 0) "complete_pooling" else "estimated",
+    status = if (tau2 == 0) "zero_prior_variance" else "estimated",
     convergence = TRUE)
 }
 

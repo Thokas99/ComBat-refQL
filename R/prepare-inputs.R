@@ -40,6 +40,7 @@ prepare_inputs <- function(counts, batch, group, covariates, reference,
     stringsAsFactors = FALSE
   )
   counts <- round(counts)
+  if (any(colSums(counts) == 0)) input_error("{.arg counts} contains a sample that is all zero after rounding.")
   storage.mode(counts) <- "double"
 
   batch <- align_vector(batch, counts, "batch", required = TRUE)
@@ -53,6 +54,10 @@ prepare_inputs <- function(counts, batch, group, covariates, reference,
     group <- factor(group)
   }
   covariates <- align_covariates(covariates, counts)
+  reserved <- intersect(names(covariates), c("batch", if (!is.null(group)) "group"))
+  if (length(reserved) || anyDuplicated(names(covariates)))
+    input_error("{.arg covariates} must have unique column names other than those of the model terms {.val batch} and {.val group}.",
+      "*" = "Rename the column, or remove it if it repeats {.arg batch} or {.arg group}.")
   unused <- character()
   constant <- character()
   if (!is.null(group)) {
@@ -66,7 +71,7 @@ prepare_inputs <- function(counts, batch, group, covariates, reference,
   }
   if (!is.null(covariates)) {
     constant_covariates <- names(covariates)[vapply(covariates,
-      function(x) length(unique(x)) < 2L, logical(1))]
+      constant_term, logical(1))]
     constant <- c(constant, constant_covariates)
     covariates <- covariates[setdiff(names(covariates), constant_covariates)]
     if (!ncol(covariates)) covariates <- NULL
@@ -77,13 +82,25 @@ prepare_inputs <- function(counts, batch, group, covariates, reference,
       absent <- setdiff(levels(covariates[[name]]), unique(as.character(covariates[[name]])))
       unused <- c(unused, paste0(name, ":", absent))
       covariates[[name]] <- droplevels(covariates[[name]])
+    } else if (!is.logical(covariates[[name]])) {
+      # Batch contrasts do not depend on the origin or unit of a covariate, but
+      # the numerical solutions do.
+      x <- covariates[[name]]
+      if (is.complex(x)) input_error(sprintf(
+        "Covariate %s must not be complex.", literal(name)))
+      value <- if (is.matrix(x)) unclass(x) else as.numeric(x)
+      if (any(!is.finite(value))) input_error(sprintf(
+        "Covariate %s contains infinite values.", literal(name)))
+      if (is.matrix(x)) value[] <- apply(value, 2L, standardise) else
+        value <- standardise(value)
+      covariates[[name]] <- value
     }
   }
   if (!is.null(reference)) {
     if (length(reference) != 1L || is.na(reference) || !as.character(reference) %in% levels(batch)) {
       abort_combatrefql("combatrefql_reference_error",
         "{.arg reference} must name exactly one observed batch.",
-        "*" = sprintf("Choose one of: %s.", paste(levels(batch), collapse = ", ")),
+        "*" = sprintf("Choose one of: %s.", literal(paste(levels(batch), collapse = ", "))),
         stage = "reference", batch = reference)
     }
     reference <- as.character(reference)
@@ -103,6 +120,21 @@ prepare_inputs <- function(counts, batch, group, covariates, reference,
     stringsAsFactors = FALSE)
   list(counts = counts, batch = batch, group = group, covariates = covariates,
        reference = reference, input_actions = action, input = input)
+}
+
+constant_term <- function(x) {
+  if (length(unique(x)) < 2L) return(TRUE)
+  # A spread of a few ulps is rounding noise that scaling would blow up.
+  is.numeric(x) && !is.matrix(x) && all(is.finite(x)) &&
+    diff(range(x)) <= 8 * .Machine$double.eps * max(abs(x))
+}
+
+standardise <- function(x) {
+  # Dividing by the largest value first keeps sd() from overflowing.
+  x <- x / max(abs(x), .Machine$double.xmin)
+  x <- x - mean(x)
+  spread <- stats::sd(x)
+  if (spread > 0) x / spread else x
 }
 
 validate_ids <- function(x, type, location) {

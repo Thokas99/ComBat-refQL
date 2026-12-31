@@ -13,7 +13,11 @@
 #'   reported as a warning.
 #' @param covariates Optional sample-by-covariate data frame or matrix. Its row
 #'   names must equal `colnames(counts)`; rows are reordered to match. Constant
-#'   columns are recorded and omitted; redundant or aliased terms are errors.
+#'   columns are recorded and omitted. Columns that repeat other group or
+#'   covariate terms are dropped with a warning; confounding with batch is an
+#'   error. Numeric columns are centred and scaled, which does not affect the
+#'   adjustment. Columns named `batch`, or `group` when `group` is given, are
+#'   errors.
 #' @param reference Optional reference batch. When `NULL`, the minimum-dispersion
 #'   batch is selected from biologically adjusted within-batch QL fits.
 #' @param fractional_counts Round with an audit record, or reject fractional values.
@@ -72,8 +76,8 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
   dge <- timer$run("normalization", normalize_counts(prepared, "TMMwsp"))
 
   design <- build_design(prepared$batch, prepared$group, prepared$covariates)
-  if (nrow(design$warnings)) warn_combatrefql("combatrefql_design_warning",
-    design$warnings$message[[1L]], stage = "design",
+  for (message in design$warnings$message) warn_combatrefql(
+    "combatrefql_design_warning", message, stage = "design",
     maximum_entanglement = design$maximum_entanglement)
   keep <- assess_support(prepared$counts, prepared$batch)
   selected <- timer$run("reference", select_reference(dge, prepared$batch,

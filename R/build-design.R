@@ -12,16 +12,31 @@ build_design <- function(batch, group = NULL, covariates = NULL) {
   }
   design <- stats::model.matrix(stats::as.formula(paste("~", rhs)), data)
   colnames(design)[seq_len(nlevels(batch))] <- paste0("batch", levels(batch))
-  rank <- qr(design)$rank
+  assignment <- attr(design, "assign")
+  decomposition <- qr(design)
+  rank <- decomposition$rank
+  warnings <- empty_warnings()
+  biology <- design[, assignment > 1L, drop = FALSE]
+  # Terms that only repeat each other leave every batch contrast and fitted mean
+  # unchanged, so they can go. Overlap with batch cannot be resolved.
+  if (rank < ncol(design) &&
+      rank == nlevels(batch) + qr(cbind(1, biology))$rank - 1L) {
+    redundant <- sort(decomposition$pivot[-seq_len(rank)])
+    warnings <- data.frame(stage = "design", class = "combatrefql_design_warning",
+      message = sprintf("Dropped design columns that repeat other group or covariate terms: %s.",
+        literal(paste(colnames(design)[redundant], collapse = ", "))),
+      stringsAsFactors = FALSE)
+    design <- design[, -redundant, drop = FALSE]
+    assignment <- assignment[-redundant]
+  }
   residual_df <- nrow(design) - rank
   if (rank < ncol(design) || residual_df <= 0L) {
     abort_combatrefql("combatrefql_design_error",
-      "The batch, group, and covariate design is rank deficient or has no residual degrees of freedom.",
-      "*" = "Remove confounded or redundant terms, or add replicates.",
+      "Batch is confounded with the group or covariates, or the design has no residual degrees of freedom.",
+      "*" = "Remove the confounded terms, or add replicates.",
       stage = "design", rank = rank, residual_df = residual_df)
   }
   batch_matrix <- stats::model.matrix(~ 0 + batch)
-  assignment <- attr(design, "assign")
   labels <- attr(stats::terms(stats::as.formula(paste("~", rhs))), "term.labels")
   biology <- which(assignment > 1L)
   entanglement <- if (!length(biology)) data.frame(
@@ -43,10 +58,10 @@ build_design <- function(batch, group = NULL, covariates = NULL) {
         stringsAsFactors = FALSE)
     }))
   maximum <- if (nrow(entanglement)) max(entanglement$batch_association) else 0
-  warnings <- if (maximum >= 0.8) data.frame(stage = "design",
+  if (maximum >= 0.8) warnings <- rbind(warnings, data.frame(stage = "design",
     class = "combatrefql_design_warning",
     message = "Preserved biology/covariates are strongly associated with batch; corrections may be weakly identified.",
-    stringsAsFactors = FALSE) else empty_warnings()
+    stringsAsFactors = FALSE))
   list(matrix = design, rank = rank, residual_df = residual_df,
        condition_number = kappa(design), entanglement = entanglement,
        maximum_entanglement = maximum, warnings = warnings)
