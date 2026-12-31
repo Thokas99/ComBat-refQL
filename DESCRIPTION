@@ -1,6 +1,6 @@
 Package: combatrefql
 Title: Reference-Batch Adjustment of Bulk RNA-Seq Counts
-Version: 0.0.6
+Version: 0.0.6.9000
 Authors@R: c(
     person(
       "Xiaoyu",

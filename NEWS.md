@@ -1,3 +1,13 @@
+# combatrefql (development version)
+
+- Weak batch effects are now corrected more cautiously, without any setting. When
+  a batch differs little from the reference, only genes that stand out from the
+  others keep their own correction. In simulations without a batch effect this
+  cuts the added error by more than half. Datasets with strong batch effects
+  barely change: the validation measures move by at most 0.7%. Genes with a large
+  effect in an otherwise weak batch are corrected less fully than before.
+- Simplified the README and articles, and redesigned the website.
+
 # combatrefql 0.0.6
 
 - `combat_ref_ql()` has a new last argument, `nthreads` (default 1), for the

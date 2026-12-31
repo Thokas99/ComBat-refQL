@@ -16,8 +16,8 @@ Before → after adjustment. Lower is better.
 
 | Dataset | Batch R² | Mean difference | Variance difference |
 |:--|--:|--:|--:|
-| GFRN | 0.54941 → 0.03102 | 1.19145 → 0.08133 | 0.27014 → 0.17786 |
-| NASA GeneLab | 0.83903 → 0.10078 | 1.38250 → 0.19177 | 0.53028 → 0.09293 |
+| GFRN | 0.54941 → 0.03110 | 1.19145 → 0.08137 | 0.27014 → 0.17795 |
+| NASA GeneLab | 0.83903 → 0.10143 | 1.38250 → 0.19214 | 0.53028 → 0.09299 |
 
 All three are computed on log2 counts per million:
 

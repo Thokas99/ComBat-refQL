@@ -23,9 +23,14 @@ fit_adaptive_eb <- function(delta, variance) {
   standard_posterior[valid] <- weight[valid] * y +
     (1 - weight[valid]) * prior_mean
   z2 <- (y - prior_mean)^2 / (s2 + tau2)
+  # With clear batch effects each gene is judged on its own. As they fade into
+  # the noise, z2 / (1 + z2) would keep half of an average noisy estimate, so
+  # genes must instead stand out from all others (BH-adjusted p-value).
+  strength <- tau2 / (tau2 + stats::median(s2))
+  distinct <- 1 - stats::p.adjust(2 * stats::pnorm(-sqrt(z2)), "BH")
+  evidence <- strength * z2 / (1 + z2) + (1 - strength) * distinct
   adaptive_weight <- weight
-  adaptive_weight[valid] <- weight[valid] +
-    (1 - weight[valid]) * z2 / (1 + z2)
+  adaptive_weight[valid] <- weight[valid] + (1 - weight[valid]) * evidence
   posterior[valid] <- adaptive_weight[valid] * y +
     (1 - adaptive_weight[valid]) * prior_mean
   list(mean = prior_mean, variance = tau2, weight = weight,

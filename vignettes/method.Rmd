@@ -51,12 +51,8 @@ marginal likelihood), the standard EB weight is
 
 $$w_g=\frac{\tau^2}{\tau^2+s_g^2}.$$
 
-ComBat-refQL then uses
-
-$$
-z_g=\frac{|\delta_g-m|}{\sqrt{s_g^2+\tau^2}},\qquad
-a_g=\frac{z_g^2}{1+z_g^2},
-$$
+On its own this weight pulls real, large effects too far toward the average, so
+ComBat-refQL raises it for genes with evidence $a_g$ of a distinct effect:
 
 $$
 w_g^*=w_g+(1-w_g)a_g,
@@ -64,14 +60,25 @@ w_g^*=w_g+(1-w_g)a_g,
 \delta_{g,\mathrm{final}}=w_g^*\delta_g+(1-w_g^*)m.
 $$
 
-Weak or uncertain effects retain stronger EB stabilization; strongly separated
-effects approach raw QL continuously. There is no threshold or tuning parameter.
-This is evidence-adaptive EB moderation, not an exact conjugate posterior mean.
+The evidence combines two measures of
+$z_g=|\delta_g-m|/\sqrt{s_g^2+\tau^2}$:
 
-The rule favours genes with a real, large batch effect. Its cost is that some
-noise is treated as signal: when $\tau^2$ is zero or small, noisy genes still get
-a correction. In simulations without any batch effect, the adjustment therefore
-added error compared with leaving the counts alone.
+$$
+a_g=R\,\frac{z_g^2}{1+z_g^2}+(1-R)(1-q_g),
+\qquad
+R=\frac{\tau^2}{\tau^2+\mathrm{median}(s^2)}.
+$$
+
+$R$ is the strength of the batch effect in this source batch, from 0 to 1. When
+it is near 1, each gene is judged on its own by the first term. When it is near
+0, most differences are noise, and the second term takes over: $q_g$ is the
+Benjamini-Hochberg adjusted p-value of $z_g$, so only genes that stand out from
+all others keep their own correction. The change is gradual and has no threshold
+or tuning parameter. It is not an exact conjugate posterior mean.
+
+The fallback has limits. Without any batch effect some noise is still added, so
+leaving the counts alone remains better. When only a few genes have a large
+batch effect, those genes are corrected less fully.
 
 ## Counterfactual transport
 

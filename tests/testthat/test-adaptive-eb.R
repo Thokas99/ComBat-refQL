@@ -45,3 +45,20 @@ test_that("production uses adaptive EB with stable count contracts", {
   ), nrow = 6L)
   expect_identical(unname(a@counts), expected)
 })
+
+test_that("weak batch effects are moderated harder, strong ones are not", {
+  set.seed(1)
+  noise <- stats::rnorm(2000, sd = 0.3)
+  error <- function(truth) {
+    fit <- combatrefql:::fit_adaptive_eb(truth + noise, rep(0.09, 2000))
+    sqrt(mean((fit$posterior - truth)^2)) / 0.3
+  }
+  # Relative to the raw estimates, whose error is 1.
+  expect_lt(error(rep(0, 2000)), 0.3)
+  expect_lt(error(rep(0.5, 2000)), 0.3)
+  expect_lt(error(stats::rnorm(2000, sd = 2)), 1.05)
+
+  # A single gene that stands out keeps its correction.
+  outlier <- combatrefql:::fit_adaptive_eb(c(noise, 4), rep(0.09, 2001))
+  expect_gt(outlier$posterior[2001], 3.5)
+})
