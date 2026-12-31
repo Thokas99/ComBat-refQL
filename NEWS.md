@@ -1,4 +1,4 @@
-# combatrefql (development version)
+# combatrefql 0.0.6
 
 - `combat_ref_ql()` has a new last argument, `nthreads` (default 1), for the
   edgeR quasi-likelihood fits. Results do not depend on it, and the other stages
