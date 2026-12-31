@@ -222,4 +222,11 @@ not hours, on four cores.
 
 ## Change log
 
-None yet.
+Before the first scored run:
+
+- The median difference from the truth is removed before fold-change error is
+  computed. It is a normalisation offset shared by all genes, not a batch effect.
+- The mRNA content ratio of A to B is one number per site, fitted to that site's
+  C and D libraries. This is the only use of scored libraries in the truth.
+- Development truth check: 0.998 against C and D within sites, 0.948 against
+  TaqMan.
