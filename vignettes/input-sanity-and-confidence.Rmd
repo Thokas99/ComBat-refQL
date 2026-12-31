@@ -1,157 +1,95 @@
 ---
-title: "Input sanity and correction confidence"
+title: "Input checks and confidence"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Input sanity and correction confidence}
+  %\VignetteIndexEntry{Input checks and confidence}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-## Input expectations
+What the package checks before fitting, what it does with difficult designs, and
+how it scores each correction.
 
-ComBat-refQL accepts raw bulk RNA-seq counts with genes in rows and samples in
-columns. Counts must be finite, non-negative, and identified by unique gene and
-sample names. Each sample belongs to exactly one discrete batch. `group` and
-sample-by-covariate columns are optional preserved biology.
+## Match samples to metadata
 
-## Sample alignment
+Everything is matched to `colnames(counts)`.
 
-Metadata is matched to `colnames(counts)` as follows.
-
-- A named `batch` or `group` vector is reordered automatically. Its names must be
-  the sample identifiers, each exactly once.
-- An unnamed `batch` or `group` vector, such as a column taken from a metadata
-  data frame, must already follow column order. The package cannot detect a
-  wrong order.
-- A `covariates` data frame or matrix must have row names equal to
-  `colnames(counts)`. Its rows are reordered by row name. Without sample row
-  names the call fails with "Covariate row names do not match sample
-  identifiers."
+| Input | How it is matched |
+|:------|:------------|
+| Named `batch` or `group` | Reordered by name. Names must be the sample names, each once. |
+| Unnamed `batch` or `group` | Used as is. **A wrong order cannot be detected.** |
+| `covariates` | Reordered by row name. Row names are required. |
 
 ```{r, eval=FALSE}
-covariates <- data.frame(age = metadata$age, row.names = metadata$sample)
-combat_ref_ql(counts, batch = setNames(metadata$batch, metadata$sample),
-  covariates = covariates)
+combat_ref_ql(counts,
+  batch = setNames(metadata$batch, metadata$sample),
+  covariates = data.frame(age = metadata$age, row.names = metadata$sample))
 ```
 
-## Calls and checks
+## What stops, warns or is recorded
+
+| Result | Cause |
+|:---|:------------------|
+| Error | Negative, missing or infinite counts; duplicated names; a sample that is all zero; data that looks normalised |
+| Error | Metadata that does not match the samples; fewer than two batches; an unknown reference; covariates named `batch` or `group` |
+| Error | Batch confounded with biology; too few samples for the model |
+| Warning | Group or covariate terms that repeat each other (dropped); biology strongly associated with batch |
+| Recorded | Rounded counts; constant terms (dropped); unused factor levels; library sizes below ¼ or above 4 times the median; batch sizes that differ by 4 times or more |
+
+Records are in `fit@diagnostics$input` and `fit@diagnostics$input_actions`.
+Numeric covariates are centred and scaled, which does not affect the adjustment.
+
+## Small batches
+
+| Samples in the batch | What happens |
+|:------|:----------------|
+| 1 | Corrected with a borrowed dispersion and marked low confidence. Never chosen as reference automatically; naming it as reference usually gives an error. |
+| 2 | Corrected. Confidence is never high. |
+| 3 or more | Confidence depends on the information in the batch. |
+
+## When biology and batch overlap
+
+If a group matches batch exactly, no method can tell the two apart, and the
+package stops with an error rather than dropping one.
+
+Partial overlap is allowed. For each term the package reports the share of its
+variation that batch explains, from 0 to 1, in
+`fit@diagnostics$design_entanglement`. It warns from 0.8, which is a cautious
+convention and not a statistical boundary.
 
 ```{r, eval=FALSE}
-fit <- combat_ref_ql(counts, batch) # zero-covariate workflow
-fit <- combat_ref_ql(counts, batch, group, covariates)
-```
+batch <- rep(c("A", "B"), each = 6)
 
-The package errors on invalid counts or identifiers, metadata misalignment,
-fewer than two batches, invalid references, normalized/transformed expression
-when confidently recognizable, confounding of batch with biology, and zero
-residual degrees of freedom. Group or covariate terms that only repeat each other
-are dropped with a warning, and numeric covariates are centred and scaled. Constant terms and unused levels of covariate factors are recorded in
-`fit@diagnostics$input`; constant terms are omitted because they preserve no
-sample-varying information. Library-size outliers are flagged relative to the
-median (below one quarter or above four times it), not by a universal count
-cutoff. A batch-size ratio of at least four is reported as highly unequal.
+# Balanced: fine
+combat_ref_ql(counts, batch, group = rep(c("control", "treated"), 6))
 
-## Batch replication
-
-Singleton source batches are accepted when the global design remains
-identifiable. Their source-batch dispersion uses the existing shared/reference
-fallback and is not independently estimable. Singletons are never eligible for
-automatic reference selection and their corrections are labelled low
-confidence. Two-sample sources are accepted but labelled limited-information;
-their confidence cannot be high. Larger batches are assessed with the existing
-weighted residual-information diagnostic rather than a sample-count rule.
-
-An explicitly selected singleton reference generally has zero independently
-estimable reference dispersion information and produces an actionable error;
-choose a replicated reference.
-
-## Biology and batch
-
-Exact confounding is decided only by matrix rank. The additional entanglement
-score is descriptive: for each non-batch design column, ComBat-refQL reports the
-fraction of its centered sum of squares explained by the batch-design subspace,
-then takes the maximum across columns belonging to a term. Scores are bounded in
-`[0,1]`. A maximum at or above `0.8` produces a warning; this conservative value
-is a diagnostic category, not a statistical boundary.
-
-```{r, eval=FALSE}
-# balanced
-batch <- factor(rep(c("A", "B"), each = 6))
-group <- factor(rep(c("control", "treated"), 6))
-combat_ref_ql(counts, batch, group)
-
-# partial association: proceeds and is recorded
-group <- factor(c("control", "control", "treated", "treated", "control", "treated",
-                  "control", "treated", "treated", "control", "treated", "control"))
-combat_ref_ql(counts, batch, group)
-
-# strong but not exact association: proceeds with a warning
-batch <- factor(rep(c("A", "B"), each = 24))
-group <- factor(c(rep("control", 23), "treated", "control", rep("treated", 23)))
-combat_ref_ql(counts48, batch, group)
-
-# exact aliasing: informative combatrefql_design_error
+# Identical to batch: error
 combat_ref_ql(counts, batch, group = batch)
 ```
 
-With exact confounding the package cannot determine which inseparable component
-is biology and which is batch. It therefore does not silently drop either term.
-Locally non-estimable biological terms used only during automatic reference
-scoring are recorded in the reference table together with fallbacks, scores,
-runner-up, and score margin.
+## Confidence score
 
-## Correction confidence
+Each correction, one gene from one source batch, gets the smallest of four
+values:
 
-Confidence is reported for each `gene x source_batch -> reference_batch`
-correction. It reuses the fitted QL standard error `s`, weighted effective
-information `I`, dispersion estimability, mapping validity, and source batch
-size. No model is refitted.
+$$
+\min\left(\frac{1}{1+s},\ \frac{I}{1+I},\ c_\text{batch},\ c_\text{dispersion}\right)
+$$
 
-The exact diagnostic reliability/support index is
+- $s$ is the standard error of the batch effect, and $I$ the effective
+  information in the batch.
+- $c_\text{batch}$ is 0.25, 0.5 or 1 for one, two, or three or more samples.
+- $c_\text{dispersion}$ is 1, or 0.25 when the batch dispersion had to be
+  borrowed.
 
-```
-min(1 / (1 + s), I / (1 + I), batch_cap, dispersion_cap)
-```
+| Label | Score |
+|:--|:--|
+| `high` | 0.75 or more |
+| `moderate` | 0.50 to 0.75 |
+| `low` | below 0.50 |
+| `failed` | 0, the gene could not be mapped |
 
-where `batch_cap` is `0.25`, `0.50`, or `1` for source sizes 1, 2, or at least
-3, and `dispersion_cap` is `1` when independently estimable and `0.25` when the
-existing fallback is used. A mapping failure sets the score to zero and the
-label to `failed`. Otherwise labels are `high` for scores at least `0.75`,
-`moderate` for scores at least `0.50`, and `low` below `0.50`. Genes that are all
-zero in at least one batch are not corrected and have no score.
-
-The score is a deterministic reliability/support index, not a posterior
-probability, p-value, or test of whether a batch effect exists. The standard and
-adaptive EB weights are in the same row of
-`fit@diagnostics$correction_confidence`; the raw and posterior effects are in
-`fit@diagnostics$batch_contrasts`. Adaptive weight describes how the estimate
-combines gene evidence and the fitted prior; it is deliberately not treated as
-evidence that the correction is reliable, so a small estimated batch effect is
-not automatically penalized.
-
-`fit@gene_status` conservatively uses the minimum score across all source
-corrections for each gene, and the label of that correction.
-
-The score distributions can also be inspected directly with:
-
-```{r, eval=FALSE}
-ggplot2::autoplot(fit, type = "confidence")
-```
-
-See [Diagnostic plots](diagnostic-plots.html) for this plot and the other
-fit-level diagnostic views.
-
-Full detail remains available in the underlying tables:
-
-```{r, eval=FALSE}
-fit@gene_status
-fit@diagnostics$correction_confidence
-fit@diagnostics$batch_quality
-fit@diagnostics$input
-fit@diagnostics$design_entanglement
-summary(fit)
-```
-
-These diagnostics expose limited support; they do not remove the fundamental
-non-identifiability of exactly confounded designs or create replication where
-none exists.
+Use the score to find weakly supported corrections. It is not a probability, a
+p-value or a test for a batch effect. Genes that are all zero in a batch are not
+corrected and have no score. `fit@gene_status` keeps the lowest score of each
+gene; `fit@diagnostics$correction_confidence` has them all.

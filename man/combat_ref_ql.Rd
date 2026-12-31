@@ -2,7 +2,7 @@
 % Please edit documentation in R/combat-ref-ql.R
 \name{combat_ref_ql}
 \alias{combat_ref_ql}
-\title{Fit ComBat-refQL reference-batch adjustment}
+\title{Adjust counts to a reference batch}
 \usage{
 combat_ref_ql(
   counts,
@@ -57,9 +57,9 @@ A validated \link{CombatRefQLFit} object with adjusted counts and structured
 input, batch-quality, and correction-confidence diagnostics.
 }
 \description{
-Fits model-based reference-counterfactual means with edgeR, moderates QL
-batch contrasts with continuous evidence-adaptive EB, and adjusts
-non-reference counts by deterministic negative-binomial mid-P transport.
+Estimates batch effects with edgeR quasi-likelihood models, moderates them
+with empirical Bayes, and maps the counts of the other batches to the scale of
+the reference batch. Counts of the reference batch are returned unchanged.
 }
 \examples{
 set.seed(1)

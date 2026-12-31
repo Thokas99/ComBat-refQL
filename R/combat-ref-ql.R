@@ -1,8 +1,8 @@
-#' Fit ComBat-refQL reference-batch adjustment
+#' Adjust counts to a reference batch
 #'
-#' Fits model-based reference-counterfactual means with edgeR, moderates QL
-#' batch contrasts with continuous evidence-adaptive EB, and adjusts
-#' non-reference counts by deterministic negative-binomial mid-P transport.
+#' Estimates batch effects with edgeR quasi-likelihood models, moderates them
+#' with empirical Bayes, and maps the counts of the other batches to the scale of
+#' the reference batch. Counts of the reference batch are returned unchanged.
 #'
 #' @param counts Numeric raw-count matrix with genes in rows and samples in columns.
 #' @param batch Batch vector with one value per sample. A vector named with the

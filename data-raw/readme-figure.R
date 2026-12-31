@@ -14,23 +14,29 @@ pca_panel <- function(counts, title) {
   data <- data.frame(pca$x[, 1:2], batch = gfrn$batch, group = gfrn$group)
   ggplot2::ggplot(data, ggplot2::aes(PC1, PC2, colour = batch,
       shape = group)) +
-    ggplot2::geom_point(size = 2.5) +
+    ggplot2::geom_point(size = 2.8, alpha = 0.85) +
     # Okabe-Ito colours stay distinct with colour-vision deficiency.
-    ggplot2::scale_colour_manual(values = c("#0072B2", "#D55E00", "#009E73")) +
-    ggplot2::scale_shape_manual(values = c(16, 17, 15, 18)) +
+    ggplot2::scale_colour_manual(values = c("#0072B2", "#D55E00", "#009E73"),
+      name = "Batch") +
+    ggplot2::scale_shape_manual(values = c(16, 17, 15, 18), name = "Group",
+      labels = c(gfp = "GFP control", her2 = "HER2", egfr = "EGFR",
+        kraswt = "KRAS")) +
     ggplot2::labs(title = title,
       x = sprintf("PC1 (%.1f%% of variance)", explained[1L]),
       y = sprintf("PC2 (%.1f%% of variance)", explained[2L])) +
-    ggplot2::theme_bw() +
-    ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
+    ggplot2::theme_minimal(base_size = 12) +
+    ggplot2::theme(panel.grid = ggplot2::element_blank(),
+      axis.text = ggplot2::element_blank(),
+      panel.border = ggplot2::element_rect(colour = "grey75", fill = NA),
+      plot.title = ggplot2::element_text(face = "bold"))
 }
 
 figure <- patchwork::wrap_plots(
-  pca_panel(gfrn$counts, "Raw logCPM"),
-  pca_panel(fit@counts, "Adjusted logCPM"),
+  pca_panel(gfrn$counts, "Before: one cluster per batch"),
+  pca_panel(fit@counts, "After: controls overlap"),
   guides = "collect"
-)
+) & ggplot2::theme(legend.position = "bottom")
 
 dir.create("man/figures", recursive = TRUE, showWarnings = FALSE)
 ggplot2::ggsave("man/figures/README-before-after.png", figure,
-  width = 9, height = 4, dpi = 150)
+  width = 9, height = 5, dpi = 200, bg = "white")

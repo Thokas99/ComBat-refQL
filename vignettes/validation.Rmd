@@ -7,55 +7,56 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-## Datasets
-
-The suite reuses the count matrices and sample definitions from the archived
-ComBat-ref implementation. GFRN retains 47 samples in three batches and four
-biological groups: GFP controls (three source labels, merged), HER2, EGFR and
-wild-type KRAS. The NASA collection combines mouse liver studies OSD/GLDS 47, 48,
-137, 173, 242, and 245; GLDS-168 is excluded to match the ComBat-ref analysis.
-Condition is the protected biological factor and study-mission is the batch.
-The source files are pinned to ComBat-ref commit
-`f0c6d3f313e9f1f29de2c8c8f12b98113443be55`.
-
-The NASA design follows Sanders et al. (2023), who identified mission and
-library preparation as major technical variables in seven combined GeneLab
-mouse-liver RNA-seq datasets ([doi:10.3389/fspas.2023.1200132](https://doi.org/10.3389/fspas.2023.1200132)).
-
-## Reproduce
-
-Run this from a checkout of the repository. It needs `devtools`,
-`SummarizedExperiment` and, on first use, a network connection.
-
-```{r, eval=FALSE}
-system("Rscript validation/run_all.R")
-metrics <- read.delim("validation/real_data_metrics.tsv")
-metrics
-```
+On two real datasets, adjustment brings the batches much closer together after
+accounting for biology.
 
 ## Results
 
-| Dataset | Conditional batch R2, raw -> adjusted | Mean-alignment RMSE, raw -> adjusted | Residual variance alignment, raw -> adjusted |
-|---|---:|---:|---:|
-| GFRN | 0.54941 -> 0.03102 | 1.19145 -> 0.08133 | 0.27014 -> 0.17786 |
-| NASA GeneLab | 0.83903 -> 0.10078 | 1.38250 -> 0.19177 | 0.53028 -> 0.09293 |
+Before → after adjustment. Lower is better.
 
-`validation/run_all.R` stops unless these raw and adjusted values are reproduced
-and reference counts are exactly invariant in both datasets, then writes the
-TSV, which also records retained samples/genes, outcomes, reference batch, and
-transformation magnitude.
+| Dataset | Batch R² | Mean difference | Variance difference |
+|:--|--:|--:|--:|
+| GFRN | 0.54941 → 0.03102 | 1.19145 → 0.08133 | 0.27014 → 0.17786 |
+| NASA GeneLab | 0.83903 → 0.10078 | 1.38250 → 0.19177 | 0.53028 → 0.09293 |
 
-For all three diagnostics, smaller values indicate closer cross-batch
-alignment after conditioning on biology. Residual logCPM
-variance alignment is descriptive, not negative-binomial dispersion. Neither
-dataset provides uniform biological ground truth, so the suite tests alignment
-and invariants rather than claiming biological superiority.
+All three are computed on log2 counts per million:
 
-## Related methods
+- **Batch R²** (conditional batch R²): the share of variation in the first ten
+  principal components that batch explains beyond biology.
+- **Mean difference** (mean-alignment RMSE): the typical size of the batch
+  effects left in each gene.
+- **Variance difference** (residual variance alignment): how much the leftover
+  variation differs between batches. It is not the negative-binomial dispersion.
 
-ComBat-refQL is derived from ComBat-ref
-([doi:10.1016/j.csbj.2024.12.010](https://doi.org/10.1016/j.csbj.2024.12.010)).
-ComBat-seq is the established negative-binomial count-scale comparator
-([doi:10.1093/nargab/lqaa078](https://doi.org/10.1093/nargab/lqaa078)). The
-current regression suite evaluates ComBat-refQL itself; it does not present a
-head-to-head benchmark.
+## What this does not show
+
+Neither dataset has a known biological truth. These measures show that batches
+align, not that all biology is preserved, and over-correction would improve them
+too. The suite tests ComBat-refQL alone; it is not a comparison with ComBat-ref
+or ComBat-seq.
+
+## Datasets
+
+- **GFRN:** 47 samples, three batches and four groups: GFP controls (three
+  source labels, merged), HER2, EGFR and wild-type KRAS.
+- **NASA GeneLab:** 35 mouse liver samples from OSD/GLDS 47, 48, 137, 173, 242
+  and 245. Condition is the protected biology and study-mission is the batch.
+  GLDS-168 is left out to match the ComBat-ref analysis. The design follows
+  [Sanders et al. (2023)](https://doi.org/10.3389/fspas.2023.1200132).
+
+Both come from the
+[ComBat-ref repository](https://github.com/xiaoyu12/Combat-ref) at commit
+`f0c6d3f313e9f1f29de2c8c8f12b98113443be55`, which accompanies the
+[ComBat-ref paper](https://doi.org/10.1016/j.csbj.2024.12.010).
+
+## Reproduce
+
+From a checkout of the repository, with `devtools` and `SummarizedExperiment`
+installed and a network connection for the first run:
+
+```sh
+Rscript validation/run_all.R
+```
+
+It stops unless these values are reproduced and the reference counts are
+unchanged, then writes `validation/real_data_metrics.tsv`.

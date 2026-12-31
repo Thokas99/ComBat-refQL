@@ -68,6 +68,11 @@ Weak or uncertain effects retain stronger EB stabilization; strongly separated
 effects approach raw QL continuously. There is no threshold or tuning parameter.
 This is evidence-adaptive EB moderation, not an exact conjugate posterior mean.
 
+The rule favours genes with a real, large batch effect. Its cost is that some
+noise is treated as signal: when $\tau^2$ is zero or small, noisy genes still get
+a correction. In simulations without any batch effect, the adjustment therefore
+added error compared with leaving the counts alone.
+
 ## Counterfactual transport
 
 For a source observation, the reference mean is

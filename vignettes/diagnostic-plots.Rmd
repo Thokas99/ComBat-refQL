@@ -1,186 +1,107 @@
 ---
-title: "Diagnostic plots"
+title: "Reading the diagnostic plots"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Diagnostic plots}
+  %\VignetteIndexEntry{Reading the diagnostic plots}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 5,
-  dpi = 96
-)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dpi = 96,
+  fig.width = 6.5, fig.height = 4)
+```
 
+`ggplot2::autoplot(fit)` shows four things worth checking after every fit: which
+batch became the reference, how well each correction is supported, how much the
+batch effects were moderated, and how many genes were adjusted.
+
+```{r overview, fig.width=9, fig.height=7}
 library(combatrefql)
-library(ggplot2)
-```
 
-ComBat-refQL stores detailed diagnostics during fitting. `ggplot2::autoplot()`
-provides a compact visual interface to the main diagnostics without requiring
-users to manually extract the underlying tables.
+gfrn <- readRDS(system.file("extdata", "gfrn-vignette.rds",
+  package = "combatrefql"))
+fit <- combat_ref_ql(gfrn$counts, batch = gfrn$batch, group = gfrn$group,
+  verbose = FALSE)
 
-## GFRN benchmark
-
-This vignette uses a compact subset of the real Growth Factor Receptor Network
-(GFRN) RNA-seq dataset used in the ComBat-seq and ComBat-ref real-data
-benchmarks. Human mammary epithelial cells were transfected with HER2, EGFR,
-KRAS, or GFP control constructs across three experimental batches. GFP controls
-are in all three batches and each of the other constructs is in one, making the
-dataset a useful real-world example of technical batch structure alongside known
-biological perturbations.
-The original data are available from GEO under [GSE83083](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE83083)
-and [GSE59765](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE59765).
-
-The original GFRN study is [Activity of distinct growth factor receptor network
-components in breast tumors uncovers two biologically relevant
-subtypes](https://pmc.ncbi.nlm.nih.gov/articles/PMC5406893/). Related methods
-are described in the [ComBat-seq paper](https://doi.org/10.1093/nargab/lqaa078)
-and the [ComBat-ref paper](https://doi.org/10.1016/j.csbj.2024.12.010).
-The bundled object was prepared from the commit-pinned
-[ComBat-ref repository](https://github.com/xiaoyu12/Combat-ref/tree/f0c6d3f313e9f1f29de2c8c8f12b98113443be55)
-using its `real_data_application/signature_data.rds` source file.
-
-To keep package builds lightweight, the package bundles a deterministic subset
-of 1,000 well-supported genes while retaining all 47 selected samples, their
-original count values, batch labels, and biological labels. The preparation
-script uses genes observed with a positive count in every selected sample, then
-orders eligible genes by decreasing mean count with gene IDs as deterministic
-tie-breakers. It does not select genes using correction results, differential
-expression, or visual appearance.
-
-```{r gfrn-fit, results='hide'}
-gfrn_file <- system.file(
-  "extdata",
-  "gfrn-vignette.rds",
-  package = "combatrefql"
-)
-
-gfrn <- readRDS(gfrn_file)
-
-fit <- combat_ref_ql(
-  gfrn$counts,
-  batch = gfrn$batch,
-  group = gfrn$group,
-  verbose = FALSE
-)
-```
-
-The bundled subset retains the biological labels `gfp`, `her2`, `egfr`, and
-`kraswt` and the original batch labels `1`, `2`, and `3`. It is provided solely
-as a compact reproducible documentation example; it is not the complete GFRN
-dataset and does not imply that ComBat-refQL generated the original data.
-
-## Diagnostic overview
-
-```{r diagnostic-overview, fig.width=9, fig.height=7}
 ggplot2::autoplot(fit)
 ```
 
-The default overview is the first visual QC step after fitting. It combines
-reference selection, correction confidence, empirical-Bayes moderation, and
-gene outcomes. These are model and correction diagnostics; they do not by
-themselves establish complete batch removal or preservation of every biological
-signal.
+The plots describe the model and the correction. They cannot show that every
+batch difference is gone or that every biological signal survived.
 
-## Understanding the overview
+## Reference selection
 
-| Panel | Diagnostic | Interpretation |
-|:--|:--|:--|
-| Reference selection | Batch reference scores | Why a particular batch was selected |
-| Correction confidence | Confidence-score distributions | Statistical support for source-to-reference corrections |
-| Empirical-Bayes moderation | Raw versus posterior batch effects | Degree of moderation |
-| Gene outcomes | Adjusted, unsupported, and failed genes | Overall correction outcome |
-
-For the score definition and its limitations, see [Input sanity and correction
-confidence](input-sanity-and-confidence.html). The reference criterion and
-moderation model are described in [Method](method.html).
-
-## Individual diagnostics
-
-### Reference selection
-
-```{r plot-reference, fig.width=6.5, fig.height=4.5}
+```{r reference}
 ggplot2::autoplot(fit, type = "reference")
 ```
 
-Each point is a batch and the x-axis is its reference-selection score. The
-selected batch is marked directly in the plot. Automatic selection uses the
-package's biologically adjusted within-batch criterion; the score is intended
-to explain the algorithm's choice, not to define a universally best batch
-outside that criterion.
+Each point is a batch, and the lowest score is selected. The score is the
+dispersion within that batch after accounting for biology. It explains the
+choice; it does not rank batches by quality in general.
 
-### Correction confidence
+## Correction confidence
 
-```{r plot-confidence, fig.width=6.5, fig.height=4.5}
+```{r confidence}
 ggplot2::autoplot(fit, type = "confidence")
 ```
 
-Scores summarize each gene-by-source-batch correction and range from 0 to 1.
-The boxplots show their distribution for each source batch. Lower scores can
-reflect limited replication, weak residual information, dispersion fallback, or
-mapping problems. The confidence score is a reliability/support diagnostic,
-not a posterior probability or p-value. See [Input sanity and correction
-confidence](input-sanity-and-confidence.html) for the exact definition.
+Each box shows the scores of all genes in one source batch, from 0 to 1. Low
+scores come from few samples, little residual information, a dispersion that
+could not be estimated for the batch, or a failed mapping. The score measures
+support; it is not a probability or a p-value. See
+[Input checks and confidence](input-sanity-and-confidence.html).
 
-### Empirical-Bayes moderation
+## Moderation
 
-```{r plot-shrinkage, fig.width=6.5, fig.height=4.5}
+```{r shrinkage}
 ggplot2::autoplot(fit, type = "shrinkage")
 ```
 
-The dashed line is the identity line. Points near it changed little after
-moderation; deviations show how the raw batch-effect estimate changed after
-empirical-Bayes moderation. Each facet is a source batch, making it easier to
-see how moderation stabilizes noisy estimated effects.
+Each point is a gene. Points on the dashed line kept their raw batch effect.
+Points off the line were pulled toward the average effect of their batch, which
+steadies noisy estimates. See [Method](method.html).
 
-### Gene outcomes
+## Gene outcomes
 
-```{r plot-outcomes, fig.width=6.5, fig.height=4.5}
+```{r outcomes}
 ggplot2::autoplot(fit, type = "outcomes")
 ```
 
-The bars show the proportion of `adjusted`, `unsupported`, and `failed` genes.
-An unsupported gene is all zero in at least one batch, so no correction is
-attempted; a failed gene could not be mapped numerically. Both keep their
-original counts. These categories correspond to the status recorded in
-`fit@gene_status`.
+An `unsupported` gene is all zero in at least one batch, and a `failed` gene
+could not be mapped. Both keep their original counts. `fit@gene_status` lists
+the outcome of each gene.
 
-## Customizing an individual plot
+## Change a plot or get its data
 
-Individual diagnostics are ordinary ggplot objects, so standard ggplot2
-layers, labels, scales, and themes can be added directly.
+Single plots are ordinary ggplot objects:
 
-```{r customize-confidence, fig.width=7, fig.height=5}
-p <- ggplot2::autoplot(fit, type = "confidence")
-
-p +
-  ggplot2::labs(title = "Confidence by source batch") +
-  ggplot2::theme(
-    axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)
-  )
+```{r customize, eval=FALSE}
+ggplot2::autoplot(fit, type = "confidence") +
+  ggplot2::labs(title = "Confidence by source batch")
 ```
 
-## Which view should I use?
+The numbers behind them are in the fit:
 
-Use `ggplot2::autoplot(fit)` for routine post-fit QC and a specific `type` when
-inspecting or presenting one diagnostic. Use the underlying tables when
-numeric detail is required:
-
-```{r diagnostic-tables, eval=FALSE}
-fit@diagnostics$batches
+```{r tables, eval=FALSE}
+fit@diagnostics$batches                # reference selection
 fit@diagnostics$correction_confidence
-fit@diagnostics$batch_contrasts
+fit@diagnostics$batch_contrasts        # moderation
 fit@diagnostics$outcomes
 ```
 
-These plots show reference-selection behavior, correction support,
-empirical-Bayes moderation, and adjustment outcomes. They do not independently
-demonstrate absence of residual confounding, complete removal of unwanted
-structure, or preservation of every biological signal. For differential-
-expression inference, use the original counts and model batch directly in the
-inferential design, as described in [Getting started](getting-started.html).
+## About the example data
+
+The Growth Factor Receptor Network (GFRN) study transfected human mammary
+epithelial cells with HER2, EGFR, KRAS or a GFP control. GFP controls are in all
+three batches; each other construct is in one.
+
+The package bundles all 47 samples but only 1,000 genes: among genes counted in
+every sample, those with the highest mean count. Correction results played no
+part in choosing them.
+
+Data: GEO [GSE83083](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE83083)
+and [GSE59765](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE59765), from
+[the original study](https://pmc.ncbi.nlm.nih.gov/articles/PMC5406893/), taken
+from `real_data_application/signature_data.rds` in the
+[ComBat-ref repository](https://github.com/xiaoyu12/Combat-ref/tree/f0c6d3f313e9f1f29de2c8c8f12b98113443be55).

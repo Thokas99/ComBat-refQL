@@ -1,0 +1,60 @@
+// The three batch colours of the README figure (Okabe-Ito).
+$batch-1: #0072b2;
+$batch-2: #d55e00;
+$batch-3: #009e73;
+
+[data-bs-theme="dark"] {
+  --bs-body-bg: #111820;
+  --bs-body-color: #dbe3ea;
+  --bs-link-color: #7cc4f0;
+  --bs-link-color-rgb: 124, 196, 240;
+  --bs-link-hover-color: #a9daf7;
+  --bs-link-hover-color-rgb: 169, 218, 247;
+  --bs-border-color: #2c3844;
+}
+
+.navbar {
+  background: var(--bs-body-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+
+  // One band per batch.
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    background: linear-gradient(90deg, $batch-1 33.33%, $batch-2 33.33% 66.66%, $batch-3 66.66%);
+  }
+
+  .navbar-brand { font-weight: 700; }
+}
+
+main {
+  hyphens: manual;
+
+  p, li { max-width: 70ch; text-wrap: pretty; }
+  h1, h2, h3 { text-wrap: balance; }
+  h2 { margin-top: 2.75rem; }
+  h3 { margin-top: 2rem; }
+
+  img { border-radius: 0.25rem; }
+  table { font-variant-numeric: tabular-nums; }
+
+  // Wide equations and tables scroll on their own instead of widening a phone
+  // screen.
+  math[display="block"], .math.display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+
+  @media (max-width: 575.98px) {
+    table { display: block; overflow-x: auto; }
+  }
+}
+
+.template-home main .page-header { border-bottom: 0; min-height: 0; margin-bottom: 0; padding-bottom: 0; }
+
+// Plots are drawn on white, so give them a margin on the dark page.
+[data-bs-theme="dark"] main img:not([src*="badge"]) {
+  background: #fff;
+  padding: 0.5rem;
+}
+
+::selection { background: rgba($batch-1, 0.25); }
