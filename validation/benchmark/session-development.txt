@@ -1,0 +1,52 @@
+R version 4.6.2 (2026-10-29)
+Platform: x86_64-pc-linux-gnu
+Running under: Ubuntu 24.04.5 LTS
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3
+LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8
+ [4] LC_COLLATE=C.UTF-8     LC_MONETARY=C.UTF-8    LC_MESSAGES=C.UTF-8
+ [7] LC_PAPER=C.UTF-8       LC_NAME=C              LC_ADDRESS=C
+[10] LC_TELEPHONE=C         LC_MEASUREMENT=C.UTF-8 LC_IDENTIFICATION=C
+
+time zone: Etc/UTC
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base
+
+other attached packages:
+[1] edgeR_5.0.1       limma_4.0.1       combatrefql_0.7.0 testthat_3.3.2
+
+loaded via a namespace (and not attached):
+ [1] generics_0.1.4              SparseArray_1.14.0
+ [3] lattice_0.23-1              magrittr_2.0.5
+ [5] grid_4.6.2                  RColorBrewer_1.1-3
+ [7] pkgload_1.5.3               fastmap_1.2.0
+ [9] rprojroot_2.1.2             Matrix_1.7-6
+[11] pkgbuild_1.4.8              sessioninfo_1.2.4
+[13] brio_1.1.5                  purrr_1.3.0
+[15] scales_1.4.0                abind_1.4-8
+[17] cli_3.6.6                   rlang_1.3.0
+[19] XVector_0.54.0              Biobase_2.74.1
+[21] ellipsis_0.3.3              splines_4.6.2
+[23] DelayedArray_0.40.1         withr_3.0.3
+[25] cachem_1.1.0                devtools_2.5.2
+[27] otel_0.3.0                  S4Arrays_1.14.4
+[29] parallel_4.6.2              tools_4.6.2
+[31] memoise_2.0.1               ggplot2_4.0.5
+[33] SummarizedExperiment_1.44.1 BiocGenerics_0.60.1
+[35] vctrs_0.7.4                 R6_2.6.1
+[37] matrixStats_1.6.0           stats4_4.6.2
+[39] lifecycle_1.0.5             Seqinfo_1.4.0
+[41] S4Vectors_0.52.2            fs_2.1.0
+[43] IRanges_2.48.0              usethis_3.2.2
+[45] desc_1.4.3                  gtable_0.3.6
+[47] glue_1.8.1                  statmod_1.5.3
+[49] GenomicRanges_1.66.0        rstudioapi_0.19.0
+[51] MatrixGenerics_1.26.0       farver_2.1.2
+[53] patchwork_1.3.2             compiler_4.6.2
+[55] S7_1.0.1
