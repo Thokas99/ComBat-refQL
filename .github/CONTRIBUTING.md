@@ -12,7 +12,7 @@ with a minimal reproducible example.
 - `validation/`: real-data validation. `run_all.R`, with `real_data/common.R`,
   `real_data/gfrn/run.R` and `real_data/nasa/run.R`.
 - `benchmarks/`: timing and parity checks, described in `benchmarks/README.md`.
-- `data-raw/`: scripts that build the bundled data and the README figure.
+- `data-raw/`: scripts that build the bundled data and the graphical abstract.
 
 `man/` and `NAMESPACE` are generated. Edit the roxygen comments instead.
 
@@ -35,6 +35,14 @@ For documentation changes, also build the site:
 R CMD INSTALL .
 Rscript -e 'pkgdown::build_site(new_process = FALSE, install = FALSE)'
 ```
+
+## Changelog
+
+`NEWS.md` follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
+Add each notable change under `Unreleased`, in one of Added, Changed, Deprecated,
+Removed, Fixed or Security. Write for users, not from the commit log. On release,
+rename the section to `combatrefql [x.y.z] (yyyy-mm-dd)`: R and pkgdown need the
+package name and the brackets around the date.
 
 ## Real-data validation
 
