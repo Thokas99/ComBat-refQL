@@ -43,9 +43,12 @@ Numeric covariates are centred and scaled, which does not affect the adjustment.
 
 | Samples in the batch | What happens |
 |:------|:----------------|
-| 1 | Corrected with a borrowed dispersion and marked low confidence. Never chosen as reference automatically; naming it as reference usually gives an error. |
-| 2 | Corrected. Confidence is never high. |
-| 3 or more | Confidence depends on the information in the batch. |
+| 1 | Corrected with a dispersion borrowed from the other batches. Never chosen as reference automatically; naming it as reference usually gives an error. |
+| 2 | Corrected, but estimates are uncertain. |
+| 3 or more | Corrected. |
+
+Corrections of batches with one or two samples have the status
+`low_information`, whatever their score.
 
 ## When biology and batch overlap
 
@@ -69,18 +72,8 @@ combat_ref_ql(counts, batch, group = batch)
 
 ## Confidence score
 
-Each correction, one gene from one source batch, gets the smallest of four
-values:
-
-$$
-\min\left(\frac{1}{1+s},\ \frac{I}{1+I},\ c_\text{batch},\ c_\text{dispersion}\right)
-$$
-
-- $s$ is the standard error of the batch effect, and $I$ the effective
-  information in the batch.
-- $c_\text{batch}$ is 0.25, 0.5 or 1 for one, two, or three or more samples.
-- $c_\text{dispersion}$ is 1, or 0.25 when the batch dispersion had to be
-  borrowed.
+The score is the estimated probability that a correction is within 1.5-fold of
+the true batch effect. It is given for each gene and source batch.
 
 | Label | Score |
 |:--|:--|
@@ -89,7 +82,23 @@ $$
 | `low` | below 0.50 |
 | `failed` | 0, the gene could not be mapped |
 
-Use the score to find weakly supported corrections. It is not a probability, a
-p-value or a test for a batch effect. Genes that are all zero in a batch are not
-corrected and have no score. `fit@gene_status` keeps the lowest score of each
-gene; `fit@diagnostics$correction_confidence` has them all.
+It drops when the batch has few samples, the gene has few counts or varies a lot,
+or the gene was pulled far from its own estimate.
+
+We compared the score with known batch effects, both in simulations and in real
+GFRN and NASA GeneLab samples to which an effect was added:
+
+| Score | Correct in simulations | Correct in GFRN | Correct in NASA |
+|:--|--:|--:|--:|
+| 0.25 to 0.50 | 33% | 44% | 45% |
+| 0.50 to 0.75 | 66% | 66% | 69% |
+| 0.75 to 0.90 | 87% | 85% | 89% |
+| above 0.90 | 99% | 99% | 99% |
+
+The score trusts the model. It cannot see mislabelled samples, biology that is
+missing from the design, or an outlier in a batch with a single sample. It is
+not a p-value and not a test for a batch effect.
+
+Genes that are all zero in a batch are not corrected and have no score.
+`fit@gene_status` keeps the lowest score of each gene;
+`fit@diagnostics$correction_confidence` has them all.

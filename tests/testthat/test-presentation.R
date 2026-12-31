@@ -73,9 +73,7 @@ test_that("adaptive EB preserves the fitted QL and dispersion model", {
 
   expect_equal(unname(fit@model$coefficients), expected_coefficients,
     tolerance = 1e-5)
-  expect_equal(unname(fit@model$nb_dispersion),
-    rep(9.76562563324275e-06, 4L), tolerance = 1e-5)
-  expect_equal(unname(fit@model$ql_dispersion),
+  expect_equal(unname(fit@model$prior_ql_dispersion),
     c(0.0311771153988577, 0.0559077525485668, 0.103748203823168,
       0.00708625930753161), tolerance = 1e-5)
   expect_equal(unname(fit@model$posterior_ql_dispersion),

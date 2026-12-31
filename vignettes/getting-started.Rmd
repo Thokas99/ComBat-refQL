@@ -51,7 +51,7 @@ Genes that are all zero in some batch (`unsupported`) or could not be mapped
 (`failed`) keep their original counts. The plots summarise the rest;
 [Reading the diagnostic plots](diagnostic-plots.html) explains each one.
 
-```{r overview, fig.width=9, fig.height=7, out.width="100%"}
+```{r overview, fig.width=8, fig.height=10.5, out.width="100%"}
 ggplot2::autoplot(fit)
 ```
 
@@ -75,6 +75,23 @@ batch effect in your test.
 **For prediction, do not adjust before splitting.** A fit uses every sample you
 give it and cannot be applied to new ones, so test samples would leak into
 training.
+
+## Run it step by step
+
+`combat_ref_ql()` runs three stages. Call them yourself to look at the model
+before you adjust anything, or to compare references without starting over:
+
+```{r stages}
+prepared <- combat_prepare(gfrn$counts, gfrn$batch, gfrn$group)
+model <- combat_fit(prepared)
+model$batches[c("batch", "samples", "reference_score", "selected")]
+
+fit <- combat_adjust(model)
+other <- combat_adjust(combat_fit(prepared, reference = "2"))
+```
+
+To apply batch effects of your own, change `model$contrasts$posterior_delta`
+before `combat_adjust()`. See `?combat_prepare`.
 
 ## Options
 

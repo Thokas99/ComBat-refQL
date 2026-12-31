@@ -1,10 +1,10 @@
 test_that("v4 QL fit keeps NB and QL dispersion strictly separate", {
   z <- combatrefql_test_fixtures()[[1]]
   fit <- combat_ref_ql(z$counts,z$batch,z$group,reference="1",verbose=FALSE)
-  expect_true(isTRUE(fit@diagnostics$ql$robust) && !fit@diagnostics$ql$legacy)
-  expect_length(fit@model$nb_dispersion, sum(fit@gene_status$fit_valid))
-  expect_length(fit@model$posterior_ql_dispersion, sum(fit@gene_status$fit_valid))
-  expect_false(identical(fit@model$nb_dispersion, fit@model$posterior_ql_dispersion))
+  adjusted <- sum(fit@gene_status$status == "adjusted")
+  expect_length(fit@model$reference_dispersion, adjusted)
+  expect_length(fit@model$posterior_ql_dispersion, adjusted)
+  expect_false(identical(fit@model$reference_dispersion, fit@model$posterior_ql_dispersion))
   code <- paste(deparse(body(combatrefql:::midp_transport)), collapse=" ")
   expect_match(code, "source_dispersion")
   expect_false(grepl("ql_dispersion|s2.post|s2.prior", code))
@@ -27,7 +27,7 @@ test_that("chunking is equivalent and unsupported genes remain unchanged", {
   a <- combat_ref_ql(z$counts,z$batch,z$group,reference="1",chunk_size=1L,verbose=FALSE)
   b <- combat_ref_ql(z$counts,z$batch,z$group,reference="1",chunk_size=5000L,verbose=FALSE)
   expect_identical(a@counts,b@counts)
-  unsupported <- !a@gene_status$mapping_valid
+  unsupported <- a@gene_status$status != "adjusted"
   expect_equal(a@counts[unsupported,],z$counts[unsupported,])
   expect_identical(a@counts[, z$batch == 1], z$counts[, z$batch == 1])
   expect_true(all(is.finite(a@counts) & a@counts >= 0 & a@counts == round(a@counts)))
@@ -56,7 +56,7 @@ test_that("mapping failures retain complete original rows and drive outcomes", {
       byrow = TRUE)
   )
   mapped <- combatrefql:::transport_counts(counts, c(TRUE, TRUE), batch, "A", fit,
-    shrinkage = list(posterior = list(B = c(0, 0))),
+    contrasts = data.frame(source_batch = "B", posterior_delta = c(0, 0)),
     dispersion = list(dispersion = matrix(0.2, 2, 4),
       reference = c(0.2, 0.2)), chunk_size = 2L)
   expect_true(mapped$mapping_valid[1])

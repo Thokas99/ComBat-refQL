@@ -10,7 +10,6 @@ CombatRefQLSummary(
   design,
   batches,
   gene_outcomes,
-  ql,
   shrinkage,
   dispersion,
   input_actions,
@@ -29,8 +28,6 @@ CombatRefQLSummary(
 \item{batches}{Reference scores by batch.}
 
 \item{gene_outcomes}{Gene outcome counts and proportions.}
-
-\item{ql}{QL and NB dispersion diagnostics.}
 
 \item{shrinkage}{Batch-level QL-EB summaries.}
 

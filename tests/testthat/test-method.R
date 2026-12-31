@@ -104,7 +104,7 @@ test_that("effective information has the required residual total and saturation"
 test_that("zero batch information has explicit source and reference behavior", {
   z <- combatrefql_test_fixtures()[[1]]
   prepared <- combatrefql:::prepare_inputs(z$counts, z$batch, z$group, NULL,
-    "1", "round")
+    "round")
   dge <- combatrefql:::normalize_counts(prepared, "TMMwsp")
   keep <- combatrefql:::assess_support(prepared$counts, prepared$batch)
   dge <- dge[keep, , keep.lib.sizes = TRUE]

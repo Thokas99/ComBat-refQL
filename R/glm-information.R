@@ -87,8 +87,7 @@ effective_residual_information <- function(design, batch, fitted = NULL,
     design_only = data.frame(batch = batches,
       design_residual_information = design_only),
     weighted = info,
-    precision = precision,
-    formula = "inverse_trigamma(weighted_residual_information / 2)"
+    precision = precision
   )
 }
 

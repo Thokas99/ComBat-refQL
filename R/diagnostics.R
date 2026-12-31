@@ -8,8 +8,7 @@ make_gene_status <- function(counts, batch, keep, mapping_valid) {
   reason[status == "adjusted"] <- NA_character_
   reason[status == "failed"] <- "negative-binomial transport failed; original row retained"
   data.frame(gene = rownames(counts), status = status, reason = reason,
-    adjusted = status == "adjusted", zero_batches = zero_labels,
-    fit_valid = keep, mapping_valid = keep & status == "adjusted",
+    zero_batches = zero_labels,
     stringsAsFactors = FALSE)
 }
 
@@ -19,19 +18,25 @@ confidence_label <- function(score, mapping_valid = TRUE) {
     ifelse(score >= 0.75, "high", ifelse(score >= 0.5, "moderate", "low")))
 }
 
-confidence_score <- function(ql_se, effective_information, samples,
-                             dispersion_estimable, mapping_valid) {
-  batch_cap <- ifelse(samples == 1L, 0.25, ifelse(samples == 2L, 0.5, 1))
-  score <- pmin(1 / (1 + pmax(ql_se, 0)),
-    pmax(effective_information, 0) / (1 + pmax(effective_information, 0)),
-    batch_cap, ifelse(dispersion_estimable, 1, 0.25))
-  score[!mapping_valid] <- 0
-  score
+# Probability that a correction is within 1.5-fold of the true batch effect.
+# The truth is centred on the raw estimate for genes with evidence of an effect
+# of their own, and on the standard EB posterior for the others.
+confidence_score <- function(contrasts) {
+  within <- function(centre, se) {
+    shift <- contrasts$posterior_delta - centre
+    stats::pnorm((log(1.5) - shift) / se) - stats::pnorm((-log(1.5) - shift) / se)
+  }
+  weight <- contrasts$shrinkage_weight
+  distinct <- ifelse(weight < 1,
+    (contrasts$adaptive_weight - weight) / (1 - weight), 1)
+  # Zero prior variance leaves no spread, and 0 / 0 when the shift is on the edge.
+  pooled_se <- pmax(sqrt(weight) * contrasts$ql_se, sqrt(.Machine$double.eps))
+  distinct * within(contrasts$raw_delta, contrasts$ql_se) +
+    (1 - distinct) * within(contrasts$standard_eb_delta, pooled_se)
 }
 
-make_correction_confidence <- function(shrinkage, dispersion, transported,
+make_correction_confidence <- function(contrast, dispersion, transported,
                                        batch, reference) {
-  contrast <- shrinkage$diagnostics
   key <- paste(dispersion$diagnostics$gene, dispersion$diagnostics$batch)
   matched <- match(paste(contrast$gene, contrast$source_batch), key)
   info <- dispersion$diagnostics$weighted_residual_information[matched]
@@ -39,8 +44,7 @@ make_correction_confidence <- function(shrinkage, dispersion, transported,
   failures <- paste(transported$failures$gene, transported$failures$source_batch)
   mapping_valid <- !paste(contrast$gene, contrast$source_batch) %in% failures & contrast$valid
   samples <- as.integer(table(batch)[contrast$source_batch])
-  score <- confidence_score(contrast$ql_se, info, samples, estimable,
-    mapping_valid)
+  score <- ifelse(mapping_valid, confidence_score(contrast), 0)
   data.frame(gene = contrast$gene, source_batch = contrast$source_batch,
     reference_batch = reference, confidence_score = score,
     confidence_label = confidence_label(score, mapping_valid),
@@ -57,7 +61,7 @@ make_correction_confidence <- function(shrinkage, dispersion, transported,
     stringsAsFactors = FALSE)
 }
 
-make_batch_quality <- function(selected, dispersion, batch) {
+make_batch_quality <- function(dispersion, batch) {
   sizes <- table(batch)
   rows <- lapply(names(sizes), function(value) {
     d <- dispersion$diagnostics[dispersion$diagnostics$batch == value, ]
@@ -66,11 +70,8 @@ make_batch_quality <- function(selected, dispersion, batch) {
       if (all(d$estimable)) "ok" else "dispersion_fallback"
     data.frame(batch = value, samples = n,
       effective_information = stats::median(d$weighted_residual_information),
-      reference_eligible = n > 1L,
-      selected_reference = value == selected$reference,
-      confidence = if (n <= 2L) "low" else if (all(d$estimable)) "standard" else "low",
       status = status,
-      message = switch(status, low_confidence = "Singleton: dispersion is shared/fallback and corrections are low-confidence.",
+      message = switch(status, low_confidence = "Singleton: its dispersion is borrowed from the other batches.",
         limited_information = "Two samples provide limited independent information.",
         dispersion_fallback = "Batch-specific dispersion was not independently estimable.",
         "No batch-level limitation detected."), stringsAsFactors = FALSE)
@@ -86,16 +87,14 @@ make_outcomes <- function(gene_status) {
 }
 
 build_diagnostics <- function(selected, transported, timings, prepared, design,
-                              warnings, gene_status, ql, shrinkage, dispersion,
+                              warnings, gene_status, pca, contrasts, dispersion,
                               confidence, batch_quality) {
   list(
     batches = selected$batches,
     mapping = transported$mapping,
     mapping_failures = transported$failures,
     timing = timings,
-    input = cbind(prepared$input, design_rank = design$rank,
-      coefficients = ncol(design$matrix), residual_df = design$residual_df,
-      condition_number = design$condition_number,
+    input = cbind(prepared$input,
       maximum_entanglement = design$maximum_entanglement,
       entanglement_warning = design$maximum_entanglement >= 0.8),
     design_entanglement = design$entanglement,
@@ -104,8 +103,8 @@ build_diagnostics <- function(selected, transported, timings, prepared, design,
     input_actions = prepared$input_actions,
     warnings = warnings,
     outcomes = make_outcomes(gene_status),
-    ql = ql,
-    batch_contrasts = shrinkage$diagnostics,
+    pca = pca,
+    batch_contrasts = contrasts,
     dispersion = dispersion$diagnostics
   )
 }

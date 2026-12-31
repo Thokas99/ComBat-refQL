@@ -61,6 +61,9 @@ Estimates batch effects with edgeR quasi-likelihood models, moderates them
 with empirical Bayes, and maps the counts of the other batches to the scale of
 the reference batch. Counts of the reference batch are returned unchanged.
 }
+\details{
+This runs \code{\link[=combat_prepare]{combat_prepare()}}, \code{\link[=combat_fit]{combat_fit()}} and \code{\link[=combat_adjust]{combat_adjust()}} in one call.
+}
 \examples{
 set.seed(1)
 batch <- factor(rep(c("reference", "study"), each = 6))

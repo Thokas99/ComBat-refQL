@@ -1,11 +1,55 @@
-# combatrefql (development version)
+# combatrefql 0.7.0
 
-- Weak batch effects are now corrected more cautiously, without any setting. When
-  a batch differs little from the reference, only genes that stand out from the
+## New
+
+- **Step-by-step use.** `combat_prepare()`, `combat_fit()` and `combat_adjust()`
+  run the three stages of the adjustment. Use them to inspect the model before
+  adjusting, to try another reference without starting over, or to supply your
+  own batch effects. `combat_ref_ql()` still does everything in one call, with
+  the same arguments.
+- **A confidence score that means something.** The score is now the estimated
+  probability that a correction is within 1.5-fold of the true batch effect. In
+  simulations and in real samples with a known effect added, it agrees with how
+  often corrections are right. The old score barely separated good corrections
+  from bad ones. Scores and labels therefore change for all data, and batches
+  with one or two samples no longer have a fixed upper limit; their corrections
+  keep the status `low_information`.
+- **New diagnostic plots.** `autoplot()` now shows the samples before and after
+  adjustment (`"samples"`), the size and confidence of each correction
+  (`"corrections"`), and the variation within each batch (`"reference"`).
+
+## Changed results
+
+- Weak batch effects are corrected more cautiously, without any setting. When a
+  batch differs little from the reference, only genes that stand out from the
   others keep their own correction. In simulations without a batch effect this
   cuts the added error by more than half. Datasets with strong batch effects
   barely change: the validation measures move by at most 0.7%. Genes with a large
   effect in an otherwise weak batch are corrected less fully than before.
+
+@@FIXES@@
+## Breaking changes
+
+- `autoplot()` no longer has the types `"confidence"`, `"shrinkage"` and
+  `"outcomes"`. Use `"corrections"`.
+- Result fields that repeated others are gone:
+
+  | Removed | Use instead |
+  |:--|:--|
+  | `@model$nb_dispersion` | `@model$reference_dispersion` |
+  | `@model$ql_dispersion` | `@model$prior_ql_dispersion` (renamed) |
+  | `@gene_status$adjusted`, `fit_valid`, `mapping_valid` | `@gene_status$status` |
+  | `@diagnostics$ql`, `summary(fit)@ql` | dispersions in `@model`; the rest were constants or ranges of them, except the average QL dispersion, which is no longer stored |
+  | `@diagnostics$dispersion$baseline_dispersion` | `reference_dispersion` in the same table |
+  | `@diagnostics$dispersion$precision_formula` | none; it was a constant |
+  | `@diagnostics$batch_contrasts$converged` | `status` in the same table |
+  | `@diagnostics$batches$effective_residual_information` | `residual_df` in the same table |
+  | `@diagnostics$batch_quality$confidence`, `reference_eligible`, `selected_reference` | `status` in the same table, and `@diagnostics$batches` |
+  | `@diagnostics$input` columns `design_rank`, `coefficients`, `residual_df`, `condition_number` | `@model$design` |
+  | `@specification$zero_handling` | none; it was a constant |
+
+## Documentation
+
 - Simplified the README and articles, and redesigned the website.
 
 # combatrefql 0.0.6

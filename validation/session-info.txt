@@ -1,4 +1,4 @@
-ComBat-refQL version: 0.0.6.9000
+ComBat-refQL version: 0.7.0
 ComBat-ref source commit: f0c6d3f313e9f1f29de2c8c8f12b98113443be55
 R version 4.6.2 (2026-10-29)
 Platform: x86_64-pc-linux-gnu
@@ -21,7 +21,7 @@ attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base
 
 other attached packages:
-[1] combatrefql_0.0.6.9000 testthat_3.3.2
+[1] combatrefql_0.7.0 testthat_3.3.2
 
 loaded via a namespace (and not attached):
  [1] generics_0.1.4              SparseArray_1.14.0

@@ -12,11 +12,11 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dpi = 96,
   fig.width = 6.5, fig.height = 4)
 ```
 
-`ggplot2::autoplot(fit)` shows four things worth checking after every fit: which
-batch became the reference, how well each correction is supported, how much the
-batch effects were moderated, and how many genes were adjusted.
+`ggplot2::autoplot(fit)` answers three questions. Did the batches come together
+while the biology stayed? Which corrections should you distrust? Was the
+reference a sensible choice?
 
-```{r overview, fig.width=9, fig.height=7}
+```{r overview, fig.width=8, fig.height=10.5}
 library(combatrefql)
 
 gfrn <- readRDS(system.file("extdata", "gfrn-vignette.rds",
@@ -27,67 +27,68 @@ fit <- combat_ref_ql(gfrn$counts, batch = gfrn$batch, group = gfrn$group,
 ggplot2::autoplot(fit)
 ```
 
-The plots describe the model and the correction. They cannot show that every
-batch difference is gone or that every biological signal survived.
+## Samples before and after
 
-## Reference selection
+```{r samples, fig.width=8}
+ggplot2::autoplot(fit, type = "samples")
+```
 
-```{r reference}
+Each point is a sample in a PCA of the 1,000 most variable genes, or all genes
+if there are fewer. Before adjustment you usually see one cluster per batch.
+Afterwards, batches should mix and groups should stay apart.
+
+The panel titles give the share of the variation that only batch, or only group,
+explains. A low batch share after adjustment shows that the correction was
+applied. It does not prove that it was right, because the same model estimated
+and removed the batch effect. Look mainly at samples of the same group in
+different batches, such as the GFP controls here.
+
+## Size and confidence of the corrections
+
+```{r corrections, fig.width=8}
+ggplot2::autoplot(fit, type = "corrections")
+```
+
+Each point is a gene, with one panel per adjusted batch. Further from the centre
+means a larger change. A higher point means more confidence that the change is
+right.
+
+- **Genes in the grey area** are more likely wrong than right. The five largest
+  changes are named. Check them before you interpret those genes.
+- **Genes beyond noise** have a batch effect of more than two standard errors.
+  Around 5% is what you would see without any batch effect; adjusting is then
+  not worthwhile.
+
+See [Input checks and confidence](input-sanity-and-confidence.html) for the
+score.
+
+## Choice of reference
+
+```{r reference, fig.height=2.5}
 ggplot2::autoplot(fit, type = "reference")
 ```
 
-Each point is a batch, and the lowest score is selected. The score is the
-dispersion within that batch after accounting for biology. It explains the
-choice; it does not rank batches by quality in general.
-
-## Correction confidence
-
-```{r confidence}
-ggplot2::autoplot(fit, type = "confidence")
-```
-
-Each box shows the scores of all genes in one source batch, from 0 to 1. Low
-scores come from few samples, little residual information, a dispersion that
-could not be estimated for the batch, or a failed mapping. The score measures
-support; it is not a probability or a p-value. See
-[Input checks and confidence](input-sanity-and-confidence.html).
-
-## Moderation
-
-```{r shrinkage}
-ggplot2::autoplot(fit, type = "shrinkage")
-```
-
-Each point is a gene. Points on the dashed line kept their raw batch effect.
-Points off the line were pulled toward the average effect of their batch, which
-steadies noisy estimates. See [Method](method.html).
-
-## Gene outcomes
-
-```{r outcomes}
-ggplot2::autoplot(fit, type = "outcomes")
-```
-
-An `unsupported` gene is all zero in at least one batch, and a `failed` gene
-could not be mapped. Both keep their original counts. `fit@gene_status` lists
-the outcome of each gene.
+The biological coefficient of variation (BCV) says how much samples of the same
+group differ within a batch. The batch with the lowest value is selected. If you
+name the reference yourself, check here that it is not much more variable than
+the others, or very small.
 
 ## Change a plot or get its data
 
 Single plots are ordinary ggplot objects:
 
 ```{r customize, eval=FALSE}
-ggplot2::autoplot(fit, type = "confidence") +
-  ggplot2::labs(title = "Confidence by source batch")
+ggplot2::autoplot(fit, type = "samples") +
+  ggplot2::labs(title = "GFRN")
 ```
 
 The numbers behind them are in the fit:
 
 ```{r tables, eval=FALSE}
-fit@diagnostics$batches                # reference selection
+fit@diagnostics$pca
+fit@diagnostics$batch_contrasts        # size of each correction
 fit@diagnostics$correction_confidence
-fit@diagnostics$batch_contrasts        # moderation
-fit@diagnostics$outcomes
+fit@diagnostics$batches                # reference selection
 ```
 
 ## About the example data

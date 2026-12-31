@@ -18,7 +18,7 @@ S7::method(summary, CombatRefQLFit) <- function(object, ...) {
     overview = data.frame(genes = nrow(object@counts), samples = ncol(object@counts), batches = length(unique(object@samples$batch)), groups = length(unique(stats::na.omit(object@samples$group))), warnings = nrow(object@diagnostics$warnings), low_information_batches = sum(object@diagnostics$batch_quality$status != "ok"), maximum_entanglement = object@diagnostics$input$maximum_entanglement),
     specification = object@specification, design = object@model$design,
     batches = object@diagnostics$batches, gene_outcomes = object@diagnostics$outcomes,
-    ql = object@diagnostics$ql, shrinkage = shrinkage,
+    shrinkage = shrinkage,
     dispersion = dispersion, input_actions = object@diagnostics$input_actions,
     warnings = object@diagnostics$warnings, timings = object@diagnostics$timing,
     confidence = list(genes = table(factor(object@diagnostics$correction_confidence$confidence_label,

@@ -3,7 +3,7 @@ fit_adaptive_eb <- function(delta, variance) {
   if (sum(valid) < 2L) return(list(mean = NA_real_, variance = NA_real_,
     weight = rep(1, length(delta)), adaptive_weight = rep(1, length(delta)),
     standard_posterior = delta, posterior = delta,
-    valid = valid, status = "insufficient_genes", convergence = FALSE))
+    valid = valid, status = "insufficient_genes"))
   y <- delta[valid]
   s2 <- variance[valid]
   profile <- function(tau2) {
@@ -36,8 +36,7 @@ fit_adaptive_eb <- function(delta, variance) {
   list(mean = prior_mean, variance = tau2, weight = weight,
     adaptive_weight = adaptive_weight, standard_posterior = standard_posterior,
     posterior = posterior, valid = valid,
-    status = if (tau2 == 0) "zero_prior_variance" else "estimated",
-    convergence = TRUE)
+    status = if (tau2 == 0) "zero_prior_variance" else "estimated")
 }
 
 shrink_batch_effects <- function(fit, dispersion, batch, reference) {
@@ -48,13 +47,7 @@ shrink_batch_effects <- function(fit, dispersion, batch, reference) {
       shrinkage_weight = eb$weight, adaptive_weight = eb$adaptive_weight,
       standard_eb_delta = eb$standard_posterior,
       posterior_delta = eb$posterior, valid = eb$valid,
-      status = eb$status, converged = eb$convergence)
+      status = eb$status)
   })
-  diagnostics <- do.call(rbind, rows)
-  sources <- unique(diagnostics$source_batch)
-  posterior <- lapply(sources, function(source) stats::setNames(
-    diagnostics$posterior_delta[diagnostics$source_batch == source],
-    diagnostics$gene[diagnostics$source_batch == source]))
-  names(posterior) <- sources
-  list(posterior = posterior, diagnostics = diagnostics)
+  do.call(rbind, rows)
 }

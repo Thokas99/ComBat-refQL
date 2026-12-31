@@ -57,7 +57,7 @@ midp_transport <- function(counts, observed_mu, reference_mu,
 }
 
 transport_counts <- function(counts, keep, batch, reference, fit,
-                             shrinkage, dispersion, chunk_size) {
+                             contrasts, dispersion, chunk_size) {
   adjusted <- counts
   mapping <- list()
   supported_genes <- which(keep)
@@ -68,12 +68,13 @@ transport_counts <- function(counts, keep, batch, reference, fit,
     source_valid <- rep(TRUE, length(supported_genes))
     sample_idx <- which(batch == source)
     genes <- seq_along(supported_genes)
+    posterior <- contrasts$posterior_delta[contrasts$source_batch == source]
     chunks <- split(genes, ceiling(seq_along(genes) / chunk_size))
     tail_events <- 0L
     zero_to_positive <- positive_to_zero <- 0L
     for (chunk in chunks) {
       observed_mu <- fit$fitted.values[chunk, sample_idx, drop = FALSE]
-      delta <- shrinkage$posterior[[source]][chunk]
+      delta <- posterior[chunk]
       reference_mu <- observed_mu * exp(-delta)
       source_phi <- dispersion$dispersion[chunk, sample_idx, drop = FALSE]
       target_phi <- matrix(dispersion$reference[chunk], length(chunk),

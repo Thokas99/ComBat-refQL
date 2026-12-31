@@ -6,7 +6,6 @@
 #' @param design One-row design diagnostics.
 #' @param batches Reference scores by batch.
 #' @param gene_outcomes Gene outcome counts and proportions.
-#' @param ql QL and NB dispersion diagnostics.
 #' @param shrinkage Batch-level QL-EB summaries.
 #' @param dispersion Batch-level NB dispersion summaries.
 #' @param input_actions Audited input transformations.
@@ -22,15 +21,15 @@
 CombatRefQLSummary <- S7::new_class("CombatRefQLSummary", properties = list(
   overview = S7::class_data.frame, specification = S7::class_data.frame,
   design = S7::class_data.frame, batches = S7::class_data.frame,
-  gene_outcomes = S7::class_data.frame, ql = S7::class_data.frame,
+  gene_outcomes = S7::class_data.frame,
   shrinkage = S7::class_data.frame, dispersion = S7::class_data.frame,
   input_actions = S7::class_data.frame, warnings = S7::class_data.frame,
   timings = S7::class_data.frame, confidence = S7::class_list
 ), constructor = function(overview, specification, design, batches, gene_outcomes,
-                          ql, shrinkage, dispersion, input_actions, warnings,
+                          shrinkage, dispersion, input_actions, warnings,
                           timings, confidence) {
   S7::new_object(S7::S7_object(), overview = overview, specification = specification,
-    design = design, batches = batches, gene_outcomes = gene_outcomes, ql = ql,
+    design = design, batches = batches, gene_outcomes = gene_outcomes,
     shrinkage = shrinkage, dispersion = dispersion,
     input_actions = input_actions, warnings = warnings, timings = timings,
     confidence = confidence)

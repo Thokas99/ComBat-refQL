@@ -6,8 +6,7 @@
 \arguments{
 \item{object}{A \link{CombatRefQLFit} object returned by \code{\link[=combat_ref_ql]{combat_ref_ql()}}.}
 
-\item{type}{Diagnostic plot to return. \code{"overview"} combines all four
-diagnostics; the other values return one \code{ggplot2} plot.}
+\item{type}{Plot to return. \code{"overview"} stacks the other three.}
 
 \item{...}{Reserved for the generic; currently ignored.}
 }
@@ -20,11 +19,13 @@ Diagnostic plots for a ComBat-refQL fit
 }
 \details{
 \itemize{
-\item \code{"overview"} combines all four diagnostics in a 2 × 2 layout.
-\item \code{"reference"} shows reference-selection scores and the selected batch.
-\item \code{"confidence"} shows per-correction confidence-score distributions.
-\item \code{"shrinkage"} compares raw and moderated batch effects.
-\item \code{"outcomes"} shows adjusted, unsupported, and failed gene proportions.
+\item \code{"samples"}: did the batches come together and the groups stay apart? A PCA
+before and after adjustment, with the share of the variation that only batch
+or only group explains.
+\item \code{"corrections"}: how large is each correction, and which should you
+distrust? The applied change of each gene against its confidence score.
+\item \code{"reference"}: was the reference a sensible choice? The variation within
+each batch.
 }
 }
 \examples{
@@ -34,5 +35,5 @@ counts <- matrix(stats::rpois(60, 20), nrow = 10,
 fit <- combat_ref_ql(counts, batch = rep(c("A", "B"), each = 3),
   verbose = FALSE)
 ggplot2::autoplot(fit)
-ggplot2::autoplot(fit, type = "confidence")
+ggplot2::autoplot(fit, type = "samples")
 }

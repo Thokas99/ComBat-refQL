@@ -5,7 +5,6 @@ new_reporter <- function(verbose) {
     start = function() if (verbose) cli::cli_h1("ComBat-refQL"),
     success = success,
     info = function(message) if (verbose) cli::cli_alert_info(message),
-    warning = function(message) cli::cli_warn(c("!" = message)),
     outcome = function(adjusted, unchanged, failed) {
       message <- sprintf("Adjusted %s | Unchanged %s | Failed %s",
         adjusted, unchanged, failed)

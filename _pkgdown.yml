@@ -53,6 +53,9 @@ reference:
 - title: Batch adjustment
   contents:
   - combat_ref_ql
+- title: One stage at a time
+  contents:
+  - combat_prepare
 - title: Result objects
   contents:
   - CombatRefQLFit

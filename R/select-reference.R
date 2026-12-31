@@ -1,7 +1,7 @@
 reference_table_columns <- c("batch", "samples", "reference_score", "selected",
   "selection_method", "local_formula", "local_columns", "dropped_columns",
   "missing_levels", "fallback", "fallback_reason", "residual_df",
-  "effective_residual_information", "reference_eligible", "second_best", "score_margin")
+  "reference_eligible", "second_best", "score_margin")
 
 build_local_reference_design <- function(n, group = NULL, covariates = NULL) {
   data <- data.frame(row.names = seq_len(n))
@@ -77,7 +77,6 @@ select_reference <- function(dge, batch, group = NULL, covariates = NULL,
         fallback = NA,
         fallback_reason = NA_character_,
         residual_df = NA_integer_,
-        effective_residual_information = NA_real_,
         reference_eligible = as.integer(table(batch)[candidates]) > 1L,
         second_best = FALSE,
         score_margin = NA_real_,
@@ -113,7 +112,6 @@ select_reference <- function(dge, batch, group = NULL, covariates = NULL,
       fallback = local_design$fallback,
       fallback_reason = local_design$fallback_reason,
       residual_df = local_design$residual_df,
-      effective_residual_information = local_design$residual_df,
       reference_eligible = eligible,
       stringsAsFactors = FALSE
     )

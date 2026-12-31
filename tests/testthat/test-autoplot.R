@@ -7,31 +7,44 @@ test_that("autoplot dispatches for CombatRefQLFit", {
   expect_s3_class(overview, "ggplot")
 
   if ("autoplot" %in% getNamespaceExports("ggplot2")) {
-    expect_s3_class(ggplot2::autoplot(fit, type = "confidence"), "ggplot")
+    expect_s3_class(ggplot2::autoplot(fit, type = "samples"), "ggplot")
   }
 })
 
 test_that("individual diagnostic plots are regular ggplots", {
   z <- combatrefql_test_fixtures()[[1L]]
   fit <- combat_ref_ql(z$counts, z$batch, z$group, verbose = FALSE)
-  types <- c("reference", "confidence", "shrinkage", "outcomes")
+  for (type in c("samples", "corrections", "reference")) {
+    plot <- ggplot2::autoplot(fit, type = type)
+    expect_s3_class(plot + ggplot2::labs(title = NULL), "ggplot")
+    expect_no_warning(ggplot2::ggplot_build(plot))
+  }
+  corrections <- ggplot2::autoplot(fit, type = "corrections")
+  expect_equal(nrow(corrections$data), sum(fit@gene_status$status == "adjusted"))
+  expect_match(corrections$labels$caption, "2 genes kept their original counts")
+})
 
-  plots <- lapply(types, function(type) ggplot2::autoplot(fit, type = type))
-  names(plots) <- types
-  for (plot in plots) expect_s3_class(plot, "ggplot")
+test_that("the sample plot shows whether batch or group dominates", {
+  set.seed(5)
+  batch <- rep(c("A", "B"), each = 6L)
+  group <- rep(c("x", "y"), 6L)
+  mu <- exp(3 + outer(stats::rnorm(300), batch == "B") +
+    outer(stats::rnorm(300, sd = 0.5), group == "y"))
+  counts <- matrix(stats::rnbinom(length(mu), mu = mu, size = 10), 300,
+    dimnames = list(paste0("g", 1:300), paste0("s", 1:12)))
+  fit <- combat_ref_ql(counts, batch, group, verbose = FALSE)
+  pca <- fit@diagnostics$pca
+  before <- pca[pca$stage == "Before", ][1L, ]
+  after <- pca[pca$stage == "After", ][1L, ]
+  expect_identical(pca$sample, rep(colnames(counts), 2L))
+  expect_gt(before$batch_share, 0.4)
+  expect_lt(after$batch_share, 0.1)
+  expect_gt(after$group_share, before$group_share)
 
-  expect_s3_class(
-    plots$confidence + ggplot2::labs(title = NULL),
-    "ggplot"
-  )
-  expect_true(all(c("batch", "reference_score", "selected") %in%
-    names(plots$reference$data)))
-  expect_true(all(c("source_batch", "confidence_score") %in%
-    names(plots$confidence$data)))
-  expect_true(all(c("raw_delta", "posterior_delta", "source_batch") %in%
-    names(plots$shrinkage$data)))
-  expect_equal(as.character(plots$outcomes$data$outcome),
-    c("adjusted", "unsupported", "failed"))
+  alone <- combat_ref_ql(counts, batch, verbose = FALSE)
+  expect_true(all(is.na(alone@diagnostics$pca$group_share)))
+  expect_no_warning(ggplot2::ggplot_build(
+    ggplot2::autoplot(alone, type = "samples")))
 })
 
 test_that("automatic and explicit references plot cleanly", {
@@ -46,22 +59,6 @@ test_that("automatic and explicit references plot cleanly", {
   expect_true(any(explicit@diagnostics$batches$selected))
 })
 
-test_that("plot data retain supported outcome categories and multiple facets", {
-  z <- combatrefql_test_fixtures()[[1L]]
-  fit <- combat_ref_ql(z$counts, z$batch, z$group, verbose = FALSE)
-  outcomes <- ggplot2::autoplot(fit, type = "outcomes")
-  confidence <- ggplot2::autoplot(fit, type = "confidence")
-  shrinkage <- ggplot2::autoplot(fit, type = "shrinkage")
-
-  expect_equal(as.character(outcomes$data$outcome),
-    c("adjusted", "unsupported", "failed"))
-  expect_true(all(outcomes$data$proportion >= 0 & outcomes$data$proportion <= 1))
-  expect_equal(length(unique(as.character(confidence$data$source_batch))), 1L)
-  expect_equal(length(unique(shrinkage$data$source_batch)), 1L)
-  expect_true(all(c("adjusted", "unsupported", "failed") %in%
-    as.character(outcomes$data$outcome)))
-})
-
 test_that("multiple source batches and low-information batches remain legible", {
   set.seed(21)
   counts <- matrix(stats::rnbinom(120 * 12, mu = 30, size = 8), nrow = 120,
@@ -70,15 +67,15 @@ test_that("multiple source batches and low-information batches remain legible", 
   group <- rep(rep(c("ctrl", "trt"), each = 2L), 3L)
   fit <- combat_ref_ql(counts, batch = batch, group = group,
     reference = "A", verbose = FALSE)
-  shrinkage <- ggplot2::autoplot(fit, type = "shrinkage")
-  expect_gte(length(unique(shrinkage$data$source_batch)), 2L)
+  corrections <- ggplot2::autoplot(fit, type = "corrections")
+  expect_equal(nlevels(corrections$data$panel), 2L)
 
   small_counts <- matrix(stats::rnbinom(60 * 7, mu = 30, size = 8), nrow = 60,
     dimnames = list(paste0("gene", seq_len(60)), paste0("sample", seq_len(7))))
   small_fit <- combat_ref_ql(small_counts,
     batch = c(rep("A", 6L), "B"), reference = "A", verbose = FALSE)
-  expect_s3_class(ggplot2::autoplot(small_fit, type = "confidence"), "ggplot")
-  expect_lte(max(small_fit@diagnostics$correction_confidence$confidence_score), 0.25)
+  expect_no_warning(ggplot2::ggplot_build(
+    ggplot2::autoplot(small_fit, type = "corrections")))
 })
 
 test_that("invalid plot types fail clearly", {

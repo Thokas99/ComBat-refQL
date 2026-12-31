@@ -37,7 +37,7 @@ fit <- combat_ref_ql(gfrn$counts, batch = gfrn$batch, group = gfrn$group)
 
 fit@counts              # adjusted counts
 summary(fit)            # what was changed
-ggplot2::autoplot(fit)  # diagnostic plots
+ggplot2::autoplot(fit)  # before and after, and which genes to distrust
 ```
 
 Give it raw counts, with genes in rows and samples in columns. The least
@@ -45,7 +45,7 @@ dispersed batch becomes the reference, or you name one with `reference`. Its
 counts are never changed.
 
 [Get started](https://thokas99.github.io/ComBat-refQL/articles/getting-started.html)
-walks through the result.
+walks through the result and shows how to run the adjustment one stage at a time.
 
 ## Before you rely on it
 

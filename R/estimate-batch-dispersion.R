@@ -69,7 +69,6 @@ estimate_batch_dispersion <- function(dge, batch, reference, baseline, fitted,
   dimnames(dispersion) <- dimnames(dge$counts)
   rows <- lapply(batches, function(b) data.frame(
     gene = genes, batch = b, reference_batch = reference,
-    baseline_dispersion = baseline,
     reference_dispersion = phi_reference,
     source_dispersion = baseline * multipliers[b],
     d_batch = unname(shifts[b]), multiplier = unname(multipliers[b]),
@@ -77,7 +76,6 @@ estimate_batch_dispersion <- function(dge, batch, reference, baseline, fitted,
       design_residual_information[match(b, information$design_only$batch)],
     weighted_residual_information = information$weighted[, b],
     precision_weight = information$precision[, b],
-    precision_formula = information$formula,
     estimable = status[b] != "not_estimable", status = unname(status[b]),
     converged = unname(convergence[b]),
     stringsAsFactors = FALSE))

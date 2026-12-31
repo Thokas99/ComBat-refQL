@@ -4,6 +4,8 @@
 #' with empirical Bayes, and maps the counts of the other batches to the scale of
 #' the reference batch. Counts of the reference batch are returned unchanged.
 #'
+#' This runs [combat_prepare()], [combat_fit()] and [combat_adjust()] in one call.
+#'
 #' @param counts Numeric raw-count matrix with genes in rows and samples in columns.
 #' @param batch Batch vector with one value per sample. A vector named with the
 #'   sample identifiers is reordered to match `colnames(counts)`; an unnamed
@@ -51,78 +53,32 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
                           fractional_counts = c("round", "error"), chunk_size = 5000L,
                           verbose = TRUE, nthreads = 1L) {
   call <- match.call()
-  fractional_counts <- match.arg(fractional_counts)
-  if (length(chunk_size) != 1L || is.na(chunk_size) || chunk_size < 1 ||
-      chunk_size != as.integer(chunk_size))
-    input_error("{.arg chunk_size} must be one positive integer.")
   if (!is.logical(verbose) || length(verbose) != 1L || is.na(verbose))
     input_error("{.arg verbose} must be {.val TRUE} or {.val FALSE}.")
-  if (!is.numeric(nthreads) || length(nthreads) != 1L || !is.finite(nthreads) ||
-      nthreads < 1 || nthreads > .Machine$integer.max ||
-      nthreads != round(nthreads))
-    input_error("{.arg nthreads} must be one positive integer.")
-  chunk_size <- as.integer(chunk_size)
-  nthreads <- as.integer(nthreads)
+  check_chunk_size(chunk_size)
+  check_nthreads(nthreads)
   reporter <- new_reporter(verbose)
   reporter$start()
-  timer <- new_timer()
-  prepared <- timer$run("preparation",
-    prepare_inputs(counts, batch, group, covariates, reference, fractional_counts))
+
+  prepared <- combat_prepare(counts, batch, group, covariates,
+    match.arg(fractional_counts))
   if (prepared$input_actions$affected_values[[1L]])
     reporter$info(prepared$input_actions$message[[1L]])
   reporter$success(sprintf("Prepared %s genes \u00d7 %s samples",
     nrow(prepared$counts), ncol(prepared$counts)))
 
-  dge <- timer$run("normalization", normalize_counts(prepared, "TMMwsp"))
-
-  design <- build_design(prepared$batch, prepared$group, prepared$covariates)
-  for (message in design$warnings$message) warn_combatrefql(
-    "combatrefql_design_warning", message, stage = "design",
-    maximum_entanglement = design$maximum_entanglement)
-  keep <- assess_support(prepared$counts, prepared$batch)
-  selected <- timer$run("reference", select_reference(dge, prepared$batch,
-    prepared$group, prepared$covariates, prepared$reference, nthreads))
-  reference_label <- if (is.null(prepared$reference)) selected$reference else
-    sprintf("%s (explicit)", selected$reference)
-  reporter$success(sprintf("Reference: %s", reference_label))
-
-  preliminary <- timer$run("preliminary_ql_fit", {
-    supported <- dge[keep, , keep.lib.sizes = TRUE]
-    fit_ql_model(supported, design$matrix, nthreads = nthreads,
-      moderate = FALSE)
-  })
-
-  dispersion <- timer$run("dispersion", {
-    preliminary_phi <- matrix(as.numeric(preliminary$dispersion), sum(keep),
-      ncol(prepared$counts))
-    information <- effective_residual_information(design$matrix, prepared$batch,
-      preliminary$fitted.values, preliminary_phi, preliminary$weights)
-    estimate_batch_dispersion(supported, prepared$batch, selected$reference,
-      estimate_gene_dispersion(supported, design$matrix),
-      preliminary$fitted.values, information)
-  })
-
-  fit <- timer$run("final_ql_fit",
-    fit_ql_model(supported, design$matrix, dispersion$dispersion, nthreads))
-
-  shrinkage <- timer$run("contrast_moderation", shrink_batch_effects(fit,
-    dispersion$dispersion, prepared$batch, selected$reference))
+  model <- combat_fit(prepared, reference, nthreads)
+  reporter$success(sprintf("Reference: %s%s", model$reference,
+    if (is.null(reference)) "" else " (explicit)"))
   reporter$success("Model fitted")
 
-  transported <- timer$run("mapping", transport_counts(prepared$counts, keep,
-    prepared$batch, selected$reference, fit, shrinkage, dispersion,
-    chunk_size))
-  tables <- timer$run("diagnostics", make_result_tables(prepared, selected,
-    shrinkage, dispersion, transported, keep))
-  timings <- timer$table()
-  built <- build_combatrefql_result(prepared, dge, design, selected, fit,
-    shrinkage, dispersion, transported, tables, timings, call, "TMMwsp",
-    chunk_size)
-  if (nrow(built$warnings)) reporter$warning(built$warnings$message[[1L]])
-  outcomes <- stats::setNames(built$result@diagnostics$outcomes$genes,
-    built$result@diagnostics$outcomes$outcome)
+  result <- combat_adjust(model, chunk_size)
+  result@call <- call
+  outcomes <- stats::setNames(result@diagnostics$outcomes$genes,
+    result@diagnostics$outcomes$outcome)
   reporter$outcome(outcomes[["adjusted"]], outcomes[["unsupported"]],
     outcomes[["failed"]])
+  timings <- result@diagnostics$timing
   reporter$finish(timings$seconds[timings$stage == "total"])
-  built$result
+  result
 }

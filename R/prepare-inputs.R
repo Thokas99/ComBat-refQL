@@ -1,4 +1,4 @@
-prepare_inputs <- function(counts, batch, group, covariates, reference,
+prepare_inputs <- function(counts, batch, group, covariates,
                            fractional_counts) {
   if (is.data.frame(counts)) counts <- as.matrix(counts)
   if (!is.matrix(counts) || !is.numeric(counts)) {
@@ -96,15 +96,6 @@ prepare_inputs <- function(counts, batch, group, covariates, reference,
       covariates[[name]] <- value
     }
   }
-  if (!is.null(reference)) {
-    if (length(reference) != 1L || is.na(reference) || !as.character(reference) %in% levels(batch)) {
-      abort_combatrefql("combatrefql_reference_error",
-        "{.arg reference} must name exactly one observed batch.",
-        "*" = sprintf("Choose one of: %s.", literal(paste(levels(batch), collapse = ", "))),
-        stage = "reference", batch = reference)
-    }
-    reference <- as.character(reference)
-  }
   med_library <- stats::median(library_sizes)
   library_ratio <- library_sizes / med_library
   input <- data.frame(
@@ -119,8 +110,23 @@ prepare_inputs <- function(counts, batch, group, covariates, reference,
     constant_terms_dropped = paste(constant, collapse = ","),
     stringsAsFactors = FALSE)
   list(counts = counts, batch = batch, group = group, covariates = covariates,
-       reference = reference, input_actions = action, input = input)
+       input_actions = action, input = input)
 }
+
+check_reference <- function(reference, batch) {
+  if (is.null(reference)) return(NULL)
+  if (length(reference) != 1L || is.na(reference) || !as.character(reference) %in% levels(batch)) {
+    abort_combatrefql("combatrefql_reference_error",
+      "{.arg reference} must name exactly one observed batch.",
+      "*" = sprintf("Choose one of: %s.", literal(paste(levels(batch), collapse = ", "))),
+      stage = "reference", batch = reference)
+  }
+  as.character(reference)
+}
+
+# TRUE when `x` is one positive integer value.
+positive_integer <- function(x) is.numeric(x) && length(x) == 1L &&
+  is.finite(x) && x >= 1 && x <= .Machine$integer.max && x == round(x)
 
 constant_term <- function(x) {
   if (length(unique(x)) < 2L) return(TRUE)

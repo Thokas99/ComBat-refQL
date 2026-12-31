@@ -1,4 +1,4 @@
-test_that("sole API returns validated lightweight S7 objects", {
+test_that("one call returns validated lightweight S7 objects", {
   z <- combatrefql_test_fixtures()[[1]]
   fit <- combat_ref_ql(z$counts, z$batch, z$group, reference = "1", verbose = FALSE)
   expect_true(S7::S7_inherits(fit, CombatRefQLFit))
@@ -13,7 +13,7 @@ test_that("sole API returns validated lightweight S7 objects", {
 test_that("old API and plotting are absent", {
   expect_false(exists("combat_ref", asNamespace("combatrefql"), inherits = FALSE))
   expect_false(any(grepl("combatref", methods("plot"))))
-  expect_setequal(getNamespaceExports("combatrefql"), c("combat_ref_ql", "CombatRefQLFit", "CombatRefQLSummary"))
+  expect_setequal(getNamespaceExports("combatrefql"), c("combat_ref_ql", "combat_prepare", "combat_fit", "combat_adjust", "CombatRefQLFit", "CombatRefQLSummary"))
 })
 
 test_that("fit and summary printing orient without replay", {

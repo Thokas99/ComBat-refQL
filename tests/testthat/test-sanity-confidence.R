@@ -45,10 +45,8 @@ test_that("singleton and two-sample source batches use existing fallback conserv
     verbose = FALSE)
   b1 <- fit1@diagnostics$batch_quality[fit1@diagnostics$batch_quality$batch == "B", ]
   c1 <- fit1@diagnostics$correction_confidence
-  expect_false(b1$reference_eligible)
   expect_equal(b1$status, "low_confidence")
-  expect_true(all(c1$confidence_label == "low"))
-  expect_lte(max(c1$confidence_score), 0.25)
+  expect_true(all(c1$status == "low_information"))
 
   selected <- combat_ref_ql(singleton$counts, singleton$batch, verbose = FALSE)
   expect_equal(selected@specification$reference_batch, "A")
@@ -57,8 +55,8 @@ test_that("singleton and two-sample source batches use existing fallback conserv
   fit2 <- combat_ref_ql(two$counts, two$batch, reference = "A", verbose = FALSE)
   b2 <- fit2@diagnostics$batch_quality[fit2@diagnostics$batch_quality$batch == "B", ]
   expect_equal(b2$status, "limited_information")
-  expect_lte(max(fit2@diagnostics$correction_confidence$confidence_score), 0.5)
-  expect_false(any(fit2@diagnostics$correction_confidence$confidence_label == "high"))
+  expect_true(all(fit2@diagnostics$correction_confidence$status ==
+    "low_information"))
 })
 
 test_that("design association warns heuristically while exact aliasing errors", {
@@ -83,10 +81,35 @@ test_that("confidence invariants and conservative gene aggregation hold", {
   expect_equal(combatrefql:::confidence_label(c(0.749, 0.75, 0.499, 0.5)),
     c("moderate", "high", "low", "moderate"))
   expect_equal(combatrefql:::confidence_label(1, FALSE), "failed")
-  score <- combatrefql:::confidence_score
-  expect_gte(score(0.2, 10, 6, TRUE, TRUE), score(1, 10, 6, TRUE, TRUE))
-  expect_gte(score(0.2, 10, 6, TRUE, TRUE), score(0.2, 1, 6, TRUE, TRUE))
-  expect_equal(score(0.2, 10, 6, TRUE, FALSE), 0)
+
+  score <- function(posterior, se, weight = 1, raw = posterior, standard = raw)
+    combatrefql:::confidence_score(data.frame(posterior_delta = posterior,
+      ql_se = se, shrinkage_weight = weight, adaptive_weight = weight,
+      raw_delta = raw, standard_eb_delta = standard))
+  # The chance that a normal error stays below log(1.5).
+  expect_equal(score(1, 0.3), 2 * stats::pnorm(log(1.5) / 0.3) - 1)
+  expect_gt(score(1, 0.1), score(1, 0.5))
+  # Without prior variance only the distance to the prior mean counts.
+  expect_equal(score(0, 0.3, weight = 0, raw = 0.2, standard = 0), 1)
+  expect_equal(score(1, 0.3, weight = 0, standard = 0), 0)
+})
+
+test_that("the confidence score matches how often corrections are right", {
+  set.seed(4)
+  genes <- 1500L
+  batch <- rep(c("A", "B"), each = 4L)
+  truth <- stats::rnorm(genes, sd = 0.4)
+  mu <- stats::rlnorm(genes, 3, 1.5) * exp(outer(truth, batch == "B"))
+  counts <- matrix(stats::rnbinom(length(mu), mu = mu, size = 6), genes,
+    dimnames = list(paste0("g", seq_len(genes)), paste0("s", 1:8)))
+  fit <- combat_ref_ql(counts, batch, reference = "A", verbose = FALSE)
+  contrasts <- fit@diagnostics$batch_contrasts
+  score <- fit@diagnostics$correction_confidence$confidence_score
+  error <- contrasts$posterior_delta - truth[match(contrasts$gene, rownames(counts))]
+  right <- abs(error - stats::median(error)) < log(1.5)
+  expect_equal(mean(score), mean(right), tolerance = 0.06)
+  quarter <- cut(rank(score), 4, labels = FALSE)
+  expect_gt(mean(right[quarter == 4]), mean(right[quarter == 1]) + 0.1)
 })
 
 test_that("gene confidence takes the first lowest-scoring correction", {
