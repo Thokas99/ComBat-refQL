@@ -93,8 +93,7 @@ largest numeric difference on that same scale, when numbers are what differ.
 ## Measured times
 
 The tables in this section and the profile below predate the vectorized gene
-matrices, the cheaper reference fits and the removal of the
-`preliminary_ql_fit` stage.
+matrices and the cheaper preliminary and reference fits.
 
 AMD Ryzen AI 7 450 (16 threads), 28 GiB RAM, Linux 7.0.0, R 4.6.2,
 edgeR 5.0.1, limma 4.0.1, reference BLAS and LAPACK 3.12.1. Seconds with

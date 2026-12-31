@@ -15,14 +15,6 @@ estimate_gene_dispersion <- function(dge, design) {
   pmin(pmax(as.numeric(baseline), 1e-8), 4)
 }
 
-fit_gene_means <- function(dge, design, dispersion, nthreads = 1L) {
-  tryCatch(edgeR::glmFit(dge, design, dispersion = dispersion,
-      prior.count = 0, nthreads = nthreads)$fitted.values,
-    error = function(error) abort_combatrefql("combatrefql_statistical_error",
-      sprintf("Preliminary mean fitting failed: %s", conditionMessage(error)),
-      stage = "dispersion"))
-}
-
 estimate_batch_dispersion <- function(dge, batch, reference, baseline, fitted,
                                       information) {
   genes <- rownames(dge$counts)

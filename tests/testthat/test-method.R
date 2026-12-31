@@ -110,7 +110,8 @@ test_that("zero batch information has explicit source and reference behavior", {
   dge <- dge[keep, , keep.lib.sizes = TRUE]
   design <- combatrefql:::build_design(prepared$batch, prepared$group)$matrix
   baseline <- combatrefql:::estimate_gene_dispersion(dge, design)
-  fitted <- combatrefql:::fit_gene_means(dge, design, baseline)
+  fitted <- combatrefql:::fit_ql_model(dge, design,
+    moderate = FALSE)$fitted.values
   information <- combatrefql:::effective_residual_information(design,
     prepared$batch, fitted, matrix(baseline, nrow(dge), ncol(dge)))
 

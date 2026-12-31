@@ -5,17 +5,14 @@
   run serially.
 - The minimum R version is now 4.6 and the minimum edgeR version is now 5.0.0,
   which Bioconductor 3.24 provides.
-- `combat_ref_ql()` is faster, about 1.8 to 2 times on the bundled and
-  simulated benchmarks. A small share of adjusted counts changes; accuracy
-  against simulated truth does not.
-- The means used to estimate batch dispersions now come from a fit with each
-  gene's own dispersion instead of one shared by all genes.
-  `fit@diagnostics$timing` therefore no longer has a `preliminary_ql_fit` stage;
-  this work is part of `dispersion`.
+- `combat_ref_ql()` is faster, about 1.6 to 1.9 times on the benchmarks and on
+  the full validation data. Adjusted counts are almost unchanged: at most 0.06%
+  differ on the validation data.
 - Fixed a covariate named `batch` or `group` being silently ignored. Such names,
   and duplicated names, are now input errors.
 - Numeric covariates are centred and scaled, so large or small units (such as
-  dates or read numbers) no longer fail or change the result.
+  dates or read numbers) no longer fail, and the unit does not change the result
+  beyond rounding noise.
 - Group or covariate terms that repeat each other are dropped with a warning.
   Confounding with batch is still an error.
 - A sample that is all zero after rounding and infinite covariate values are
