@@ -99,8 +99,8 @@ given, and of covariates otherwise. Without either, $k_g$ does not change the
 uncertainty of any comparison and covers only the spread lost in the fit.
 
 Results are rounded so that the total of each group within a batch is kept.
-Reference counts are never changed. If a batch effect or an adjusted count is not finite, the whole gene
-keeps its original counts and its status is `failed`.
+Reference counts are never changed. If a batch effect or an adjusted count is not
+finite, the whole gene keeps its original counts and its status is `failed`.
 
 ## Limits
 
@@ -111,6 +111,8 @@ keeps its original counts and its status is `failed`.
   affects more than 10% of genes; do not test the adjusted counts then.
 - Where $k_g$ is above 1, the spread within a batch is larger than the spread
   that was measured. Do not use it to study variability.
+- The other batches do not take on the low variation of the reference, so batches
+  align less closely than with ComBat-ref. See `vignette("validation")`.
 - TMMwsp identifies a relative scale. A global change in total RNA cannot be seen
   without external information.
 

@@ -4,10 +4,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Planned as version 0.8.0.
+## combatrefql [0.8.0] (2027-01-01)
+
+An updated version of the method. In a benchmark on data not used to develop it,
+performance was in line with ComBat-ref: comparable power, similar or lower
+fold-change errors, and a false discovery rate closer to the nominal 5% when tested
+with edgeR.
 
 ### Added
 
+- A benchmark against ComBat-ref, ComBat-seq, DESeq2-MultiBatch, limma and RUV-III
+  on data with known differences. The validation article reports it, including the
+  comparisons that favour other methods.
 - `fit@gene_status$noise_factor` and `combat_fit()$uncertainty` show how much
   uncertainty about the batch effect each gene carries.
 
@@ -21,6 +29,10 @@ Planned as version 0.8.0.
   spread, matched to the group or covariates you supply. Testing them without
   batch in the model is now close to testing with it. A warning appears when
   batches are too small to carry that uncertainty.
+- Batches align less closely than in version 0.7.0, because the other batches no
+  longer take on the low variation of the reference and carry extra spread. The
+  batch R² after adjustment is 0.110 instead of 0.031 on GFRN and 0.246 instead of
+  0.101 on NASA GeneLab.
 - The confidence score uses the uncertainty of the shrunken batch effect.
 - `fit@specification$mapping` replaces `transport`, and the column
   `posterior_se` in `fit@diagnostics$batch_contrasts` replaces `adaptive_weight`
@@ -45,6 +57,8 @@ Planned as version 0.8.0.
   and batch in the model.
 - Genes that are nearly silent in the reference batch no longer lose their counts
   in the other batches.
+- The validation article named NASA studies that are not in the data. The 35
+  samples come from GLDS-48, GLDS-137 and GLDS-242.
 
 ## combatrefql [0.7.0] (2026-12-31)
 
@@ -232,7 +246,8 @@ Planned as version 0.8.0.
 - Validation on the GFRN and NASA GeneLab data.
 - Getting-started, method and validation articles, and the package website.
 
-[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Thokas99/ComBat-refQL/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Thokas99/ComBat-refQL/compare/v0.0.6...v0.7.0
 [0.0.6]: https://github.com/Thokas99/ComBat-refQL/compare/v0.0.5...v0.0.6
 [0.0.5]: https://github.com/Thokas99/ComBat-refQL/compare/v0.0.4...v0.0.5

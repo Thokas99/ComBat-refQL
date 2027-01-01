@@ -7,17 +7,80 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-On two real datasets, adjustment brings the batches much closer together after
-accounting for biology.
+Version 0.8.0 is an updated version of ComBat-refQL. We compared it with other
+batch corrections on data with known differences, and measured how closely it
+aligns the batches of two real datasets.
 
-## Results
+## Benchmark with known differences
 
-Before → after adjustment. Lower is better.
+### Design
+
+- **SEQC:** reference RNA sequenced at three sites (BGI, COH and NVS). The true
+  fold changes follow from the known mixing ratios of the samples.
+- **NASA GeneLab:** 17 ground-control mouse liver samples from three missions. We
+  assigned samples to two artificial groups and planted differences in 10% of the
+  expressed genes. Draws without planted differences count false alarms.
+
+Batch and group were balanced, uneven or nearly confounded, with 30 draws each.
+The method, the measures and the rule for a clear difference were fixed before
+these data were opened. A difference counts as clear when the 95% interval of the
+paired difference excludes zero.
+
+### Comparison with ComBat-ref
+
+Performance was in line with ComBat-ref in power and in the SEQC fold-change error
+of balanced batches. The false discovery rate, the false alarms and the other
+fold-change errors were lower. Adjusted counts were tested with edgeR
+quasi-likelihood, without batch in the model. The interval is for ComBat-refQL
+minus ComBat-ref. Fold-change error is the root mean squared error on the log2
+scale.
+
+| Measure | Batch and group | ComBat-refQL | ComBat-ref | 95% interval of the difference |
+|:--|:--|--:|--:|--:|
+| Fold-change error, SEQC | balanced | 0.109 | 0.108 | 0.0013 to 0.0018 |
+| | uneven | 0.114 | 0.117 | −0.0041 to −0.0020 |
+| | nearly confounded | 0.132 | 0.205 | −0.0849 to −0.0613 |
+| Fold-change error, NASA | balanced | 0.322 | 0.381 | −0.0757 to −0.0423 |
+| | uneven | 0.326 | 0.395 | −0.0871 to −0.0514 |
+| | nearly confounded | 0.503 | 0.567 | −0.0822 to −0.0465 |
+| False discovery rate | balanced | 5.7% | 30.3% | −28.5 to −20.6 points |
+| | uneven | 4.6% | 33.9% | −34.0 to −24.7 points |
+| | nearly confounded | 13.5% | 68.2% | −58.3 to −51.2 points |
+| Power | balanced | 79.1% | 79.5% | −1.1 to 0.3 points |
+| | uneven | 78.4% | 78.3% | −0.7 to 1.0 points |
+| | nearly confounded | 41.6% | 38.6% | −0.2 to 6.2 points |
+| False alarms (genes) | balanced | 0.5 | 273 | −508 to −36 |
+| | uneven | 0.5 | 388 | −661 to −113 |
+| | nearly confounded | 31 | 3877 | −4930 to −2770 |
+
+Of the 15 comparisons, 11 favoured ComBat-refQL, one favoured ComBat-ref (the SEQC
+error of balanced batches, by 0.002) and three showed no clear difference.
+
+With limma-trend, which was not part of the question fixed in advance, nine
+comparisons favoured ComBat-refQL, five favoured ComBat-ref and one showed no clear
+difference. ComBat-ref then had the lower NASA fold-change error in all three
+designs, and slightly higher power in the balanced and uneven ones.
+
+### Other methods
+
+The benchmark also covers ComBat-seq, DESeq2-MultiBatch, limma and RUV-III. No
+method met our rule for the best one, which required the lowest error, the highest
+power and a false discovery rate of at most 10% in every design. ComBat-refQL
+exceeded that rate when batch and group were nearly confounded. In balanced
+designs, ComBat-seq had the lower fold-change error on both datasets and slightly
+higher power. It returned no result within 180 seconds on 15 of its 180 NASA draws.
+
+The [full report](https://github.com/Thokas99/ComBat-refQL/blob/main/validation/benchmark/RESULTS.md)
+lists every comparison.
+
+## Alignment of two real datasets
+
+Values are before → after adjustment. Values near zero mean close alignment.
 
 | Dataset | Batch R² | Mean difference | Variance difference |
 |:--|--:|--:|--:|
-| GFRN | 0.54941 → 0.03110 | 1.19145 → 0.08137 | 0.27014 → 0.17795 |
-| NASA GeneLab | 0.83903 → 0.10143 | 1.38250 → 0.19214 | 0.53028 → 0.09299 |
+| GFRN | 0.549 → 0.110 | 1.191 → 0.213 | 0.270 → 0.943 |
+| NASA GeneLab | 0.839 → 0.246 | 1.382 → 0.448 | 0.530 → 0.588 |
 
 All three are computed on log2 counts per million:
 
@@ -28,20 +91,34 @@ All three are computed on log2 counts per million:
 - **Variance difference** (residual variance alignment): how much the leftover
   variation differs between batches. It is not the negative-binomial dispersion.
 
-## What this does not show
+Adjustment removes most of the batch signal and mean difference, but the variance
+of the batches ends up further apart. Two properties of the method contribute. It
+does not give the other batches the low variation of the reference, and it adds
+spread for the uncertainty of each batch effect, while the reference stays as
+measured.
 
-Neither dataset has a known biological truth. These measures show that batches
-align, not that all biology is preserved, and over-correction would improve them
-too. The suite tests ComBat-refQL alone; it is not a comparison with ComBat-ref
-or ComBat-seq.
+Other corrections align these datasets more closely. Version 0.7.0 reached a batch
+R² of 0.031 on GFRN and 0.101 on NASA GeneLab, and ComBat-ref reaches 0.001 and
+0.067. Close alignment alone does not show that a correction is right: in our
+benchmarks, testing the adjusted counts of both gave too many false positives.
+
+## Limits
+
+- The benchmark draws reuse the same samples, so the intervals describe these
+  datasets and not all future ones.
+- The planted differences are simulated, and both SEQC and the NASA data contain
+  few batches.
+- GFRN and the NASA GeneLab data have no known biological truth. Alignment does not
+  show that all biology is preserved.
 
 ## Datasets
 
 - **GFRN:** 47 samples, three batches and four groups: GFP controls (three
   source labels, merged), HER2, EGFR and wild-type KRAS.
-- **NASA GeneLab:** 35 mouse liver samples from OSD/GLDS 47, 48, 137, 173, 242
-  and 245. Condition is the protected biology and study-mission is the batch.
-  GLDS-168 is left out to match the ComBat-ref analysis. The design follows
+- **NASA GeneLab:** 35 mouse liver samples from GLDS-48 (14 samples), GLDS-137 (12)
+  and GLDS-242 (9). Flight or ground control is the protected biology and
+  study-mission is the batch. GLDS-168 is left out to match the ComBat-ref
+  analysis. The design follows
   [Sanders et al. (2023)](https://doi.org/10.3389/fspas.2023.1200132).
 
 Both come from the
@@ -55,8 +132,12 @@ From a checkout of the repository, with `devtools` and `SummarizedExperiment`
 installed and a network connection for the first run:
 
 ```sh
-Rscript validation/run_all.R
+Rscript validation/run_all.R                         # alignment
+Rscript validation/real_data/compare_alignment.R     # alignment of ComBat-ref
+Rscript validation/benchmark/compare.R final         # benchmark comparisons
 ```
 
-It stops unless these values are reproduced and the reference counts are
-unchanged, then writes `validation/real_data_metrics.tsv`.
+The first stops unless the values above are reproduced and the reference counts
+are unchanged. The last reads the published benchmark results. The
+[benchmark design](https://github.com/Thokas99/ComBat-refQL/blob/main/validation/benchmark/DESIGN.md)
+explains how to run the benchmark itself.
