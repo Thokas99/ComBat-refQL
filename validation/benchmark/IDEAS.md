@@ -60,3 +60,49 @@ Related work to compare with and cite: Nygaard and others (2016) described the
 problem; ComBat+Cor (Li and others, Biostatistics 2023) fixes it by passing the
 sample correlations to the later test. Carrying it inside the matrix looks
 different, but novelty has not been established.
+
+Decision by the maintainer after idea 2: the method returns counts only.
+
+## 3. Idea 2 as counts, estimated on the log scale (6 to 12 draws)
+
+Each count outside the reference is multiplied by the shrunken batch effect. The
+extra spread is added within each batch and group, so group means stay put.
+
+False discoveries reached 0.11 to 0.12 when nearly tangled. Almost all the excess
+came from genes averaging under 3 counts in some batch, where log values distort
+the batch effect. Aiming at the average of the batches instead of the reference,
+or choosing another reference, did not help.
+
+It also explained the accuracy loss of idea 1: a gene that is nearly silent in
+the reference loses its counts, and its signal, in all other batches.
+
+## 4. Idea 2 as counts, estimated with the count model (30 draws)
+
+`prototypes/count-model.R`. Same as idea 3, but batch effects, their uncertainty
+and the spread come from the negative-binomial fit. Reference counts do not
+change. Tested with edgeR quasi-likelihood:
+
+| | Balanced | Lopsided | Nearly tangled |
+|:--|--:|--:|--:|
+| False discovery rate: new | 0.031 | 0.031 | 0.075 |
+| ComBat-refQL 0.7.0 | 0.183 | 0.236 | 0.683 |
+| ComBat-seq | 0.042 | 0.073 | 0.551 |
+| ComBat-ref | 0.193 | 0.235 | 0.684 |
+| DESeq2-MultiBatch | 0.043 | 0.081 | 0.515 |
+| Power: new | 0.976 | 0.975 | 0.925 |
+| ComBat-refQL 0.7.0 | 0.945 | 0.939 | 0.851 |
+| ComBat-seq | 0.977 | 0.972 | 0.822 |
+| ComBat-ref | 0.945 | 0.936 | 0.702 |
+| DESeq2-MultiBatch | 0.975 | 0.971 | 0.897 |
+| Mixture error: new | 0.108 | 0.115 | 0.157 |
+| Best other count method | 0.107 | 0.114 | 0.172 |
+
+Where it loses:
+
+- With limma-trend, which is the main analysis of the design, its planted error
+  (0.20 to 0.25) is worse than limma (0.12 to 0.19) and its power is lower by
+  0.012 to 0.020. The cause is genes that are nearly silent in the reference.
+- ComBat-seq has lower planted error in balanced and lopsided designs.
+- So the "best" rule in DESIGN.md is not met.
+
+Limits as for idea 2, except that the output is now counts.
