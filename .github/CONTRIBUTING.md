@@ -44,6 +44,10 @@ Removed, Fixed or Security. Write for users, not from the commit log. On release
 rename the section to `combatrefql [x.y.z] (yyyy-mm-dd)`: R and pkgdown need the
 package name and the brackets around the date.
 
+Every version gets a release. When a new `Version` in `DESCRIPTION` passes the checks
+on `main`, `release.yaml` tags it and publishes its `NEWS.md` section. Without that
+section the workflow fails.
+
 ## Real-data validation
 
 Run it after any change that can affect fitting:

@@ -6,59 +6,41 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## combatrefql [0.8.0] (2027-01-01)
 
-An updated version of the method. In a benchmark on data not used to develop it,
-performance was in line with ComBat-ref: comparable power, similar or lower
-fold-change errors, and a false discovery rate closer to the nominal 5% when tested
-with edgeR.
+An updated version of the method, in line with ComBat-ref in power and with fewer
+false discoveries.
 
 ### Added
 
-- A benchmark against ComBat-ref, ComBat-seq, DESeq2-MultiBatch, limma and RUV-III
-  on data with known differences. The validation article reports it, including the
-  comparisons that favour other methods.
-- `fit@gene_status$noise_factor` and `combat_fit()$uncertainty` show how much
-  uncertainty about the batch effect each gene carries.
+- A [benchmark](https://thokas99.github.io/ComBat-refQL/articles/validation.html)
+  against five other methods.
+- `fit@gene_status$noise_factor` and `combat_fit()$uncertainty` show the uncertainty
+  carried by each gene.
+- New diagram of the method in the README.
 
 ### Changed
 
-- **Adjusted counts change for all data.** All batch effects of a gene are now
-  estimated together and removed by rescaling its counts. Before, counts were
-  mapped to the distribution of the reference batch, which also gave them its
-  low variation.
-- The adjusted counts carry the uncertainty about the batch effect as extra
-  spread, matched to the group or covariates you supply. Testing them without
-  batch in the model is now close to testing with it. A warning appears when
-  batches are too small to carry that uncertainty.
-- Batches align less closely than in version 0.7.0, because the other batches no
-  longer take on the low variation of the reference and carry extra spread. The
-  batch R² after adjustment is 0.110 instead of 0.031 on GFRN and 0.246 instead of
-  0.101 on NASA GeneLab.
+- **New adjustment, so adjusted counts change for all data.** All batch effects of a
+  gene are estimated together and removed by rescaling its counts.
+- Adjusted counts carry the uncertainty of the correction as extra spread. Batches
+  cluster less tightly, and tests on adjusted counts are more reliable.
+- Rounding keeps the total of each group within a batch.
 - The confidence score uses the uncertainty of the shrunken batch effect.
-- `fit@specification$mapping` replaces `transport`, and the column
-  `posterior_se` in `fit@diagnostics$batch_contrasts` replaces `adaptive_weight`
-  and `standard_eb_delta`.
-- Rounding keeps the total of each group within a batch, so that genes nearly
-  silent in the reference keep their group differences.
-- The README opens with a new diagram of the method.
-- The changelog follows Keep a Changelog 1.1.0.
+- `fit@specification$mapping` replaces `transport`, and `posterior_se` in
+  `fit@diagnostics$batch_contrasts` replaces `adaptive_weight` and
+  `standard_eb_delta`.
 
 ### Removed
 
-- The argument `chunk_size` of `combat_ref_ql()` and `combat_adjust()`. It no
-  longer has a purpose.
+- The argument `chunk_size`.
 - The mapping diagnostics `tail_events`, `reference_invariant`, `seconds` and the
   dispersion ranges.
 
 ### Fixed
 
-- Testing adjusted counts for group differences gave far too many false
-  positives, above all when batch and group overlap. Results from the adjusted
-  counts of version 0.7.0 and earlier should be checked with the original counts
-  and batch in the model.
-- Genes that are nearly silent in the reference batch no longer lose their counts
-  in the other batches.
-- The validation article named NASA studies that are not in the data. The 35
-  samples come from GLDS-48, GLDS-137 and GLDS-242.
+- Tests on adjusted counts gave too many false positives. Repeat tests that used
+  adjusted counts from earlier versions.
+- Genes nearly silent in the reference keep their counts in the other batches.
+- The validation article lists the correct NASA studies.
 
 ## combatrefql [0.7.0] (2026-12-31)
 

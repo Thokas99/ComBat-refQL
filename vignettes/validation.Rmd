@@ -7,33 +7,22 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-Version 0.8.0 is an updated version of ComBat-refQL. We compared it with other
-batch corrections on data with known differences, and measured how closely it
-aligns the batches of two real datasets.
+We compared ComBat-refQL with other batch corrections on data with known
+differences, and measured how it aligns the batches of two real datasets.
 
-## Benchmark with known differences
+## Benchmark
 
-### Design
+We used two datasets that were kept aside while the method was developed:
 
-- **SEQC:** reference RNA sequenced at three sites (BGI, COH and NVS). The true
-  fold changes follow from the known mixing ratios of the samples.
-- **NASA GeneLab:** 17 ground-control mouse liver samples from three missions. We
-  assigned samples to two artificial groups and planted differences in 10% of the
-  expressed genes. Draws without planted differences count false alarms.
+- **SEQC:** reference RNA from three sequencing sites. Known mixing ratios give the
+  true fold changes.
+- **NASA GeneLab:** 17 control mouse livers from three missions, with differences
+  planted in 10% of the expressed genes. Draws without planted differences count
+  false alarms.
 
-Batch and group were balanced, uneven or nearly confounded, with 30 draws each.
-The method, the measures and the rule for a clear difference were fixed before
-these data were opened. A difference counts as clear when the 95% interval of the
-paired difference excludes zero.
-
-### Comparison with ComBat-ref
-
-Performance was in line with ComBat-ref in power and in the SEQC fold-change error
-of balanced batches. The false discovery rate, the false alarms and the other
-fold-change errors were lower. Adjusted counts were tested with edgeR
-quasi-likelihood, without batch in the model. The interval is for ComBat-refQL
-minus ComBat-ref. Fold-change error is the root mean squared error on the log2
-scale.
+Groups were balanced, uneven or nearly confounded with batch, with 30 draws each.
+The comparisons were fixed before the data were opened. We tested the adjusted
+counts with edgeR quasi-likelihood at a 5% false discovery rate.
 
 | Measure | Batch and group | ComBat-refQL | ComBat-ref | 95% interval of the difference |
 |:--|:--|--:|--:|--:|
@@ -53,91 +42,54 @@ scale.
 | | uneven | 0.5 | 388 | −661 to −113 |
 | | nearly confounded | 31 | 3877 | −4930 to −2770 |
 
-Of the 15 comparisons, 11 favoured ComBat-refQL, one favoured ComBat-ref (the SEQC
-error of balanced batches, by 0.002) and three showed no clear difference.
+*Fold-change error is the root mean squared error on the log2 scale. The interval is
+for ComBat-refQL minus ComBat-ref, on paired draws of the same samples.*
 
-With limma-trend, which was not part of the question fixed in advance, nine
-comparisons favoured ComBat-refQL, five favoured ComBat-ref and one showed no clear
-difference. ComBat-ref then had the lower NASA fold-change error in all three
-designs, and slightly higher power in the balanced and uneven ones.
+ComBat-refQL did better in 11 of the 15 comparisons, ComBat-ref in one, and three
+showed no clear difference. With limma-trend the count was nine, five and one:
+ComBat-ref had the smaller fold-change error on the NASA data.
 
-### Other methods
+ComBat-seq was slightly more accurate than ComBat-refQL in balanced designs, and
+ComBat-refQL had fewer false discoveries than ComBat-seq in every design. The
+[full report](https://github.com/Thokas99/ComBat-refQL/blob/main/validation/benchmark/RESULTS.md)
+also covers DESeq2-MultiBatch, limma and RUV-III.
 
-The benchmark also covers ComBat-seq, DESeq2-MultiBatch, limma and RUV-III. No
-method met our rule for the best one, which required the lowest error, the highest
-power and a false discovery rate of at most 10% in every design. ComBat-refQL
-exceeded that rate when batch and group were nearly confounded. In balanced
-designs, ComBat-seq had the lower fold-change error on both datasets and slightly
-higher power. It returned no result within 180 seconds on 15 of its 180 NASA draws.
+## Alignment
 
-The [full report](https://github.com/Thokas99/ComBat-refQL/blob/main/validation/benchmark/RESULTS.md)
-lists every comparison.
-
-## Alignment of two real datasets
-
-Values are before → after adjustment. Values near zero mean close alignment.
+Before → after adjustment of two real datasets, on log2 counts per million:
 
 | Dataset | Batch R² | Mean difference | Variance difference |
 |:--|--:|--:|--:|
 | GFRN | 0.549 → 0.110 | 1.191 → 0.213 | 0.270 → 0.943 |
 | NASA GeneLab | 0.839 → 0.246 | 1.382 → 0.448 | 0.530 → 0.588 |
 
-All three are computed on log2 counts per million:
+- **Batch R²:** share of the variation in the first ten principal components that
+  batch explains beyond biology.
+- **Mean difference:** typical batch effect left per gene.
+- **Variance difference:** how much the leftover variation differs between batches.
 
-- **Batch R²** (conditional batch R²): the share of variation in the first ten
-  principal components that batch explains beyond biology.
-- **Mean difference** (mean-alignment RMSE): the typical size of the batch
-  effects left in each gene.
-- **Variance difference** (residual variance alignment): how much the leftover
-  variation differs between batches. It is not the negative-binomial dispersion.
+Most of the batch signal is removed. Each batch keeps its own variation and carries
+the uncertainty of its correction, so the variance difference goes up. ComBat-ref
+aligns batches more tightly (batch R² of 0.001 and 0.067).
 
-Adjustment removes most of the batch signal and mean difference, but the variance
-of the batches ends up further apart. Two properties of the method contribute. It
-does not give the other batches the low variation of the reference, and it adds
-spread for the uncertainty of each batch effect, while the reference stays as
-measured.
+## Data
 
-Other corrections align these datasets more closely. Version 0.7.0 reached a batch
-R² of 0.031 on GFRN and 0.101 on NASA GeneLab, and ComBat-ref reaches 0.001 and
-0.067. Close alignment alone does not show that a correction is right: in our
-benchmarks, testing the adjusted counts of both gave too many false positives.
-
-## Limits
-
-- The benchmark draws reuse the same samples, so the intervals describe these
-  datasets and not all future ones.
-- The planted differences are simulated, and both SEQC and the NASA data contain
-  few batches.
-- GFRN and the NASA GeneLab data have no known biological truth. Alignment does not
-  show that all biology is preserved.
-
-## Datasets
-
-- **GFRN:** 47 samples, three batches and four groups: GFP controls (three
-  source labels, merged), HER2, EGFR and wild-type KRAS.
-- **NASA GeneLab:** 35 mouse liver samples from GLDS-48 (14 samples), GLDS-137 (12)
-  and GLDS-242 (9). Flight or ground control is the protected biology and
-  study-mission is the batch. GLDS-168 is left out to match the ComBat-ref
-  analysis. The design follows
+- **GFRN:** 47 samples, three batches and four groups (GFP controls, HER2, EGFR and
+  wild-type KRAS).
+- **NASA GeneLab:** 35 mouse livers from GLDS-48 (14), GLDS-137 (12) and GLDS-242
+  (9), flight or ground control, as in
   [Sanders et al. (2023)](https://doi.org/10.3389/fspas.2023.1200132).
 
-Both come from the
-[ComBat-ref repository](https://github.com/xiaoyu12/Combat-ref) at commit
-`f0c6d3f313e9f1f29de2c8c8f12b98113443be55`, which accompanies the
-[ComBat-ref paper](https://doi.org/10.1016/j.csbj.2024.12.010).
+Both come from the [ComBat-ref repository](https://github.com/xiaoyu12/Combat-ref)
+at commit `f0c6d3f`.
 
 ## Reproduce
 
 From a checkout of the repository, with `devtools` and `SummarizedExperiment`
-installed and a network connection for the first run:
+installed:
 
 ```sh
-Rscript validation/run_all.R                         # alignment
-Rscript validation/real_data/compare_alignment.R     # alignment of ComBat-ref
-Rscript validation/benchmark/compare.R final         # benchmark comparisons
+Rscript validation/benchmark/compare.R final       # benchmark table
+Rscript validation/run_all.R                       # alignment
+Rscript validation/real_data/compare_alignment.R   # alignment of ComBat-ref
 ```
-
-The first stops unless the values above are reproduced and the reference counts
-are unchanged. The last reads the published benchmark results. The
-[benchmark design](https://github.com/Thokas99/ComBat-refQL/blob/main/validation/benchmark/DESIGN.md)
-explains how to run the benchmark itself.

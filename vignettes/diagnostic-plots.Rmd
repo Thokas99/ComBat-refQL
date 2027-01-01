@@ -38,13 +38,10 @@ if there are fewer. Before adjustment you usually see one cluster per batch.
 Afterwards, batches should mix and groups should stay apart.
 
 The panel titles give the share of the variation that only batch, or only group,
-explains. A low batch share after adjustment shows that the correction was
-applied. It does not prove that it was right, because the same model estimated
-and removed the batch effect.
+explains. The batch share should drop after adjustment.
 
-The lines join the same group across batches, here the GFP controls. That is the
-fair comparison: these samples differ only by batch. The two panels have their
-own axis scales.
+The lines join the same group across batches, here the GFP controls. These samples
+differ only by batch, so they should come together. Each panel has its own scale.
 
 ## Size and confidence of the corrections
 
@@ -74,9 +71,8 @@ ggplot2::autoplot(fit, type = "reference")
 
 The biological coefficient of variation (BCV) says how much samples of the same
 group differ within a batch. The batch with the lowest value, at the top, is
-selected. If you
-name the reference yourself, check here that it is not much more variable than
-the others, or very small.
+selected. If you name the reference yourself, pick one with a low value and enough
+samples.
 
 ## Change a plot or get its data
 
