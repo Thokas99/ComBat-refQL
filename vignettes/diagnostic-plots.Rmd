@@ -52,8 +52,8 @@ own axis scales.
 ggplot2::autoplot(fit, type = "corrections")
 ```
 
-Each point is a gene, with one panel per adjusted batch. Height is the change
-applied to its counts: ×2 doubles them, ÷2 halves them. Genes with low counts are
+Each point is a gene, with one panel per adjusted batch. Height is the batch effect
+removed from its counts: ×2 doubles them, ÷2 halves them. Genes with low counts are
 on the left, where large changes are least reliable.
 
 - **Low-confidence genes** (triangles) are more likely wrong than right. The five

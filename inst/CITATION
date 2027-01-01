@@ -21,6 +21,22 @@ bibentry(
 
 bibentry(
   bibtype = "Article",
+  title = "Methods that remove batch effects while retaining group differences may lead to exaggerated confidence in downstream analyses",
+  author = c(
+    person("Vegard", "Nygaard"),
+    person(c("Einar", "Andreas"), "R\u00f8dland"),
+    person("Eivind", "Hovig")
+  ),
+  journal = "Biostatistics",
+  year = "2016",
+  volume = "17",
+  number = "1",
+  pages = "29-39",
+  doi = "10.1093/biostatistics/kxv027"
+)
+
+bibentry(
+  bibtype = "Article",
   title = "ComBat-seq: batch effect adjustment for RNA-seq count data",
   author = c(
     person("Yuqing", "Zhang"),

@@ -6,7 +6,7 @@ make_gene_status <- function(counts, batch, keep, mapping_valid) {
   status[keep] <- ifelse(mapping_valid, "adjusted", "failed")
   reason <- rep("all zero in at least one batch", nrow(counts))
   reason[status == "adjusted"] <- NA_character_
-  reason[status == "failed"] <- "negative-binomial transport failed; original row retained"
+  reason[status == "failed"] <- "adjustment failed; original row retained"
   data.frame(gene = rownames(counts), status = status, reason = reason,
     zero_batches = zero_labels,
     stringsAsFactors = FALSE)
@@ -19,21 +19,8 @@ confidence_label <- function(score, mapping_valid = TRUE) {
 }
 
 # Probability that a correction is within 1.5-fold of the true batch effect.
-# The truth is centred on the raw estimate for genes with evidence of an effect
-# of their own, and on the standard EB posterior for the others.
-confidence_score <- function(contrasts) {
-  within <- function(centre, se) {
-    shift <- contrasts$posterior_delta - centre
-    stats::pnorm((log(1.5) - shift) / se) - stats::pnorm((-log(1.5) - shift) / se)
-  }
-  weight <- contrasts$shrinkage_weight
-  distinct <- ifelse(weight < 1,
-    (contrasts$adaptive_weight - weight) / (1 - weight), 1)
-  # Zero prior variance leaves no spread, and 0 / 0 when the shift is on the edge.
-  pooled_se <- pmax(sqrt(weight) * contrasts$ql_se, sqrt(.Machine$double.eps))
-  distinct * within(contrasts$raw_delta, contrasts$ql_se) +
-    (1 - distinct) * within(contrasts$standard_eb_delta, pooled_se)
-}
+confidence_score <- function(contrasts)
+  2 * stats::pnorm(log(1.5) / contrasts$posterior_se) - 1
 
 make_correction_confidence <- function(contrast, dispersion, transported,
                                        batch, reference) {
@@ -52,7 +39,7 @@ make_correction_confidence <- function(contrast, dispersion, transported,
     reference_batch = reference, confidence_score = score,
     confidence_label = confidence_label(score, mapping_valid),
     ql_se = contrast$ql_se, shrinkage_weight = contrast$shrinkage_weight,
-    adaptive_weight = contrast$adaptive_weight,
+    posterior_se = contrast$posterior_se,
     effective_information = info, dispersion_estimable = estimable,
     mapping_valid = mapping_valid,
     status = ifelse(!mapping_valid, "failed", ifelse(samples <= 2L,

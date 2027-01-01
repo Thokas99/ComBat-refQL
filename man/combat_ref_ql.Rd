@@ -11,7 +11,6 @@ combat_ref_ql(
   covariates = NULL,
   reference = NULL,
   fractional_counts = c("round", "error"),
-  chunk_size = 5000L,
   verbose = TRUE,
   nthreads = 1L
 )
@@ -24,7 +23,8 @@ sample identifiers is reordered to match \code{colnames(counts)}; an unnamed
 vector must follow column order.}
 
 \item{group}{Optional biological group vector to preserve, aligned like
-\code{batch}. Exact batch/group aliasing is an error; strong association is
+\code{batch}. The added spread is matched to comparisons of these groups, or of
+the covariates without \code{group}. Exact batch/group aliasing is an error; strong association is
 reported as a warning.}
 
 \item{covariates}{Optional sample-by-covariate data frame or matrix. Its row
@@ -39,8 +39,6 @@ errors.}
 batch is selected from biologically adjusted within-batch QL fits.}
 
 \item{fractional_counts}{Round with an audit record, or reject fractional values.}
-
-\item{chunk_size}{Positive number of genes transported per chunk.}
 
 \item{verbose}{Logical. If \code{TRUE}, print concise progress, outcome, and
 runtime messages. Warnings and errors are not suppressed when \code{FALSE}.}
@@ -58,8 +56,10 @@ input, batch-quality, and correction-confidence diagnostics.
 }
 \description{
 Estimates batch effects with edgeR quasi-likelihood models, moderates them
-with empirical Bayes, and maps the counts of the other batches to the scale of
-the reference batch. Counts of the reference batch are returned unchanged.
+with empirical Bayes, and removes them from the counts of the other batches.
+Their uncertainty is added to the spread of those counts, so that a later
+analysis without batch is not overconfident. Counts of the reference batch are
+returned unchanged.
 }
 \details{
 This runs \code{\link[=combat_prepare]{combat_prepare()}}, \code{\link[=combat_fit]{combat_fit()}} and \code{\link[=combat_adjust]{combat_adjust()}} in one call.

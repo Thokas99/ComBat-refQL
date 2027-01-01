@@ -7,7 +7,7 @@
 #'
 #' * `combat_prepare()` checks the input, normalises it and builds the design.
 #' * `combat_fit()` chooses the reference and estimates the batch effects.
-#' * `combat_adjust()` maps the counts to the reference batch.
+#' * `combat_adjust()` removes the batch effects from the counts.
 #'
 #' @inheritParams combat_ref_ql
 #' @param prepared The value of `combat_prepare()`.
@@ -18,8 +18,9 @@
 #' * `combat_prepare()`: a list with, among others, `counts`, `design` and
 #'   `keep` (genes counted in every batch, the ones that can be adjusted).
 #' * `combat_fit()`: a list with, among others, `reference`, `batches` (the
-#'   reference scores) and `contrasts` (one batch effect per gene and source
-#'   batch).
+#'   reference scores), `contrasts` (one batch effect per gene and source batch)
+#'   and `uncertainty` (per gene, how much more uncertain the protected
+#'   comparisons are than an analysis without batch would assume).
 #' * `combat_adjust()`: a [CombatRefQLFit] object.
 #' @examples
 #' set.seed(1)
@@ -83,22 +84,23 @@ combat_fit <- function(prepared, reference = NULL, nthreads = 1L) {
   })
   fit <- timer$run("final_ql_fit",
     fit_ql_model(supported, design, dispersion$dispersion, nthreads))
-  contrasts <- timer$run("contrast_moderation",
-    shrink_batch_effects(fit, dispersion$dispersion, batch, selected$reference))
+  moderated <- timer$run("contrast_moderation",
+    shrink_batch_effects(fit, dispersion$dispersion, batch, selected$reference,
+      prepared$design$compared))
 
   structure(list(reference = selected$reference,
     reference_selection = if (is.null(reference)) "automatic" else "explicit",
-    batches = selected$batches, contrasts = contrasts, dispersion = dispersion,
+    batches = selected$batches, contrasts = moderated$contrasts,
+    uncertainty = moderated$uncertainty, dispersion = dispersion,
     fit = fit, prepared = prepared,
     timings = rbind(prepared$timings, timer$table())), class = "combat_model")
 }
 
 #' @rdname stages
 #' @export
-combat_adjust <- function(model, chunk_size = 5000L) {
+combat_adjust <- function(model) {
   if (!inherits(model, "combat_model"))
     input_error("{.arg model} must come from {.fn combat_fit}.")
-  check_chunk_size(chunk_size)
   prepared <- model$prepared
   contrasts <- model$contrasts
   sources <- setdiff(levels(prepared$batch), model$reference)
@@ -108,9 +110,9 @@ combat_adjust <- function(model, chunk_size = 5000L) {
       !identical(contrasts$source_batch, rep(sources, each = length(genes))))
     input_error("{.code model$contrasts} must keep its rows in their original order, with a numeric {.field posterior_delta}.")
   timer <- new_timer()
-  transported <- timer$run("mapping", transport_counts(prepared$counts,
+  transported <- timer$run("mapping", map_counts(prepared$counts,
     prepared$keep, prepared$batch, model$reference, model$fit, contrasts,
-    model$dispersion, as.integer(chunk_size)))
+    model$dispersion, model$uncertainty))
   tables <- timer$run("diagnostics", c(
     make_result_tables(prepared, model, contrasts, model$dispersion,
       transported, prepared$keep),
@@ -123,7 +125,7 @@ combat_adjust <- function(model, chunk_size = 5000L) {
     "combatrefql_mapping_warning", mapping_failure_message(tables$gene_status),
     stage = "mapping")
   build_combatrefql_result(prepared, model, transported, tables, timings,
-    match.call(), as.integer(chunk_size))
+    match.call())
 }
 
 #' @export
@@ -139,9 +141,6 @@ print.combat_model <- function(x, ...) {
   cli::cli_text("See {.code $batches} and {.code $contrasts}. Next: {.fn combat_adjust}")
   invisible(x)
 }
-
-check_chunk_size <- function(x) if (!positive_integer(x))
-  input_error("{.arg chunk_size} must be one positive integer.")
 
 check_nthreads <- function(x) if (!positive_integer(x))
   input_error("{.arg nthreads} must be one positive integer.")

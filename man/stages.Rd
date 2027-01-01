@@ -17,7 +17,7 @@ combat_prepare(
 
 combat_fit(prepared, reference = NULL, nthreads = 1L)
 
-combat_adjust(model, chunk_size = 5000L)
+combat_adjust(model)
 }
 \arguments{
 \item{counts}{Numeric raw-count matrix with genes in rows and samples in columns.}
@@ -27,7 +27,8 @@ sample identifiers is reordered to match \code{colnames(counts)}; an unnamed
 vector must follow column order.}
 
 \item{group}{Optional biological group vector to preserve, aligned like
-\code{batch}. Exact batch/group aliasing is an error; strong association is
+\code{batch}. The added spread is matched to comparisons of these groups, or of
+the covariates without \code{group}. Exact batch/group aliasing is an error; strong association is
 reported as a warning.}
 
 \item{covariates}{Optional sample-by-covariate data frame or matrix. Its row
@@ -55,16 +56,15 @@ than one thread can hang, so use \code{nthreads = 1} in forked workers.}
 \item{model}{The value of \code{combat_fit()}. To use your own batch effects,
 change \code{model$contrasts$posterior_delta} (natural-log scale). The order of
 the rows and the other columns must stay as they are.}
-
-\item{chunk_size}{Positive number of genes transported per chunk.}
 }
 \value{
 \itemize{
 \item \code{combat_prepare()}: a list with, among others, \code{counts}, \code{design} and
 \code{keep} (genes counted in every batch, the ones that can be adjusted).
 \item \code{combat_fit()}: a list with, among others, \code{reference}, \code{batches} (the
-reference scores) and \code{contrasts} (one batch effect per gene and source
-batch).
+reference scores), \code{contrasts} (one batch effect per gene and source batch)
+and \code{uncertainty} (per gene, how much more uncertain the protected
+comparisons are than an analysis without batch would assume).
 \item \code{combat_adjust()}: a \link{CombatRefQLFit} object.
 }
 }
@@ -78,7 +78,7 @@ effects.
 \itemize{
 \item \code{combat_prepare()} checks the input, normalises it and builds the design.
 \item \code{combat_fit()} chooses the reference and estimates the batch effects.
-\item \code{combat_adjust()} maps the counts to the reference batch.
+\item \code{combat_adjust()} removes the batch effects from the counts.
 }
 }
 \examples{

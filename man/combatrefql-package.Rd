@@ -6,9 +6,9 @@
 \alias{combatrefql-package}
 \title{ComBat-refQL: reference-batch adjustment for RNA-seq counts}
 \description{
-A structured interface using edgeR model fitting, evidence-adaptive EB
-batch contrasts, hierarchical batch-specific NB dispersion, deterministic
-mid-P transport, and validated S7 diagnostics.
+Fits edgeR quasi-likelihood models, shrinks all batch effects of a gene
+together, removes them from the counts and carries their uncertainty into the
+adjusted counts. Start with \code{\link[=combat_ref_ql]{combat_ref_ql()}}.
 }
 \seealso{
 Useful links:

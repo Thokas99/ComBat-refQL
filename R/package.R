@@ -1,8 +1,8 @@
 #' ComBat-refQL: reference-batch adjustment for RNA-seq counts
 #'
-#' A structured interface using edgeR model fitting, evidence-adaptive EB
-#' batch contrasts, hierarchical batch-specific NB dispersion, deterministic
-#' mid-P transport, and validated S7 diagnostics.
+#' Fits edgeR quasi-likelihood models, shrinks all batch effects of a gene
+#' together, removes them from the counts and carries their uncertainty into the
+#' adjusted counts. Start with [combat_ref_ql()].
 #'
 #' @keywords internal
 "_PACKAGE"

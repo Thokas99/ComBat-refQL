@@ -63,7 +63,7 @@ S7::method(print, CombatRefQLSummary) <- function(x, ...) {
     cli::cli_text("{x@dispersion$batch[i]}  dispersion x{format(signif(x@dispersion$multiplier[i], 3))} ({x@dispersion$status[i]})")
   }
   for (i in seq_len(nrow(x@shrinkage))) cli::cli_text(
-    "{x@shrinkage$source_batch[i]}  median adaptive weight {format(signif(x@shrinkage$median_weight[i], 3))}")
+    "{x@shrinkage$source_batch[i]}  median shrinkage weight {format(signif(x@shrinkage$median_weight[i], 3))}")
   cli::cli_h2("Gene outcomes")
   labels <- c(adjusted = "Adjusted", unsupported = "Unchanged", failed = "Failed")
   for (i in seq_len(nrow(x@gene_outcomes))) cli::cli_text(

@@ -80,7 +80,7 @@ test_that("the unit and origin of a covariate do not change the adjustment", {
   fit <- function(age) combat_ref_ql(z$counts, z$batch, z$group,
     z$frame(age = age), verbose = FALSE)@counts
   expected <- fit(z$age)
-  # Rounding noise in the scaled column can move a count across a quantile
+  # Rounding noise in the scaled column can move a count across a rounding
   # boundary, never further.
   for (age in list(z$age * 1e7, z$age * 1e-9, z$age + 1e6)) {
     difference <- abs(fit(age) - expected)
@@ -159,8 +159,7 @@ test_that("names cannot be misread as code, sample order or another gene", {
 
   # "g x" in batch "y" and "g" in batch "x y" are different corrections.
   contrast <- data.frame(gene = c("g x", "g"), source_batch = c("y", "x y"),
-    raw_delta = 0, standard_eb_delta = 0, posterior_delta = 0, ql_se = 1,
-    shrinkage_weight = 1, adaptive_weight = 1, valid = TRUE)
+    ql_se = 1, posterior_se = 1, shrinkage_weight = 1, valid = TRUE)
   confidence <- make_correction_confidence(contrast,
     list(diagnostics = data.frame(gene = c("g", "g x"), batch = c("x y", "y"),
       weighted_residual_information = c(3, 1), estimable = TRUE)),

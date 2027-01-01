@@ -4,9 +4,43 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+Planned as version 0.8.0.
+
+### Added
+
+- `fit@gene_status$noise_factor` and `combat_fit()$uncertainty` show how much
+  uncertainty about the batch effect each gene carries.
+
 ### Changed
 
+- **Adjusted counts change for all data.** All batch effects of a gene are now
+  estimated together and removed by rescaling its counts. Before, counts were
+  mapped to the distribution of the reference batch, which also gave them its
+  low variation.
+- The adjusted counts carry the uncertainty about the batch effect as extra
+  spread, matched to the group or covariates you supply. Testing them without
+  batch in the model no longer exaggerates differences.
+- The confidence score uses the uncertainty of the shrunken batch effect.
+- `fit@specification$mapping` replaces `transport`, and the column
+  `posterior_se` in `fit@diagnostics$batch_contrasts` replaces `adaptive_weight`
+  and `standard_eb_delta`.
 - The changelog follows Keep a Changelog 1.1.0.
+
+### Removed
+
+- The argument `chunk_size` of `combat_ref_ql()` and `combat_adjust()`. It no
+  longer has a purpose.
+- The mapping diagnostics `tail_events`, `reference_invariant`, `seconds` and the
+  dispersion ranges.
+
+### Fixed
+
+- Testing adjusted counts for group differences gave far too many false
+  positives, above all when batch and group overlap. Results from the adjusted
+  counts of version 0.7.0 and earlier should be checked with the original counts
+  and batch in the model.
+- Genes that are nearly silent in the reference batch no longer lose their counts
+  in the other batches.
 
 ## combatrefql [0.7.0] (2026-12-31)
 

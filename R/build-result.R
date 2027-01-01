@@ -11,17 +11,18 @@ make_result_tables <- function(prepared, selected, contrasts, dispersion,
     confidence$confidence_score[worst], gene_status$gene)
   gene_status$confidence_label <- stats::setNames(
     confidence$confidence_label[worst], gene_status$gene)
+  gene_status$noise_factor <- transported$noise_factor
   batch_quality <- make_batch_quality(dispersion, prepared$batch)
   list(gene_status = gene_status, confidence = confidence,
     batch_quality = batch_quality)
 }
 
 mapping_failure_message <- function(gene_status) sprintf(
-  "NB transport failed for %s genes; complete original rows were retained.",
+  "The adjustment failed for %s genes; complete original rows were retained.",
   sum(gene_status$status == "failed"))
 
 build_combatrefql_result <- function(prepared, model, transported, tables,
-                                     timings, call, chunk_size) {
+                                     timings, call) {
   design <- prepared$design
   fit <- model$fit
   dispersion <- model$dispersion
@@ -34,10 +35,9 @@ build_combatrefql_result <- function(prepared, model, transported, tables,
     empty_warnings()
   specification <- data.frame(
     method = "ComBat-refQL integrated reference-batch adjustment",
-    normalization = "TMMwsp", transport = "negative-binomial mid-P",
+    normalization = "TMMwsp", mapping = "scaled counts with calibrated noise",
     reference_batch = model$reference,
-    reference_selection = model$reference_selection,
-    chunk_size = chunk_size, stringsAsFactors = FALSE)
+    reference_selection = model$reference_selection, stringsAsFactors = FALSE)
   samples <- data.frame(
     sample = colnames(prepared$counts), batch = as.character(prepared$batch),
     group = if (is.null(prepared$group)) NA_character_ else as.character(prepared$group),

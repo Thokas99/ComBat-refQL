@@ -33,7 +33,8 @@ CombatRefQLFit <- S7::new_class("CombatRefQLFit", properties = list(
     if (!identical(colnames(counts), self@samples$sample)) errors <- c(errors, "sample identifiers are not aligned")
     if (!identical(rownames(counts), self@gene_status$gene)) errors <- c(errors, "gene identifiers are not aligned")
   }
-  if (!all(c("gene", "status", "reason", "zero_batches", "confidence_score", "confidence_label") %in% names(self@gene_status))) errors <- c(errors, "@gene_status is missing required columns")
+  if (!all(c("gene", "status", "reason", "zero_batches", "confidence_score", "confidence_label",
+    "noise_factor") %in% names(self@gene_status))) errors <- c(errors, "@gene_status is missing required columns")
   if (!all(c("batches", "mapping", "mapping_failures", "timing",
     "input_actions", "warnings", "outcomes", "pca", "batch_contrasts",
     "dispersion", "input", "design_entanglement", "batch_quality",
@@ -44,8 +45,8 @@ CombatRefQLFit <- S7::new_class("CombatRefQLFit", properties = list(
     errors <- c(errors, "reference diagnostics are missing required columns")
   contrast_columns <- c("gene", "source_batch", "reference_batch",
     "raw_delta", "ql_variance", "ql_se", "prior_mean", "prior_variance",
-    "shrinkage_weight", "adaptive_weight", "standard_eb_delta",
-    "posterior_delta", "valid", "status")
+    "shrinkage_weight", "posterior_delta", "posterior_se",
+    "valid", "status")
   if (!all(contrast_columns %in% names(self@diagnostics$batch_contrasts)))
     errors <- c(errors, "batch-contrast diagnostics are missing required columns")
   dispersion_columns <- c("gene", "batch", "reference_batch",
@@ -56,14 +57,11 @@ CombatRefQLFit <- S7::new_class("CombatRefQLFit", properties = list(
   if (!all(dispersion_columns %in% names(self@diagnostics$dispersion)))
     errors <- c(errors, "dispersion diagnostics are missing required columns")
   mapping_columns <- c("source_batch", "reference_batch", "genes_attempted",
-    "genes_adjusted", "genes_failed", "source_dispersion_min",
-    "source_dispersion_max", "target_dispersion_min", "target_dispersion_max",
-    "zero_to_positive", "positive_to_zero", "tail_events",
-    "reference_invariant", "seconds")
+    "genes_adjusted", "genes_failed", "zero_to_positive", "positive_to_zero")
   if (!all(mapping_columns %in% names(self@diagnostics$mapping)))
     errors <- c(errors, "mapping diagnostics are missing required columns")
   if (length(self@specification$reference_batch) != 1L || !self@specification$reference_batch %in% self@samples$batch) errors <- c(errors, "reference batch is invalid")
-  if (!all(c("method", "normalization", "transport") %in%
+  if (!all(c("method", "normalization", "mapping") %in%
       names(self@specification))) errors <- c(errors,
     "@specification is missing the method description")
   if (!all(c("coefficients", "reference_dispersion",

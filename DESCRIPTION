@@ -1,6 +1,6 @@
 Package: combatrefql
 Title: Reference-Batch Adjustment of Bulk RNA-Seq Counts
-Version: 0.7.0
+Version: 0.8.0
 Authors@R: c(
     person(
       "Xiaoyu",
@@ -12,11 +12,11 @@ Authors@R: c(
   )
 Description: ComBat-refQL adjusts raw bulk RNA-seq count matrices toward an
     observed reference batch while modelling biological groups and covariates
-    whose fitted effects should be preserved. It uses quasi-likelihood
-    modelling, empirical-Bayes moderation, hierarchical dispersion modelling,
-    and deterministic count transport to return integer adjusted counts with
-    diagnostic and correction-confidence summaries for downstream expression-
-    space analyses.
+    whose fitted effects should be preserved. It estimates all batch effects of
+    a gene together with quasi-likelihood models and empirical Bayes, removes
+    them from the counts, and carries their uncertainty into the spread of the
+    adjusted integer counts. Diagnostics and a confidence score accompany every
+    correction.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

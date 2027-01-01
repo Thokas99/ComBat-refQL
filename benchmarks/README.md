@@ -174,4 +174,5 @@ in `R/estimate-batch-dispersion.R`: nearly all of it is the likelihood, evaluate
 on the whole batch about ten times by `stats::optim`. A looser tolerance saves
 only one or two evaluations.
 
-Count transport (`transport_counts()`) is not a priority.
+The timings above are from version 0.7.0; `map_counts()` has since replaced the
+count mapping.

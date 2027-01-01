@@ -62,7 +62,10 @@ build_design <- function(batch, group = NULL, covariates = NULL) {
     class = "combatrefql_design_warning",
     message = "Preserved biology/covariates are strongly associated with batch; corrections may be weakly identified.",
     stringsAsFactors = FALSE))
-  list(matrix = design, rank = rank, residual_df = residual_df,
+  # What later analyses compare: the group, or all covariates without one.
+  compared <- colnames(design)[if (is.null(group)) assignment > 1L else
+    assignment == 2L]
+  list(matrix = design, compared = compared, rank = rank, residual_df = residual_df,
        condition_number = kappa(design), entanglement = entanglement,
        maximum_entanglement = maximum, warnings = warnings)
 }

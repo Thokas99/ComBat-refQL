@@ -11,7 +11,6 @@ test_that("zero-covariate workflow is first class and deterministic", {
   second <- combat_ref_ql(z$counts, z$batch, verbose = FALSE)
   expect_identical(first@counts, second@counts)
   expect_null(attr(first@counts, "confidence"))
-  expect_true(all(first@diagnostics$mapping$reference_invariant))
   expect_true(all(first@counts[, z$batch == first@specification$reference_batch] ==
     z$counts[, z$batch == first@specification$reference_batch]))
 })
@@ -82,16 +81,10 @@ test_that("confidence invariants and conservative gene aggregation hold", {
     c("moderate", "high", "low", "moderate"))
   expect_equal(combatrefql:::confidence_label(1, FALSE), "failed")
 
-  score <- function(posterior, se, weight = 1, raw = posterior, standard = raw)
-    combatrefql:::confidence_score(data.frame(posterior_delta = posterior,
-      ql_se = se, shrinkage_weight = weight, adaptive_weight = weight,
-      raw_delta = raw, standard_eb_delta = standard))
   # The chance that a normal error stays below log(1.5).
-  expect_equal(score(1, 0.3), 2 * stats::pnorm(log(1.5) / 0.3) - 1)
-  expect_gt(score(1, 0.1), score(1, 0.5))
-  # Without prior variance only the distance to the prior mean counts.
-  expect_equal(score(0, 0.3, weight = 0, raw = 0.2, standard = 0), 1)
-  expect_equal(score(1, 0.3, weight = 0, standard = 0), 0)
+  score <- combatrefql:::confidence_score(data.frame(posterior_se = c(0, 0.1, 0.3)))
+  expect_equal(score[c(1, 3)], c(1, 1 - 2 * stats::pnorm(-log(1.5) / 0.3)))
+  expect_gt(score[2], score[3])
 })
 
 test_that("the confidence score matches how often corrections are right", {

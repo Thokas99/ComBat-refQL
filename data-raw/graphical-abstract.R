@@ -1,61 +1,77 @@
-# Draw man/figures/graphical-abstract.png from the bundled GFRN subset: left, each
-# sample from its raw to its adjusted counts on one shared PCA; right, a PCA of
-# the adjusted counts. Run from the package root; needs devtools and ragg.
+# Draw man/figures/graphical-abstract.png: the two steps of the method on one gene
+# of the bundled GFRN subset. Run from the package root, optionally with another
+# output file; needs devtools and ragg.
 
 devtools::load_all(".", quiet = TRUE)
 library(ggplot2)
 
+gene <- "TIMP1"
 gfrn <- readRDS("inst/extdata/gfrn-vignette.rds")
-fit <- combat_ref_ql(gfrn$counts, gfrn$batch, gfrn$group, verbose = FALSE)
-log_cpm <- function(x) edgeR::cpm(x, log = TRUE, prior.count = 1)
-n <- ncol(gfrn$counts)
-shared <- prcomp(t(cbind(log_cpm(gfrn$counts), log_cpm(fit@counts))), rank. = 2)$x
+model <- combat_fit(combat_prepare(gfrn$counts, gfrn$batch, gfrn$group))
+offset <- as.matrix(edgeR::expandAsMatrix(model$fit$offset,
+  dim(model$fit$fitted.values)))[match(gene, rownames(model$fit$fitted.values)), ]
+level <- function(counts) log2(counts[gene, ]) - offset / log(2)
+shifted <- model
+shifted$uncertainty[] <- 0 # removes the batch effect and adds no noise
+
+set.seed(2)
 samples <- data.frame(batch = as.character(gfrn$batch), group = gfrn$group,
-  x = shared[1:n, 1], y = shared[1:n, 2],
-  xend = shared[n + 1:n, 1], yend = shared[n + 1:n, 2])
-adjusted <- subset(fit@diagnostics$pca, stage == "After")
-adjusted$batch <- samples$batch
-adjusted$group <- samples$group
-reference <- fit@diagnostics$batches$batch[fit@diagnostics$batches$selected]
-moved <- subset(samples, batch != reference)
+  raw = level(gfrn$counts), shifted = level(combat_adjust(shifted)@counts),
+  final = level(combat_adjust(model)@counts))
+# The reference first, and within each batch its groups side by side.
+order <- c(model$reference, setdiff(unique(samples$batch), model$reference))
+samples$x <- match(samples$batch, order) +
+  ifelse(samples$group == "gfp", -0.22, 0.22) + stats::runif(nrow(samples), -0.15, 0.15)
 
-look <- list(
-  scale_fill_manual(values = batch_colours(fit@diagnostics$batches),
-    aesthetics = c("colour", "fill"), guide = "none"),
+steps <- c("Measured", "Shift each batch", "Keep the doubt")
+# The last panel zooms in, because the added spread is small next to the shift.
+step <- function(name, from, to, seen) {
+  scaled <- function(y) (y - min(seen)) / diff(range(seen))
+  transform(samples, step = factor(name, steps), from = scaled(samples[[from]]),
+    to = scaled(samples[[to]]))
+}
+both <- c(samples$raw, samples$shifted)
+all <- rbind(step(steps[1], "raw", "raw", both),
+  step(steps[2], "raw", "shifted", both),
+  step(steps[3], "shifted", "final", c(samples$shifted, samples$final)))
+moved <- subset(all, batch != model$reference & step != steps[1])
+centres <- aggregate(cbind(x, to) ~ step + batch + group, all, mean)
+labels <- data.frame(x = seq_along(order), batch = order,
+  label = ifelse(order == model$reference, "Reference", paste("Batch", order)))
+notes <- data.frame(step = factor(steps, steps), note = c(
+  "One gene. Its level depends\non the batch.",
+  "The estimated batch effect\nis taken out of every count.",
+  "Closer up: that estimate may\nbe off, so samples spread around\nnearly the same averages."))
+
+colours <- batch_colours(model$batches)
+plot <- ggplot(all) +
+  annotate("rect", xmin = 0.54, xmax = 1.46, ymin = -0.07, ymax = 1.07,
+    fill = plot_blue, alpha = 0.07) +
+  geom_segment(aes(x, from, xend = x, yend = to, colour = batch), moved,
+    linewidth = 0.6, alpha = 0.45) +
+  geom_point(aes(x, from, colour = batch, shape = group), moved, size = 1.7,
+    alpha = 0.6, fill = "white") +
+  geom_point(aes(x, to, fill = batch, shape = group), size = 3.1,
+    colour = "white", stroke = 0.5) +
+  geom_segment(aes(x = x - 0.19, xend = x + 0.19, y = to, yend = to), centres,
+    linewidth = 0.9, colour = plot_ink) +
+  geom_text(aes(x, -0.16, label = label), labels, family = "Source Sans 3",
+    size = 4.8, colour = plot_ink) +
+  geom_text(aes(0.54, -0.29, label = note), notes, hjust = 0, vjust = 1,
+    family = "Source Sans 3", size = 4.7, lineheight = 1, colour = "#5B6673") +
+  facet_wrap(~step) +
+  scale_colour_manual(values = colours, aesthetics = c("colour", "fill"),
+    guide = "none") +
   scale_shape_manual(values = c(gfp = 21, her2 = 24, egfr = 22, kraswt = 23),
-    guide = "none"),
-  coord_cartesian(clip = "off"), theme_void(base_family = "Source Sans 3"),
-  theme(plot.title = element_text(size = 21, face = "bold", colour = plot_ink,
-    margin = margin(b = 22)),
-    plot.margin = margin(14, 14, 14, 14)))
-points <- function(...) geom_point(aes(shape = group, fill = batch), ...,
-  size = 4.2, colour = "white", stroke = 0.6)
-name <- function(x, y, label, ...) annotate("text", x = x, y = y, label = label,
-  family = "Source Sans 3", size = 6, colour = plot_ink, ...)
+    guide = "none") +
+  coord_cartesian(ylim = c(-0.62, 1.07), xlim = c(0.54, 3.46), expand = FALSE,
+    clip = "off") +
+  theme_void(base_family = "Source Sans 3") +
+  theme(panel.spacing = grid::unit(30, "pt"),
+    strip.text = element_text(size = 21, face = "bold", colour = plot_ink,
+      hjust = 0, margin = margin(b = 12)),
+    plot.margin = margin(14, 14, 10, 14))
 
-centre <- function(d, x = "x", y = "y") c(mean(d[[x]]), mean(d[[y]]))
-one <- centre(subset(samples, batch == "1"))
-two <- centre(subset(samples, batch == "2"))
-ref <- centre(subset(samples, batch == reference))
-journey <- ggplot(samples, aes(x, y)) +
-  annotate("point", ref[1], ref[2], size = 25, colour = plot_blue, alpha = 0.13) +
-  geom_curve(aes(xend = xend, yend = yend, colour = batch),
-    subset(moved, batch == "1"), curvature = -0.2, linewidth = 0.6, alpha = 0.4) +
-  geom_curve(aes(xend = xend, yend = yend, colour = batch),
-    subset(moved, batch == "2"), curvature = 0.2, linewidth = 0.6, alpha = 0.4) +
-  points() +
-  name(one[1] + 3, one[2] - 1, "Batch 1", hjust = 0) +
-  name(two[1], two[2] - 4, "Batch 2") +
-  name(ref[1], ref[2] + 5, "Reference batch") +
-  labs(title = "Adjustment") + look
-
-at <- function(...) centre(subset(adjusted, group %in% c(...)), "PC1", "PC2")
-after <- ggplot(adjusted, aes(PC1, PC2)) + points() +
-  name(at("gfp")[1], at("gfp")[2] + 2.6, "Controls, EGFR", hjust = 0.3) +
-  name(at("kraswt")[1], at("kraswt")[2] - 1.7, "KRAS") +
-  name(at("her2")[1] + 0.6, at("her2")[2], "HER2", hjust = 0) +
-  labs(title = "Adjusted counts") + look
-
-ggsave("man/figures/graphical-abstract.png",
-  patchwork::wrap_plots(journey, after, widths = c(1.6, 1)),
-  device = ragg::agg_png, width = 9, height = 4, dpi = 180, bg = "white")
+output <- commandArgs(trailingOnly = TRUE)
+ggsave(if (length(output)) output else "man/figures/graphical-abstract.png",
+  plot, device = ragg::agg_png, width = 9, height = 4.4, dpi = 180, bg = "white")

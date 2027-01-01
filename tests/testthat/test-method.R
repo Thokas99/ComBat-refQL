@@ -1,14 +1,3 @@
-test_that("adaptive EB responds to QL uncertainty and boundary pooling", {
-  precise <- combatrefql:::fit_adaptive_eb(c(-1, 0, 1), rep(1e-10, 3))
-  noisy <- combatrefql:::fit_adaptive_eb(c(-1, 0, 1), rep(1e6, 3))
-  pooled <- combatrefql:::fit_adaptive_eb(c(2, 2, 2), c(0.1, 0.2, 0.3))
-
-  expect_equal(precise$posterior, c(-1, 0, 1), tolerance = 1e-5)
-  expect_equal(noisy$posterior, rep(noisy$mean, 3), tolerance = 1e-5)
-  expect_identical(pooled$variance, 0)
-  expect_equal(pooled$posterior, rep(pooled$mean, 3))
-})
-
 test_that("batch contrasts do not depend on factor level order", {
   z <- combatrefql_test_fixtures()[[2]]
   a <- combat_ref_ql(z$counts, factor(z$batch, c("batch_A", "batch_B")),
@@ -130,30 +119,12 @@ test_that("zero batch information has explicit source and reference behavior", {
     class = "combatrefql_statistical_error")
 })
 
-test_that("mid-P zero rule and distinct dispersions are explicit", {
-  y <- matrix(0, 1, 1)
-  mu <- matrix(4, 1, 1)
-  phi <- matrix(0.2, 1, 1)
-  expected <- 0.5 * stats::dnbinom(0, mu = 4, size = 5)
-  mapped <- combatrefql:::midp_transport(y, mu, mu, phi, phi)
-  expect_equal(mapped$probability, matrix(expected, 1, 1))
-
-  support <- matrix(0:100, 1)
-  equal <- combatrefql:::midp_transport(support, matrix(20, 1, 101),
-    matrix(20, 1, 101), matrix(0.2, 1, 101), matrix(0.2, 1, 101))
-  changed <- combatrefql:::midp_transport(support, matrix(20, 1, 101),
-    matrix(20, 1, 101), matrix(0.5, 1, 101), matrix(0.05, 1, 101))
-  expect_identical(equal$counts, support * 1)
-  expect_false(identical(changed$counts, equal$counts))
-})
-
 test_that("the public API exposes one integrated statistical method", {
   z <- combatrefql_test_fixtures()[[1]]
   fit <- combat_ref_ql(z$counts, z$batch, z$group, reference = "1",
     verbose = FALSE)
   expect_identical(names(formals(combat_ref_ql)), c("counts", "batch", "group",
-    "covariates", "reference", "fractional_counts", "chunk_size", "verbose",
-    "nthreads"))
+    "covariates", "reference", "fractional_counts", "verbose", "nthreads"))
   expect_identical(fit@specification$method,
     "ComBat-refQL integrated reference-batch adjustment")
   expect_identical(fit@counts[, z$batch == 1], z$counts[, z$batch == 1])

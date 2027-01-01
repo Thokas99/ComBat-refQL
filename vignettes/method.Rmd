@@ -15,7 +15,7 @@ $$
 \log\mu_{gj}=\log L_j+X_j\beta_g+\gamma_{g,b(j)}.
 $$
 
-For reference batch $r$, the transport estimand is
+For reference batch $r$, the quantity to remove is
 $\delta_{gb}=\gamma_{gb}-\gamma_{gr}$. The design must identify batch separately
 from supplied biological groups and covariates. Genes that are all zero in at
 least one batch are left out of the model fit and mapping and keep their original
@@ -43,60 +43,76 @@ edgeR supplies the gene baseline; an information-weighted NB likelihood
 estimates one reference-centred multiplier per batch. QL dispersion quantifies
 coefficient uncertainty and never enters NB count probabilities.
 
-## Evidence-adaptive EB moderation
+## Batch effects
 
-For raw QL contrast $\delta_g$, QL variance $s_g^2$, prior mean $m$, and prior
-variance $\tau^2$ (both estimated across genes for each source batch by maximum
-marginal likelihood), the standard EB weight is
+For one gene, let $\hat\delta$ hold its raw estimates for all source batches and
+$V$ their covariance from the quasi-likelihood fit. Across genes, the true
+effects are taken to have mean $m$ and covariance $T$:
 
-$$w_g=\frac{\tau^2}{\tau^2+s_g^2}.$$
+- $m$ is the median estimate in each source batch.
+- $T$ is the covariance of the estimates around $m$, minus the average $V$. It
+  uses the three quarters of genes with the least noise, without outliers.
 
-On its own this weight pulls real, large effects too far toward the average, so
-ComBat-refQL raises it for genes with evidence $a_g$ of a distinct effect:
-
-$$
-w_g^*=w_g+(1-w_g)a_g,
-\qquad
-\delta_{g,\mathrm{final}}=w_g^*\delta_g+(1-w_g^*)m.
-$$
-
-The evidence combines two measures of
-$z_g=|\delta_g-m|/\sqrt{s_g^2+\tau^2}$:
+The estimates of a gene are then shrunk together toward $m$:
 
 $$
-a_g=R\,\frac{z_g^2}{1+z_g^2}+(1-R)(1-q_g),
-\qquad
-R=\frac{\tau^2}{\tau^2+\mathrm{median}(s^2)}.
+\delta=m+\lambda T(\lambda T+V)^{-1}(\hat\delta-m).
 $$
 
-$R$ is the strength of the batch effect in this source batch, from 0 to 1. When
-it is near 1, each gene is judged on its own by the first term. When it is near
-0, most differences are noise, and the second term takes over: $q_g$ is the
-Benjamini-Hochberg adjusted p-value of $z_g$, so only genes that stand out from
-all others keep their own correction. The change is gradual and has no threshold
-or tuning parameter. It is not an exact conjugate posterior mean.
+The factor $\lambda\ge1$ widens the prior for genes that stand out, so that a
+large, real effect is not pulled toward the average, even when the batch hardly
+differs otherwise. It comes from a Student t prior with four degrees of freedom,
+written as a normal prior whose scale $\lambda$ has an inverse-gamma prior. The
+value used is the posterior geometric mean of $\lambda$ for the gene.
 
-The fallback has limits. Without any batch effect some noise is still added, so
-leaving the counts alone remains better. When only a few genes have a large
-batch effect, those genes are corrected less fully.
+A gene that is nearly silent in the reference is scaled down to that level, so
+little of its signal is left in the adjusted counts. Another reference may suit
+such genes better.
 
-## Counterfactual transport
+## Adjusted counts
 
-For a source observation, the reference mean is
-$\mu_{gj}^{(r)}=\mu_{gj}\exp(-\delta_{g,\mathrm{final}})$. Given observed count
-$y$, the deterministic mid-P probability is
+Removing a batch effect is not enough. The effect is an estimate, and an analysis
+of the adjusted counts does not know that, so it reports too many differences
+when batch and group overlap
+([Nygaard et al., 2016](https://doi.org/10.1093/biostatistics/kxv027)).
+ComBat-refQL puts that uncertainty into the counts themselves:
 
 $$
-q=F_b(y-1;\mu_{gj},\phi_{gb})+\tfrac12P_b(Y=y;\mu_{gj},\phi_{gb}),
+y^*_{gj}=\exp(-\delta_{gb})\left[y_{gj}+(k_g-1)\,\mu_{gj}\,r_{gj}\right].
 $$
 
-and $y^*=F_r^{-1}(q;\mu_{gj}^{(r)},\phi_{gr})$. Counts above the source
-mean are mapped through upper-tail probabilities, and all probabilities are
-computed on the log scale. A count beyond the tail probability $e^{-300}$ is
-scaled by the ratio of the two quantiles at that probability and recorded as a
-tail event. Reference observations bypass transport and remain exact. If
-a gene cannot be mapped, its whole row keeps the original counts and its status
-is `failed`.
+Here $r_{gj}$ is the relative residual $(y_{gj}-\mu_{gj})/\mu_{gj}$ after
+regressing it on the biology within its own batch. It has no group difference of
+its own, so adding it leaves group averages in place.
 
-TMMwsp identifies a relative compositional scale. An unanchored absolute global
-RNA-output shift is not identifiable without external information.
+The factor $k_g$ is between 1 and 10 and is the same for all source batches. It
+is set so that an analysis with the group and covariates but without batch has
+about the standard error of the full model. That standard error comes from the
+mixed model in which the batch effects have the prior above. In a balanced design
+$k_g$ is close to 1. It is in `fit@gene_status$noise_factor`.
+
+With several groups or covariate terms, $k_g$ protects the comparison that loses
+most from the batch correction. That is a comparison of groups if `group` is
+given, and of covariates otherwise. Without either, $k_g$ does not change the
+uncertainty of any comparison and covers only the spread lost in the fit.
+
+Results are rounded, and negative values become 0. Reference counts are never
+changed. If a batch effect or an adjusted count is not finite, the whole gene
+keeps its original counts and its status is `failed`.
+
+## Limits
+
+- The uncertainty is matched for the design you supply. Comparisons of labels
+  that the method never saw are not protected.
+- A batch in which every sample is its own group has no residuals, so it cannot
+  carry extra noise.
+- Where $k_g$ is above 1, the spread within a batch is larger than the spread
+  that was measured. Do not use it to study variability.
+- TMMwsp identifies a relative scale. A global change in total RNA cannot be seen
+  without external information.
+
+## Related work
+
+ComBat+Cor ([Li et al., 2023](https://doi.org/10.1093/biostatistics/kxab039))
+handles the same problem by passing sample correlations to the later test.
+ComBat-refQL changes the counts instead, so that ordinary tools can be used.

@@ -29,18 +29,20 @@ by_gene_chunk <- function(genes, columns, compute) {
     })))
 }
 
-# Inverse of crossprod(design * sqrt(w[g, ])) for every gene g, by symmetric
-# sweeps. Genes that are not safely positive definite go through solve(), as do
-# all genes of designs too wide for sweeps to be faster. Rows of singular genes
-# are NA.
-inverse_information <- function(design, w) {
-  k <- ncol(design)
+# crossprod(design * sqrt(w[g, ])) for every gene g.
+gene_information <- function(design, w) w %*% design_products(design)
+
+# Inverse of every gene's matrix, by symmetric sweeps. Genes that are not safely
+# positive definite go through solve(), as do all genes of designs too wide for
+# sweeps to be faster. Rows of singular genes are NA.
+invert_information <- function(a) {
+  k <- as.integer(round(sqrt(ncol(a))))
+  original <- a
   row <- rep(seq_len(k), k)
   column <- rep(seq_len(k), each = k)
-  a <- w %*% design_products(design)
   limit <- 1e-6 * do.call(pmax, lapply(which(row == column),
     function(j) a[, j]))
-  safe <- rep(k <= 15L, nrow(w))
+  safe <- rep(k <= 15L, nrow(a))
   if (k <= 15L) for (j in seq_len(k)) {
     pivot <- a[, row == j & column == j]
     safe <- safe & !is.na(pivot) & pivot > limit
@@ -51,9 +53,26 @@ inverse_information <- function(design, w) {
   }
   a <- -a
   for (g in which(!safe)) a[g, ] <- tryCatch(
-    as.vector(solve(crossprod(design * sqrt(w[g, ])))),
+    as.vector(solve(matrix(original[g, ], k))),
     error = function(error) NA_real_)
   a
+}
+
+inverse_information <- function(design, w)
+  invert_information(gene_information(design, w))
+
+# The matrix in row g of `a` times the vector in row g of `x`.
+gene_product <- function(a, x) {
+  k <- ncol(x)
+  matrix(vapply(seq_len(k), function(i)
+    rowSums(a[, i + k * (seq_len(k) - 1L), drop = FALSE] * x),
+    numeric(nrow(x))), nrow(x))
+}
+
+# What `design` leaves of every row of `y`, by weighted least squares.
+gene_residuals <- function(design, w, y) {
+  coefficients <- gene_product(inverse_information(design, w), (w * y) %*% design)
+  y - coefficients %*% t(design)
 }
 
 effective_residual_information <- function(design, batch, fitted = NULL,
@@ -91,25 +110,34 @@ effective_residual_information <- function(design, batch, fitted = NULL,
   )
 }
 
+working_weights <- function(fit, dispersion) {
+  mu <- fit$fitted.values
+  if (is.null(dim(dispersion))) dispersion <- matrix(dispersion,
+    nrow(mu), ncol(mu))
+  prior_weights <- if (is.null(fit$weights)) 1 else as.matrix(fit$weights)
+  # A group without counts would leave its genes without any information.
+  pmax(prior_weights * mu /
+    (1 + dispersion / as.numeric(fit$average.ql.dispersion) * mu), 1e-4)
+}
+
 contrast_covariance <- function(fit, dispersion, source, reference) {
   contrast <- batch_contrast(fit$design, source, reference)
-  if (is.null(dim(dispersion))) dispersion <- matrix(dispersion,
-    nrow(fit$fitted.values), ncol(fit$fitted.values))
-  prior_weights <- fit$weights
-  if (is.null(prior_weights)) prior_weights <- matrix(1,
-    nrow(fit$fitted.values), ncol(fit$fitted.values))
-  average_ql <- as.numeric(fit$average.ql.dispersion)
-  working_dispersion <- dispersion / average_ql
-  coefficients <- fit$unshrunk.coefficients %||% fit$coefficients
   mu <- fit$fitted.values
-  working <- as.matrix(prior_weights) * mu / (1 + working_dispersion * mu)
+  working <- working_weights(fit, dispersion)
+  # edgeR's own coefficients are infinite for a group without counts. These are
+  # finite, and such a group has next to no weight in them.
+  linear <- working * (log(pmax(mu, 1e-4)) -
+    as.matrix(edgeR::expandAsMatrix(fit$offset, dim(mu))))
   contrast_products <- as.vector(tcrossprod(contrast))
-  scale <- by_gene_chunk(nrow(mu), length(contrast_products), function(genes)
-    inverse_information(fit$design, working[genes, , drop = FALSE]) %*%
-      contrast_products)
-  raw <- as.vector(coefficients %*% contrast)
+  both <- by_gene_chunk(nrow(mu), length(contrast_products), function(genes) {
+    inverse <- inverse_information(fit$design, working[genes, , drop = FALSE])
+    cbind(gene_product(inverse, linear[genes, , drop = FALSE] %*% fit$design) %*%
+      contrast, inverse %*% contrast_products)
+  })
+  raw <- both[, 1L]
+  scale <- both[, 2L]
   raw[is.na(scale)] <- NA_real_
-  variance <- fit$s2.post * as.vector(scale)
+  variance <- fit$s2.post * scale
   data.frame(gene = rownames(fit$fitted.values), source_batch = source,
     reference_batch = reference, raw_delta = raw,
     ql_variance = variance, ql_se = sqrt(variance),

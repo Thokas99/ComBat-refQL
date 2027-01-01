@@ -50,8 +50,12 @@ walks through the result and shows how to run the adjustment one stage at a time
 
 ## Before you rely on it
 
-- **Differential expression:** use the original counts and put batch in the
-  model (edgeR, limma-voom or DESeq2), not the adjusted counts.
+- **Differential expression:** prefer the original counts with batch in the
+  model (edgeR, limma-voom or DESeq2). To test adjusted counts, use edgeR
+  quasi-likelihood with the group you gave here. Do not test adjusted counts from
+  version 0.7.0 or earlier: they report too many differences.
+- **Variability:** the adjusted counts are spread a little more than the measured
+  ones, to carry the uncertainty of the correction.
 - **Prediction:** a fit cannot be applied to new samples. Adjusting before a
   train/test split leaks information into the test set.
 - **No visible batch effect:** leave the counts alone. In simulations without

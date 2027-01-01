@@ -4,7 +4,7 @@ S7::method(summary, CombatRefQLFit) <- function(object, ...) {
   shrinkage <- do.call(rbind, lapply(split(contrast, contrast$source_batch),
     function(x) data.frame(source_batch = x$source_batch[1L],
       prior_mean = x$prior_mean[1L], prior_variance = x$prior_variance[1L],
-      median_weight = stats::median(x$adaptive_weight, na.rm = TRUE),
+      median_weight = stats::median(x$shrinkage_weight, na.rm = TRUE),
       valid_genes = sum(x$valid), status = x$status[1L])))
   dispersion <- object@diagnostics$dispersion
   dispersion <- do.call(rbind, lapply(split(dispersion, dispersion$batch),

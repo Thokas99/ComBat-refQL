@@ -1,8 +1,10 @@
 #' Adjust counts to a reference batch
 #'
 #' Estimates batch effects with edgeR quasi-likelihood models, moderates them
-#' with empirical Bayes, and maps the counts of the other batches to the scale of
-#' the reference batch. Counts of the reference batch are returned unchanged.
+#' with empirical Bayes, and removes them from the counts of the other batches.
+#' Their uncertainty is added to the spread of those counts, so that a later
+#' analysis without batch is not overconfident. Counts of the reference batch are
+#' returned unchanged.
 #'
 #' This runs [combat_prepare()], [combat_fit()] and [combat_adjust()] in one call.
 #'
@@ -11,7 +13,8 @@
 #'   sample identifiers is reordered to match `colnames(counts)`; an unnamed
 #'   vector must follow column order.
 #' @param group Optional biological group vector to preserve, aligned like
-#'   `batch`. Exact batch/group aliasing is an error; strong association is
+#'   `batch`. The added spread is matched to comparisons of these groups, or of
+#'   the covariates without `group`. Exact batch/group aliasing is an error; strong association is
 #'   reported as a warning.
 #' @param covariates Optional sample-by-covariate data frame or matrix. Its row
 #'   names must equal `colnames(counts)`; rows are reordered to match. Constant
@@ -23,7 +26,6 @@
 #' @param reference Optional reference batch. When `NULL`, the minimum-dispersion
 #'   batch is selected from biologically adjusted within-batch QL fits.
 #' @param fractional_counts Round with an audit record, or reject fractional values.
-#' @param chunk_size Positive number of genes transported per chunk.
 #' @param verbose Logical. If `TRUE`, print concise progress, outcome, and
 #'   runtime messages. Warnings and errors are not suppressed when `FALSE`.
 #' @param nthreads Positive number of threads for the edgeR quasi-likelihood
@@ -50,12 +52,11 @@
 #' @export
 combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
                           reference = NULL,
-                          fractional_counts = c("round", "error"), chunk_size = 5000L,
+                          fractional_counts = c("round", "error"),
                           verbose = TRUE, nthreads = 1L) {
   call <- match.call()
   if (!is.logical(verbose) || length(verbose) != 1L || is.na(verbose))
     input_error("{.arg verbose} must be {.val TRUE} or {.val FALSE}.")
-  check_chunk_size(chunk_size)
   check_nthreads(nthreads)
   reporter <- new_reporter(verbose)
   reporter$start()
@@ -72,7 +73,7 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
     if (is.null(reference)) "" else " (explicit)"))
   reporter$success("Model fitted")
 
-  result <- combat_adjust(model, chunk_size)
+  result <- combat_adjust(model)
   result@call <- call
   outcomes <- stats::setNames(result@diagnostics$outcomes$genes,
     result@diagnostics$outcomes$outcome)
