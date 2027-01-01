@@ -185,3 +185,29 @@ quasi-likelihood, all methods in `results-development.tsv`):
 
 Planted error in balanced and lopsided designs remains the weak point, so the
 "best" rule in DESIGN.md is still not met.
+
+## 7. Rounding that keeps group totals (30 draws)
+
+The planted error came mostly from genes nearly silent in the reference: their
+adjusted counts are below one half, and rounding each one erased or exaggerated
+them. Rounding now keeps the total of each group within a batch. Tested with edgeR
+quasi-likelihood:
+
+| | Balanced | Lopsided | Nearly tangled |
+|:--|--:|--:|--:|
+| Planted error: idea 6 | 0.144 | 0.139 | 0.204 |
+| Now | 0.112 | 0.114 | 0.200 |
+| Power: idea 6 | 0.977 | 0.976 | 0.929 |
+| Now | 0.970 | 0.969 | 0.928 |
+| False discovery rate: idea 6 | 0.032 | 0.031 | 0.066 |
+| Now | 0.031 | 0.029 | 0.063 |
+
+The loss of power is about 10 genes per draw, nearly all averaging under half a
+count in the reference. Plain rounding had turned 0.6 into 1 and 0.4 into 0, which
+exaggerated their differences. With limma-trend the planted error is slightly
+higher than before (0.214, was 0.207, when balanced).
+
+Against other count methods, ComBat-seq still has the lowest planted error when
+balanced or lopsided (0.090 and 0.103) and now slightly more power (0.977 and
+0.972). Adjusted counts below one cannot carry more signal without changing the
+reference.
