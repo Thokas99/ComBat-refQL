@@ -211,3 +211,18 @@ Against other count methods, ComBat-seq still has the lowest planted error when
 balanced or lopsided (0.090 and 0.103) and now slightly more power (0.977 and
 0.972). Adjusted counts below one cannot carry more signal without changing the
 reference.
+
+## Frozen
+
+The method is frozen in the commit that adds this section, before the final data
+is opened. Besides the rule for "best" in `DESIGN.md`, we ask one question, fixed
+here in advance: **is ComBat-refQL better than ComBat-ref?**
+
+- Tested with edgeR quasi-likelihood, at each of the first three levels of
+  overlap separately, on paired draws.
+- Measures: fold-change error on SEQC, and on NASA the fold-change error, real
+  false discovery rate, power and false alarms.
+- A measure is won or lost when the 95% interval of the paired difference
+  excludes zero. Every one is published.
+- On the development data ComBat-refQL won 14 of these 15 and lost one: the SEQC
+  fold-change error of balanced batches, 0.109 against 0.108.
