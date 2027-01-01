@@ -29,22 +29,37 @@ plan <- expand.grid(test = c("mixture", "planted", "noise"),
 # A fully tangled mixture always uses the same libraries: one draw per rotation.
 plan <- plan[!(plan$test == "mixture" & plan$level == "fully_tangled" & plan$i > 3), ]
 
+# Seconds for one method on one draw, scoring included. A whole draw of eight
+# methods normally takes about one minute.
+time_limit <- 180
+
 run_draw <- function(test, level, i) {
   # Planted and noise draws share a seed, so they share the split.
   set.seed(1000 * match(level, names(levels_of_overlap)) + i)
   draw <- if (test == "mixture") draw_seqc(seqc, truth, level, i) else
     draw_planted(controls, level, i, test == "planted")
   rows <- lapply(names(methods), function(name) {
-    set.seed(i)
-    seconds <- NA
-    scored <- tryCatch(suppressWarnings(suppressMessages({
-      utils::capture.output(
-        seconds <- system.time(output <- methods[[name]](draw))[["elapsed"]])
-      if (is.null(output)) return(NULL)
-      rbind(score_output(output, draw),
-        data.frame(analysis = "", measure = "seconds", value = seconds))
-    })), error = function(error) data.frame(analysis = "", measure =
-      paste("refused:", gsub("\\s+", " ", conditionMessage(error))), value = NA))
+    # A separate process, because R cannot interrupt a loop in compiled code.
+    job <- parallel::mcparallel({
+      set.seed(i)
+      seconds <- NA
+      list(tryCatch(suppressWarnings(suppressMessages({
+        utils::capture.output(
+          seconds <- system.time(output <- methods[[name]](draw))[["elapsed"]])
+        if (!is.null(output)) rbind(score_output(output, draw),
+          data.frame(analysis = "", measure = "seconds", value = seconds))
+      })), error = function(error) data.frame(analysis = "", measure =
+        paste("refused:", gsub("\\s+", " ", conditionMessage(error))), value = NA)))
+    })
+    result <- parallel::mccollect(job, wait = FALSE, timeout = time_limit)
+    if (is.null(result)) {
+      tools::pskill(job$pid, tools::SIGKILL)
+      parallel::mccollect(job)
+      result <- list(list(data.frame(analysis = "", measure =
+        paste("refused: no result after", time_limit, "seconds"), value = NA)))
+    }
+    if (is.null(result[[1]])) stop(name, " crashed")
+    scored <- result[[1]][[1]]
     if (is.null(scored)) NULL else
       data.frame(role, test, level, draw = i, method = name, scored)
   })

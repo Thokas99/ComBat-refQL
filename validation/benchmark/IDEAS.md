@@ -226,3 +226,13 @@ here in advance: **is ComBat-refQL better than ComBat-ref?**
   excludes zero. Every one is published.
 - On the development data ComBat-refQL won 14 of these 15 and lost one: the SEQC
   fold-change error of balanced batches, 0.109 against 0.108.
+
+### Change to the runner during the final run
+
+The first start of the final run stopped making progress after 38 draws. ComBat-seq
+did not return on some splits of the NASA controls: a fitted mean near 10^37 sent
+R's negative binomial quantile into an endless search. The runner now gives every
+method, including ours, 180 seconds per draw. A method that needs longer is
+recorded as refused for that draw. This was decided before any final score was
+looked at. No method changed, and the new runner gives the same scores on two
+draws that had already finished, so those 38 draws were kept.
