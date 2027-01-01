@@ -11,11 +11,6 @@ reference batch, while keeping the biological groups you name. You get integer
 counts for the same genes and samples, ready for PCA, clustering, heatmaps or
 machine learning.
 
-<img src="man/figures/graphical-abstract.png" alt="Four plots of the counts of two genes, with samples from batch 1, batch 2 and the reference in three biological groups. In the raw counts the batches lie apart. Each batch effect is estimated with its uncertainty. Every batch then moves into the space of the reference, which stays in place. Last, the moved samples spread out a little around their group averages." width="100%">
-
-*How the method works, drawn with made-up samples. The result is a table of counts
-in the space of the reference batch, whose own counts never change.*
-
 ## Install
 
 Needs R 4.6 or later and Bioconductor 3.24.
