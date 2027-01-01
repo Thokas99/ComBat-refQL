@@ -55,7 +55,7 @@ test_that("fit printing is compact and summary retains diagnostics", {
   expect_identical(diagnostic@gene_outcomes$outcome,
     c("adjusted", "unsupported", "failed"))
   expect_true(all(c("preparation", "normalization", "reference",
-    "preliminary_ql_fit", "dispersion", "final_ql_fit",
+    "dispersion", "final_ql_fit",
     "contrast_moderation", "mapping", "diagnostics", "total") %in%
     diagnostic@timings$stage))
 })

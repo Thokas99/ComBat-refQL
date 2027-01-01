@@ -1,9 +1,9 @@
 estimate_gene_dispersion <- function(dge, design) {
-  # edgeR's grid with its default spacing, stopped at 0.1 * 2^6 = 6.4 because
-  # dispersions are capped at 4 below.
+  # A grid up to 0.1 * 2^6 = 6.4, because dispersions are capped at 4 below. It is a
+  # third coarser than edgeR's default, which moves dispersions by about 0.3%.
   estimated <- tryCatch(edgeR::estimateDisp(dge, design = design,
       robust = TRUE, trend.method = "locfit", grid.range = c(-10, 6),
-      grid.length = 17), error = function(error)
+      grid.length = 13), error = function(error)
         abort_combatrefql("combatrefql_statistical_error",
           sprintf("Batch-dispersion baseline estimation failed: %s",
             conditionMessage(error)), stage = "dispersion"))
@@ -49,10 +49,8 @@ estimate_batch_dispersion <- function(dge, batch, reference, baseline, fitted,
         (counts + size) * log1p(means * phi) + counts * log(phi)) - lgamma(size)
       -sum(information$precision[, b] * ll, na.rm = TRUE)
     }
-    opt <- stats::optim(0, objective, method = "Brent",
-      lower = -log(10), upper = log(10))
-    raw[b] <- opt$par
-    convergence[b] <- abs(opt$par) < log(10) - 1e-3
+    raw[b] <- stats::optimize(objective, c(-1, 1) * log(10), tol = 1e-3)$minimum
+    convergence[b] <- abs(raw[b]) < log(10) - 0.01
     if (!convergence[b]) status[b] <- "at_search_limit"
   }
   raw[status == "not_estimable"] <- raw[reference]

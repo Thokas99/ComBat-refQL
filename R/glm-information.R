@@ -1,16 +1,3 @@
-batch_contrast <- function(design, source, reference) {
-  contrast <- stats::setNames(numeric(ncol(design)), colnames(design))
-  source_column <- match(paste0("batch", source), names(contrast))
-  reference_column <- match(paste0("batch", reference), names(contrast))
-  if (!is.na(source_column)) contrast[source_column] <- 1
-  if (!is.na(reference_column)) contrast[reference_column] <- -1
-  if (is.na(source_column) && is.na(reference_column))
-    abort_combatrefql("combatrefql_internal_error",
-      "The fitted design does not identify the requested batch contrast.",
-      stage = "contrast")
-  contrast
-}
-
 # Column (i, j) of every genes-by-k^2 matrix below holds element [i, j] of one
 # k-by-k matrix per gene, so genes are processed together instead of in a loop.
 design_products <- function(design) {
@@ -69,10 +56,74 @@ gene_product <- function(a, x) {
     numeric(nrow(x))), nrow(x))
 }
 
-# What `design` leaves of every row of `y`, by weighted least squares.
-gene_residuals <- function(design, w, y) {
-  coefficients <- gene_product(inverse_information(design, w), (w * y) %*% design)
-  y - coefficients %*% t(design)
+# Weighted least-squares fit of `design` to every row of a matrix, as a function of
+# that matrix, so that several matrices share one inversion.
+gene_fitter <- function(design, w) {
+  inverse <- inverse_information(design, w)
+  function(y) gene_product(inverse, (w * y) %*% design) %*% t(design)
+}
+
+# For every gene, the product of its matrices in `a` and `b`, which are q by q.
+gene_matrix_product <- function(a, b, q) {
+  out <- matrix(0, nrow(a), q * q)
+  for (j in seq_len(q)) for (i in seq_len(q))
+    out[, i + q * (j - 1L)] <- rowSums(a[, i + q * (seq_len(q) - 1L), drop = FALSE] *
+      b[, seq_len(q) + q * (j - 1L), drop = FALSE])
+  out
+}
+
+# Eigenvalues and eigenvectors of every gene's symmetric matrix, by cyclic Jacobi
+# rotations. Genes with missing values get missing results.
+gene_eigen <- function(a, q) {
+  at <- function(i, j) i + q * (j - 1L)
+  every <- seq_len(q)
+  genes <- nrow(a)
+  # Lists of columns, so that a rotation copies only the columns it changes.
+  a <- lapply(seq_len(q * q), function(j) a[, j])
+  vectors <- lapply(as.vector(diag(q)), rep, genes)
+  rotate <- function(x, one, two, cosine, sine) {
+    for (k in every) {
+      first <- x[[one[k]]]
+      second <- x[[two[k]]]
+      x[[one[k]]] <- cosine * first - sine * second
+      x[[two[k]]] <- sine * first + cosine * second
+    }
+    x
+  }
+  for (sweep in seq_len(30L)) {
+    rotated <- FALSE
+    for (i in seq_len(q - 1L)) for (j in i + seq_len(q - i)) {
+      off <- a[[at(i, j)]]
+      # Entries below rounding error count as zero.
+      off[abs(off) <= 1e-14 * sqrt(abs(a[[at(i, i)]] * a[[at(j, j)]]))] <- 0
+      if (!any(off != 0, na.rm = TRUE)) next
+      rotated <- TRUE
+      ratio <- (a[[at(j, j)]] - a[[at(i, i)]]) / (2 * off)
+      tangent <- (1 - 2 * (ratio < 0)) / (abs(ratio) + sqrt(ratio^2 + 1))
+      tangent[off == 0] <- 0
+      cosine <- 1 / sqrt(tangent^2 + 1)
+      sine <- tangent * cosine
+      a <- rotate(a, at(every, i), at(every, j), cosine, sine)
+      a <- rotate(a, at(i, every), at(j, every), cosine, sine)
+      vectors <- rotate(vectors, at(every, i), at(every, j), cosine, sine)
+    }
+    if (!rotated) break
+  }
+  list(values = matrix(unlist(a[at(every, every)]), genes),
+    vectors = matrix(unlist(vectors), genes))
+}
+
+# Largest eigenvalue of solve(b, a) for every gene; both are positive definite.
+largest_ratio <- function(a, b, q) {
+  if (q == 1L) return(a[, 1L] / b[, 1L])
+  base <- gene_eigen(b, q)
+  flip <- as.vector(t(matrix(seq_len(q * q), q)))
+  # root %*% t(root) is the inverse of b.
+  root <- base$vectors / sqrt(pmax(base$values, 0))[, rep(seq_len(q), each = q)]
+  ratio <- gene_matrix_product(root[, flip], gene_matrix_product(a, root, q), q)
+  values <- gene_eigen(ratio, q)$values
+  values <- do.call(pmax, lapply(seq_len(q), function(j) values[, j]))
+  ifelse(is.finite(values), values, NA_real_)
 }
 
 effective_residual_information <- function(design, batch, fitted = NULL,
@@ -118,28 +169,4 @@ working_weights <- function(fit, dispersion) {
   # A group without counts would leave its genes without any information.
   pmax(prior_weights * mu /
     (1 + dispersion / as.numeric(fit$average.ql.dispersion) * mu), 1e-4)
-}
-
-contrast_covariance <- function(fit, dispersion, source, reference) {
-  contrast <- batch_contrast(fit$design, source, reference)
-  mu <- fit$fitted.values
-  working <- working_weights(fit, dispersion)
-  # edgeR's own coefficients are infinite for a group without counts. These are
-  # finite, and such a group has next to no weight in them.
-  linear <- working * (log(pmax(mu, 1e-4)) -
-    as.matrix(edgeR::expandAsMatrix(fit$offset, dim(mu))))
-  contrast_products <- as.vector(tcrossprod(contrast))
-  both <- by_gene_chunk(nrow(mu), length(contrast_products), function(genes) {
-    inverse <- inverse_information(fit$design, working[genes, , drop = FALSE])
-    cbind(gene_product(inverse, linear[genes, , drop = FALSE] %*% fit$design) %*%
-      contrast, inverse %*% contrast_products)
-  })
-  raw <- both[, 1L]
-  scale <- both[, 2L]
-  raw[is.na(scale)] <- NA_real_
-  variance <- fit$s2.post * scale
-  data.frame(gene = rownames(fit$fitted.values), source_batch = source,
-    reference_batch = reference, raw_delta = raw,
-    ql_variance = variance, ql_se = sqrt(variance),
-    stringsAsFactors = FALSE)
 }

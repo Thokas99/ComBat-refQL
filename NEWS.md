@@ -4,6 +4,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## combatrefql [0.8.1] (2027-01-01)
+
+### Changed
+
+- The adjustment runs 1.5 to 2 times as fast. On the full GFRN and NASA data it
+  takes 6 and 7 seconds instead of 12.
+- A few adjusted counts change, almost all by one or by less than 2%: 0.6% of the
+  counts on GFRN and 2.4% on NASA. Scores on the development benchmark stay the
+  same.
+
+### Removed
+
+- The stage `preliminary_ql_fit` in `fit@diagnostics$timing`; its work is now part
+  of `dispersion`.
+
 ## combatrefql [0.8.0] (2027-01-01)
 
 An updated version of the method, in line with ComBat-ref in power and with fewer
@@ -228,7 +243,8 @@ false discoveries.
 - Validation on the GFRN and NASA GeneLab data.
 - Getting-started, method and validation articles, and the package website.
 
-[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Thokas99/ComBat-refQL/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Thokas99/ComBat-refQL/compare/v0.0.6...v0.7.0
 [0.0.6]: https://github.com/Thokas99/ComBat-refQL/compare/v0.0.5...v0.0.6

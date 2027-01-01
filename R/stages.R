@@ -72,16 +72,13 @@ combat_fit <- function(prepared, reference = NULL, nthreads = 1L) {
     prepared$group, prepared$covariates, reference, nthreads))
 
   supported <- prepared$dge[prepared$keep, , keep.lib.sizes = TRUE]
-  preliminary <- timer$run("preliminary_ql_fit",
-    fit_ql_model(supported, design, nthreads = nthreads, moderate = FALSE))
   dispersion <- timer$run("dispersion", {
-    preliminary_phi <- matrix(as.numeric(preliminary$dispersion),
-      nrow(supported), ncol(supported))
-    information <- effective_residual_information(design, batch,
-      preliminary$fitted.values, preliminary_phi, preliminary$weights)
-    estimate_batch_dispersion(supported, batch, selected$reference,
-      estimate_gene_dispersion(supported, design),
-      preliminary$fitted.values, information)
+    baseline <- estimate_gene_dispersion(supported, design)
+    preliminary <- edgeR::glmFit(supported, design, dispersion = baseline,
+      prior.count = 0, nthreads = nthreads)
+    estimate_batch_dispersion(supported, batch, selected$reference, baseline,
+      preliminary$fitted.values, effective_residual_information(design, batch,
+        preliminary$fitted.values, baseline, preliminary$weights))
   })
   fit <- timer$run("final_ql_fit",
     fit_ql_model(supported, design, dispersion$dispersion, nthreads))
@@ -117,7 +114,7 @@ combat_adjust <- function(model) {
   tables <- timer$run("diagnostics", c(
     make_result_tables(prepared, model, contrasts, model$dispersion,
       transported, prepared$keep),
-    list(pca = sample_pca(prepared$counts, transported$counts, prepared$batch,
+    list(pca = sample_pca(prepared$dge, transported$counts, prepared$batch,
       prepared$group))))
   timings <- rbind(model$timings, timer$table())
   timings <- rbind(timings,

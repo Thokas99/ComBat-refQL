@@ -28,8 +28,6 @@ batch_effect_prior <- function(delta, covariance) {
 shrink_batch_effects <- function(fit, dispersion, batch, reference,
                                  compared) {
   sources <- setdiff(levels(batch), reference)
-  contrasts <- lapply(sources, function(source)
-    contrast_covariance(fit, dispersion, source, reference))
   split_design <- naive_design(fit$design, batch, sources)
   naive <- split_design$naive
   full <- cbind(naive, split_design$source)
@@ -44,8 +42,11 @@ shrink_batch_effects <- function(fit, dispersion, batch, reference,
   weights <- working_weights(fit, dispersion) / fit$s2.post
   information <- gene_information(full, weights)
   raw <- invert_information(information)
-  delta <- matrix(vapply(contrasts, function(x) x$raw_delta, numeric(genes)),
-    genes)
+  # edgeR's own coefficients are infinite for a group without counts. These are
+  # finite, and such a group has next to no weight in them.
+  linear <- log(pmax(fit$fitted.values, 1e-4)) -
+    as.matrix(edgeR::expandAsMatrix(fit$offset, dim(fit$fitted.values)))
+  delta <- gene_product(raw, (weights * linear) %*% full)[, effect, drop = FALSE]
   prior <- batch_effect_prior(delta, raw[, at(effect), drop = FALSE])
   precision <- matrix(0, genes, q * q)
   if (prior$status != "insufficient_genes") {
@@ -70,21 +71,18 @@ shrink_batch_effects <- function(fit, dispersion, batch, reference,
     a <- posterior[, at(compared), drop = FALSE]
     b <- assumed[, as.vector(outer(compared, p * (compared - 1L), `+`)),
       drop = FALSE]
-    size <- length(compared)
-    uncertainty <- if (size == 1L) a[, 1L] / b[, 1L] else
-      vapply(seq_len(genes), function(g) tryCatch(max(Re(eigen(
-        solve(matrix(b[g, ], size), matrix(a[g, ], size)),
-        only.values = TRUE)$values)), error = function(error) NA_real_),
-        numeric(1))
+    uncertainty <- largest_ratio(a, b, length(compared))
   }
   rows <- lapply(seq_len(q), function(j) {
     valid <- is.finite(estimate[, j]) & is.finite(variance[, j])
-    transform(contrasts[[j]], prior_mean = prior$mean[j],
-      prior_variance = prior$covariance[j, j],
-      shrinkage_weight = pmin(pmax(1 - variance[, j] / contrasts[[j]]$ql_variance,
-        0), 1),
+    ql_variance <- unname(raw[, at(effect[j])])
+    data.frame(gene = rownames(fit$fitted.values), source_batch = sources[j],
+      reference_batch = reference, raw_delta = delta[, j],
+      ql_variance = ql_variance, ql_se = sqrt(ql_variance),
+      prior_mean = prior$mean[j], prior_variance = prior$covariance[j, j],
+      shrinkage_weight = pmin(pmax(1 - variance[, j] / ql_variance, 0), 1),
       posterior_delta = estimate[, j], posterior_se = sqrt(variance[, j]),
-      valid = valid, status = prior$status)
+      valid = valid, status = prior$status, stringsAsFactors = FALSE)
   })
   list(contrasts = do.call(rbind, rows), uncertainty = unname(uncertainty))
 }
@@ -101,16 +99,20 @@ tail_scale <- function(centred, covariance, prior) {
   # In units of the prior, one rotation per gene makes its effects independent
   # for every scale.
   whiten <- backsolve(chol(prior), diag(q), transpose = TRUE)
-  vapply(seq_len(nrow(centred)), function(g) {
-    noise <- whiten %*% matrix(covariance[g, ], q) %*% t(whiten)
-    if (!all(is.finite(noise))) return(1)
-    noise <- eigen(noise, symmetric = TRUE)
-    effect <- as.vector(crossprod(noise$vectors, whiten %*% centred[g, ]))^2
-    variance <- outer(noise$values, exp(log_scale), `+`)
-    log_density <- log_prior - 0.5 * colSums(log(variance) + effect / variance)
-    weight <- exp(log_density - max(log_density))
-    exp(sum(weight * log_scale) / sum(weight))
-  }, numeric(1))
+  noise <- gene_eigen(covariance %*% t(whiten %x% whiten), q)
+  centred <- centred %*% t(whiten)
+  effect <- vapply(seq_len(q), function(j) rowSums(centred *
+    noise$vectors[, seq_len(q) + q * (j - 1L), drop = FALSE])^2,
+    numeric(nrow(centred)))
+  dim(effect) <- dim(centred)
+  log_density <- vapply(seq_along(log_scale), function(s) {
+    variance <- noise$values + exp(log_scale[s])
+    log_prior[s] - 0.5 * rowSums(log(variance) + effect / variance)
+  }, numeric(nrow(centred)))
+  dim(log_density) <- c(nrow(centred), length(log_scale))
+  weight <- exp(log_density - do.call(pmax, as.data.frame(log_density)))
+  scale <- exp(as.vector(weight %*% log_scale) / rowSums(weight))
+  ifelse(is.finite(scale), scale, 1)
 }
 
 # The design without batch (`naive`), as an analysis of adjusted counts would use

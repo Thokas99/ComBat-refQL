@@ -24,16 +24,20 @@ map_counts <- function(counts, keep, batch, reference, fit, contrasts,
     local <- designs$naive[samples, , drop = FALSE]
     terms <- qr(local)
     list(samples = samples,
-      design = local[, terms$pivot[seq_len(terms$rank)], drop = FALSE])
+      fitted = gene_fitter(local[, terms$pivot[seq_len(terms$rank)], drop = FALSE],
+        weights[, samples, drop = FALSE]))
   })
   within <- matrix(0, genes, ncol(y))
-  for (group in groups) within[, group$samples] <- gene_residuals(group$design,
-    weights[, group$samples, drop = FALSE],
-    relative[, group$samples, drop = FALSE])
+  for (group in groups) {
+    local <- relative[, group$samples, drop = FALSE]
+    within[, group$samples] <- local - group$fitted(local)
+  }
+  fitted <- gene_fitter(designs$naive, weights)
   linear <- log(mu) - as.matrix(edgeR::expandAsMatrix(fit$offset, dim(mu))) -
     effect
-  noise <- function(spread) rowSums(weights *
-    gene_residuals(designs$naive, weights, linear + spread)^2)
+  linear <- linear - fitted(linear)
+  noise <- function(spread)
+    rowSums(weights * (linear + spread - fitted(spread))^2)
   n <- ncol(y)
   p <- ncol(designs$naive)
   total <- rowSums(weights * (relative - 1)^2)
@@ -48,13 +52,16 @@ map_counts <- function(counts, keep, batch, reference, fit, contrasts,
   factor[widen] <- pmin(sqrt(1 + ((wanted - start) / available)[widen]), 10)
   # Keeping counts positive costs some spread, so the factor is raised to match.
   for (step in seq_len(4L)) {
-    spread <- spread_counts(relative, within, factor, weights, groups)
+    spread <- spread_counts(relative, within, factor, groups)
     reached <- noise(spread)
     gain <- ((wanted - start) / (reached - start))[widen]
     gain[!is.finite(gain) | gain <= 0] <- 1
-    factor[widen] <- pmin(sqrt(1 + (factor[widen]^2 - 1) * gain), 10)
+    updated <- pmin(sqrt(1 + (factor[widen]^2 - 1) * gain), 10)
+    settled <- all(abs(updated / factor[widen] - 1) < 1e-3)
+    factor[widen] <- updated
+    if (settled) break
   }
-  spread <- spread_counts(relative, within, factor, weights, groups)
+  spread <- spread_counts(relative, within, factor, groups)
   short <- wanted > 1.25 * noise(spread)
 
   moved <- batch != reference
@@ -106,16 +113,14 @@ map_counts <- function(counts, keep, batch, reference, fit, contrasts,
 # Moves every count of the source batches away from its group mean. Moves up are
 # added; moves down are applied as a ratio, so that no count becomes negative.
 # Each batch is then rescaled to the group means it had.
-spread_counts <- function(relative, within, factor, weights, groups) {
+spread_counts <- function(relative, within, factor, groups) {
   move <- (factor - 1) * within
-  down <- which(move < 0)
-  spread <- relative + move
-  spread[down] <- relative[down]^2 / pmax(relative[down] - move[down], 1e-8)
+  down <- (move - abs(move)) / 2
+  spread <- relative^2 / pmax(relative - down, 1e-8) + (move - down)
   for (group in groups) {
     samples <- group$samples
-    fitted <- function(x) x[, samples, drop = FALSE] - gene_residuals(group$design,
-      weights[, samples, drop = FALSE], x[, samples, drop = FALSE])
-    ratio <- fitted(relative) / fitted(spread)
+    ratio <- (relative - within)[, samples, drop = FALSE] /
+      group$fitted(spread[, samples, drop = FALSE])
     ratio[!is.finite(ratio) | ratio <= 0] <- 1
     spread[, samples] <- spread[, samples] * ratio
   }

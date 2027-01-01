@@ -89,16 +89,16 @@ batch_colours <- function(batches) {
 # PCA of the most variable genes before and after adjustment. The counts before
 # adjustment are not kept in the fit, so this is computed while they are at hand.
 sample_pca <- function(before, after, batch, group) {
-  log_cpm <- function(x) edgeR::cpm(edgeR::normLibSizes(edgeR::DGEList(x)),
-    log = TRUE, prior.count = 2)
+  log_cpm <- function(dge) edgeR::cpm(dge, log = TRUE, prior.count = 2)
   before <- log_cpm(before)
   spread <- rowSums((before - rowMeans(before))^2)
   top <- utils::head(order(spread, decreasing = TRUE), 1000L)
+  after <- edgeR::normLibSizes(edgeR::DGEList(after), method = "TMMwsp")
   biology <- if (is.null(group)) rep(1, length(batch)) else
     stats::model.matrix(~ group)
   batches <- stats::model.matrix(~ batch)
   one <- function(stage, values) {
-    y <- scale(t(values[top, , drop = FALSE]), scale = FALSE)
+    y <- scale(t(values), scale = FALSE)
     unexplained <- function(x) sum(stats::lm.fit(x, y)$residuals^2) / sum(y^2)
     both <- unexplained(cbind(biology, batches))
     pc <- stats::prcomp(y, center = FALSE, rank. = 2L)$x
@@ -108,7 +108,8 @@ sample_pca <- function(before, after, batch, group) {
         unexplained(batches) - both,
       row.names = NULL, stringsAsFactors = FALSE)
   }
-  rbind(one("Before", before), one("After", log_cpm(after)))
+  rbind(one("Before", before[top, , drop = FALSE]),
+    one("After", log_cpm(after[top, , keep.lib.sizes = TRUE])))
 }
 
 plot_samples <- function(object) {

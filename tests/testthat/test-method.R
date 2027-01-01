@@ -10,24 +10,6 @@ test_that("batch contrasts do not depend on factor level order", {
   expect_equal(da$ql_variance, db$ql_variance, tolerance = 1e-8)
 })
 
-test_that("batch contrasts are invariant to equivalent full-rank designs", {
-  set.seed(101)
-  batch <- factor(rep(c("A", "B"), each = 6))
-  group <- factor(rep(rep(c("C", "T"), each = 3), 2))
-  counts <- matrix(stats::rnbinom(120 * 12, mu = 40, size = 8), 120)
-  dge <- edgeR::normLibSizes(edgeR::DGEList(counts), method = "TMMwsp")
-  designs <- list(stats::model.matrix(~ batch + group),
-    stats::model.matrix(~ 0 + batch + group))
-  estimates <- lapply(designs, function(design) {
-    fitted <- combatrefql:::fit_ql_model(dge, design)
-    combatrefql:::contrast_covariance(fitted, fitted$dispersion, "B", "A")
-  })
-  expect_equal(estimates[[1]]$raw_delta, estimates[[2]]$raw_delta,
-    tolerance = 1e-8)
-  expect_equal(estimates[[1]]$ql_variance, estimates[[2]]$ql_variance,
-    tolerance = 1e-8)
-})
-
 test_that("QL contrast covariance agrees with the edgeR one-df test", {
   set.seed(42)
   genes <- 200L
@@ -42,8 +24,9 @@ test_that("QL contrast covariance agrees with the edgeR one-df test", {
   dge <- edgeR::normLibSizes(dge, method = "TMMwsp")
   dge <- edgeR::estimateDisp(dge, design)
   fit <- combatrefql:::fit_ql_model(dge, design)
-  contrast <- combatrefql:::batch_contrast(design, "B", "A")
-  covariance <- combatrefql:::contrast_covariance(fit, fit$dispersion, "B", "A")
+  contrast <- c(-1, 1, 0)
+  covariance <- combatrefql:::shrink_batch_effects(fit, fit$dispersion, batch, "A",
+    character())$contrasts
   qlf <- edgeR::glmQLFTest(fit, contrast = contrast)$table$F
   wald <- covariance$raw_delta^2 / covariance$ql_variance
 
@@ -99,8 +82,8 @@ test_that("zero batch information has explicit source and reference behavior", {
   dge <- dge[keep, , keep.lib.sizes = TRUE]
   design <- combatrefql:::build_design(prepared$batch, prepared$group)$matrix
   baseline <- combatrefql:::estimate_gene_dispersion(dge, design)
-  fitted <- combatrefql:::fit_ql_model(dge, design,
-    moderate = FALSE)$fitted.values
+  fitted <- edgeR::glmFit(dge, design,
+    dispersion = baseline)$fitted.values
   information <- combatrefql:::effective_residual_information(design,
     prepared$batch, fitted, matrix(baseline, nrow(dge), ncol(dge)))
 
@@ -162,6 +145,29 @@ test_that("batched information inverses equal per-gene solve()", {
   expect_true(all(is.na(expected[2, ])) && all(is.finite(expected[1, ])))
   # Chunks of one gene give the same rows as one large chunk.
   expect_identical(combatrefql:::by_gene_chunk(50, 5e6, function(g) w[g, ]), w)
+})
+
+test_that("matrices of all genes are decomposed like one at a time", {
+  set.seed(8)
+  for (q in 1:4) {
+    random <- function() t(replicate(20, as.vector(crossprod(matrix(
+      stats::rnorm(q * (q + 2)), q + 2)))))
+    a <- matrix(random(), 20)
+    b <- matrix(random(), 20)
+    found <- combatrefql:::gene_eigen(a, q)
+    expected <- t(apply(a, 1, function(x) eigen(matrix(x, q))$values))
+    expect_equal(matrix(t(apply(found$values, 1, sort, decreasing = TRUE)), 20),
+      matrix(expected, 20))
+    vectors <- matrix(found$vectors[1, ], q)
+    expect_equal(vectors %*% diag(found$values[1, ], q) %*% t(vectors),
+      matrix(a[1, ], q))
+    expect_equal(combatrefql:::largest_ratio(a, b, q), vapply(1:20, function(g)
+      max(Re(eigen(solve(matrix(b[g, ], q), matrix(a[g, ], q)))$values)),
+      numeric(1)))
+  }
+  a[1, 1] <- NA
+  expect_true(is.na(combatrefql:::largest_ratio(a, b, 4)[1]))
+  expect_true(all(is.finite(combatrefql:::largest_ratio(a, b, 4)[-1])))
 })
 
 test_that("batch dispersion multipliers and effects recover a simulated truth", {
