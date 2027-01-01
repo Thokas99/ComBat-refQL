@@ -55,7 +55,8 @@ than one thread can hang, so use \code{nthreads = 1} in forked workers.}
 
 \item{model}{The value of \code{combat_fit()}. To use your own batch effects,
 change \code{model$contrasts$posterior_delta} (natural-log scale). The order of
-the rows and the other columns must stay as they are.}
+the rows and the other columns must stay as they are. Confidence scores keep
+describing the estimated effects.}
 }
 \value{
 \itemize{

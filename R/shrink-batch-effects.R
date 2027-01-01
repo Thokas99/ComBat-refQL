@@ -64,7 +64,7 @@ shrink_batch_effects <- function(fit, dispersion, batch, reference,
   variance <- posterior[, (k + 1L) * (effect - 1L) + 1L, drop = FALSE]
 
   uncertainty <- rep(1, genes)
-  compared <- match(compared, colnames(naive))
+  compared <- match(compared, colnames(naive)[-1L]) + 1L
   if (length(compared)) {
     assumed <- inverse_information(naive, weights)
     a <- posterior[, at(compared), drop = FALSE]
@@ -97,6 +97,7 @@ tail_scale <- function(centred, covariance, prior) {
   q <- ncol(centred)
   log_scale <- seq(0, log(1e8), by = log(2) / 2)
   log_prior <- -2 * log_scale - 2 * exp(-log_scale)
+  log_prior[1L] <- log_prior[1L] - log(2) # half a step at the cut-off
   # In units of the prior, one rotation per gene makes its effects independent
   # for every scale.
   whiten <- backsolve(chol(prior), diag(q), transpose = TRUE)

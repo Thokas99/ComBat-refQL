@@ -27,6 +27,18 @@ test_that("the prior recovers the spread of the batch effects", {
   expect_identical(one$status, "insufficient_genes")
 })
 
+test_that("the prior width equals its integral", {
+  exact <- function(effect, noise) {
+    density <- function(s) exp(-2 * s - 2 * exp(-s)) *
+      stats::dnorm(effect, 0, sqrt(exp(s) + noise))
+    integral <- function(f) stats::integrate(f, 0, 25, rel.tol = 1e-8)$value
+    exp(integral(function(s) s * density(s)) / integral(density))
+  }
+  for (case in list(c(0, 1), c(0, 0.01), c(3, 1), c(10, 0.5)))
+    expect_equal(combatrefql:::tail_scale(matrix(case[1]), matrix(case[2]),
+      matrix(1)), exact(case[1], case[2]), tolerance = 0.03)
+})
+
 test_that("weak batch effects are shrunk, strong and unusual ones are kept", {
   set.seed(2)
   batch <- factor(rep(c("A", "B"), each = 4))

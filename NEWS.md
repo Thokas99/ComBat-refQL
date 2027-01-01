@@ -19,7 +19,8 @@ Planned as version 0.8.0.
   low variation.
 - The adjusted counts carry the uncertainty about the batch effect as extra
   spread, matched to the group or covariates you supply. Testing them without
-  batch in the model no longer exaggerates differences.
+  batch in the model is now close to testing with it. A warning appears when
+  batches are too small to carry that uncertainty.
 - The confidence score uses the uncertainty of the shrunken batch effect.
 - `fit@specification$mapping` replaces `transport`, and the column
   `posterior_se` in `fit@diagnostics$batch_contrasts` replaces `adaptive_weight`

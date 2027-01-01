@@ -78,12 +78,14 @@ when batch and group overlap
 ComBat-refQL puts that uncertainty into the counts themselves:
 
 $$
-y^*_{gj}=\exp(-\delta_{gb})\left[y_{gj}+(k_g-1)\,\mu_{gj}\,r_{gj}\right].
+y^*_{gj}=\exp(-\delta_{gb})\,\mu_{gj}\,s_{gj},\qquad
+s_{gj}\approx\frac{y_{gj}}{\mu_{gj}}+(k_g-1)\,r_{gj}.
 $$
 
-Here $r_{gj}$ is the relative residual $(y_{gj}-\mu_{gj})/\mu_{gj}$ after
-regressing it on the biology within its own batch. It has no group difference of
-its own, so adding it leaves group averages in place.
+Here $r_{gj}$ is what is left of $y_{gj}/\mu_{gj}$ after regressing it on the
+biology within its own batch. Moves up are added as written. Moves down are
+applied as a ratio, so that no count becomes negative. Each batch is then rescaled
+to the group averages it had, so the spread does not change group differences.
 
 The factor $k_g$ is between 1 and 10 and is the same for all source batches. It
 is set so that an analysis with the group and covariates but without batch has
@@ -96,16 +98,16 @@ most from the batch correction. That is a comparison of groups if `group` is
 given, and of covariates otherwise. Without either, $k_g$ does not change the
 uncertainty of any comparison and covers only the spread lost in the fit.
 
-Results are rounded, and negative values become 0. Reference counts are never
-changed. If a batch effect or an adjusted count is not finite, the whole gene
+Results are rounded. Reference counts are never changed. If a batch effect or an adjusted count is not finite, the whole gene
 keeps its original counts and its status is `failed`.
 
 ## Limits
 
 - The uncertainty is matched for the design you supply. Comparisons of labels
   that the method never saw are not protected.
-- A batch in which every sample is its own group has no residuals, so it cannot
-  carry extra noise.
+- The extra spread has to fit in the source batches. With only a few samples per
+  batch beyond the number of groups, it does not. The package warns when this
+  affects more than 10% of genes; do not test the adjusted counts then.
 - Where $k_g$ is above 1, the spread within a batch is larger than the spread
   that was measured. Do not use it to study variability.
 - TMMwsp identifies a relative scale. A global change in total RNA cannot be seen

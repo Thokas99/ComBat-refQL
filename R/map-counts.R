@@ -1,9 +1,9 @@
-# adjusted = exp(-batch effect) * (count + (factor - 1) * residual)
+# adjusted = exp(-batch effect) * spread counts
 #
-# The residual is what the biology does not explain within a source batch, so
-# spreading it leaves the fitted group means alone. `factor` makes an ordinary
-# analysis of the adjusted counts about as uncertain as the full model, which
-# knows that the batch effects were estimated. It never shrinks the noise.
+# spread_counts() widens what the biology does not explain within a source batch
+# and leaves the fitted group means alone. The spread makes an ordinary analysis
+# of the adjusted counts about as uncertain as the full model, which knows that
+# the batch effects were estimated. It never shrinks the noise.
 map_counts <- function(counts, keep, batch, reference, fit, contrasts,
                        dispersion, uncertainty) {
   adjusted <- counts
@@ -15,34 +15,50 @@ map_counts <- function(counts, keep, batch, reference, fit, contrasts,
   delta <- matrix(contrasts$posterior_delta, genes)
   effect <- delta %*% t(designs$source)
 
-  # Relative residuals, one working scale for all three sums of squares.
+  # Counts relative to their fitted means, on one working scale throughout.
   mu <- pmax(fit$fitted.values, 1e-4)
   weights <- working_weights(fit, dispersion$dispersion)
-  relative <- (y - mu) / mu
-  within <- matrix(0, genes, ncol(y))
-  for (source in sources) {
+  relative <- y / mu
+  groups <- lapply(sources, function(source) {
     samples <- which(batch == source)
     local <- designs$naive[samples, , drop = FALSE]
     terms <- qr(local)
-    local <- local[, terms$pivot[seq_len(terms$rank)], drop = FALSE]
-    within[, samples] <- gene_residuals(local, weights[, samples, drop = FALSE],
-      relative[, samples, drop = FALSE])
-  }
-  after <- gene_residuals(designs$naive, weights, log(mu) -
-    as.matrix(edgeR::expandAsMatrix(fit$offset, dim(mu))) - effect + relative)
+    list(samples = samples,
+      design = local[, terms$pivot[seq_len(terms$rank)], drop = FALSE])
+  })
+  within <- matrix(0, genes, ncol(y))
+  for (group in groups) within[, group$samples] <- gene_residuals(group$design,
+    weights[, group$samples, drop = FALSE],
+    relative[, group$samples, drop = FALSE])
+  linear <- log(mu) - as.matrix(edgeR::expandAsMatrix(fit$offset, dim(mu))) -
+    effect
+  noise <- function(spread) rowSums(weights *
+    gene_residuals(designs$naive, weights, linear + spread)^2)
   n <- ncol(y)
   p <- ncol(designs$naive)
-  wanted <- uncertainty * rowSums(weights * relative^2) *
-    (n - p) / (n - p - length(sources))
-  excess <- (wanted - rowSums(weights * after^2)) / rowSums(weights * within^2)
+  total <- rowSums(weights * (relative - 1)^2)
+  wanted <- uncertainty * total * (n - p) / (n - p - length(sources))
+  available <- rowSums(weights * within^2)
+  start <- noise(relative)
+  # Genes without any spread of their own in the source batches cannot carry more.
+  widen <- which(wanted > start & available > 1e-8 * total)
+  factor <- rep(1, genes)
   # shortcut: 10 caps the noise of designs that are almost confounded, where a
   # batch has too little spread of its own to carry it.
-  factor <- pmin(sqrt(1 + pmax(excess, 0)), 10)
-  factor[is.na(factor)] <- 1
+  factor[widen] <- pmin(sqrt(1 + ((wanted - start) / available)[widen]), 10)
+  # Keeping counts positive costs some spread, so the factor is raised to match.
+  for (step in seq_len(4L)) {
+    spread <- spread_counts(relative, within, factor, weights, groups)
+    reached <- noise(spread)
+    gain <- ((wanted - start) / (reached - start))[widen]
+    gain[!is.finite(gain) | gain <= 0] <- 1
+    factor[widen] <- pmin(sqrt(1 + (factor[widen]^2 - 1) * gain), 10)
+  }
+  spread <- spread_counts(relative, within, factor, weights, groups)
+  short <- wanted > 1.25 * noise(spread)
 
   moved <- batch != reference
-  # Adding 0 turns negative zeros, which edgeR cannot divide by, into zeros.
-  mapped <- pmax(round(exp(-effect) * (y + (factor - 1) * within * mu)), 0) + 0
+  mapped <- round(exp(-effect) * spread * mu)
   mapping <- list()
   failures <- list()
   failed <- matrix(FALSE, genes, length(sources))
@@ -77,7 +93,27 @@ map_counts <- function(counts, keep, batch, reference, fit, contrasts,
   noise_factor[supported[valid]] <- factor[valid]
   list(counts = adjusted, mapping = do.call(rbind, mapping),
     mapping_valid = valid, noise_factor = noise_factor,
+    overconfident = mean(short[valid]),
     failures = if (length(failures)) do.call(rbind, failures) else
       data.frame(gene = character(), source_batch = character(),
         class = character(), message = character()))
+}
+
+# Moves every count of the source batches away from its group mean. Moves up are
+# added; moves down are applied as a ratio, so that no count becomes negative.
+# Each batch is then rescaled to the group means it had.
+spread_counts <- function(relative, within, factor, weights, groups) {
+  move <- (factor - 1) * within
+  down <- which(move < 0)
+  spread <- relative + move
+  spread[down] <- relative[down]^2 / pmax(relative[down] - move[down], 1e-8)
+  for (group in groups) {
+    samples <- group$samples
+    fitted <- function(x) x[, samples, drop = FALSE] - gene_residuals(group$design,
+      weights[, samples, drop = FALSE], x[, samples, drop = FALSE])
+    ratio <- fitted(relative) / fitted(spread)
+    ratio[!is.finite(ratio) | ratio <= 0] <- 1
+    spread[, samples] <- spread[, samples] * ratio
+  }
+  spread
 }

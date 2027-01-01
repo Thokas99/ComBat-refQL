@@ -34,7 +34,36 @@ test_that("genes without support in one batch are identified", {
   expect_true(all(keep[-1]))
 })
 
-test_that("spreading the noise leaves group means alone", {
+test_that("spreading never empties a count and keeps group means", {
+  set.seed(8)
+  batch <- factor(rep(c("A", "B"), each = 8))
+  group <- c("x", rep("y", 7), rep("x", 7), "y")
+  counts <- matrix(stats::rnbinom(500 * 16, mu = 500, size = 2), 500,
+    dimnames = list(paste0("g", 1:500), paste0("s", 1:16)))
+  model <- combat_fit(combat_prepare(counts, batch, group), "A")
+  spread <- suppressWarnings(combat_adjust(model))
+  model$uncertainty[] <- 0
+  plain <- combat_adjust(model)
+  expect_gt(stats::median(spread@gene_status$noise_factor), 1.5)
+  expect_lt(mean(spread@counts == 0 & plain@counts > 5), 0.005)
+  cell <- batch == "B" & group == "x"
+  ratio <- rowSums(spread@counts[, cell]) / rowSums(plain@counts[, cell])
+  expect_equal(stats::median(ratio), 1, tolerance = 0.01)
+  expect_lt(stats::mad(ratio), 0.03)
+})
+
+test_that("batches without spread of their own carry no noise and warn", {
+  set.seed(9)
+  batch <- factor(c(rep("A", 6), "B", "B", "C", "C"))
+  group <- rep(c("x", "y"), 5)
+  counts <- matrix(stats::rnbinom(300 * 10, mu = 200, size = 10), 300,
+    dimnames = list(paste0("g", 1:300), paste0("s", 1:10)))
+  expect_warning(fit <- combat_ref_ql(counts, batch, group, reference = "A",
+    verbose = FALSE), "too few samples")
+  expect_true(all(fit@gene_status$noise_factor == 1))
+})
+
+test_that("spreading the noise scales within-group spread", {
   set.seed(5)
   batch <- factor(rep(c("A", "B"), each = 8))
   group <- c("x", "x", rep("y", 6), rep("x", 6), "y", "y")

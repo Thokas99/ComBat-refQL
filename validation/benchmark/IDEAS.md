@@ -146,3 +146,25 @@ Alignment in the GFRN data is worse than with version 0.7.0:
 
 Version 0.7.0 gave all batches the same variation, which these measures reward
 and which causes its false discoveries.
+
+## 6. Spreading that keeps counts positive (5 draws)
+
+An independent review found that the added spread pushed 2 to 14% of ordinary
+counts below zero in lopsided simulations with high dispersion. They were cut to
+0, which also shifted group averages by up to 4%. Now moves down are ratios, each
+batch is rescaled to its group averages, and the factor is raised to make up for
+the spread this costs. In the same kind of simulations at most 0.2% of counts
+above 20 become 0 and group averages are unchanged.
+
+The benchmark measures did not change, except fewer noise calls when nearly tangled
+(2.6, was 3.0). False positive rate at 0.05 in simulations without group
+differences:
+
+| Design | New counts | Without the spread | Batch in the model |
+|:--|--:|--:|--:|
+| Three batches of 6, lopsided | 0.04 to 0.05 | 0.10 to 0.11 | 0.04 to 0.06 |
+| Two batches of 8, groups 1:7 and 7:1 | 0.05 to 0.08 | 0.19 to 0.21 | 0.05 |
+| Batches of 8 and 3, one group missing in the first | 0.13 | 0.21 | 0.05 |
+
+In the last design the small batch cannot carry the spread. The package now warns
+about it.

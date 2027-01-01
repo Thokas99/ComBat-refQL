@@ -13,7 +13,8 @@
 #' @param prepared The value of `combat_prepare()`.
 #' @param model The value of `combat_fit()`. To use your own batch effects,
 #'   change `model$contrasts$posterior_delta` (natural-log scale). The order of
-#'   the rows and the other columns must stay as they are.
+#'   the rows and the other columns must stay as they are. Confidence scores keep
+#'   describing the estimated effects.
 #' @return
 #' * `combat_prepare()`: a list with, among others, `counts`, `design` and
 #'   `keep` (genes counted in every batch, the ones that can be adjusted).
@@ -124,6 +125,10 @@ combat_adjust <- function(model) {
   if (nrow(transported$failures)) warn_combatrefql(
     "combatrefql_mapping_warning", mapping_failure_message(tables$gene_status),
     stage = "mapping")
+  if (length(prepared$design$compared) && isTRUE(transported$overconfident > 0.1))
+    warn_combatrefql("combatrefql_mapping_warning", sprintf(
+      "For %.0f%% of genes, batches have too few samples per group to carry the uncertainty of the correction. Do not test the adjusted counts; use the original counts with batch in the model.",
+      100 * transported$overconfident), stage = "mapping")
   build_combatrefql_result(prepared, model, transported, tables, timings,
     match.call())
 }
