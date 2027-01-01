@@ -58,6 +58,19 @@ build_local_reference_design <- function(n, group = NULL, covariates = NULL) {
   )
 }
 
+# The common NB dispersion that edgeR::glmQLFit() estimates from the most
+# abundant genes, without the fit around it. The rule is in ?glmQLFit.
+common_dispersion <- function(dge, design, nthreads) {
+  genes <- nrow(dge)
+  share <- limma::chooseLowessSpan(genes * sqrt(nrow(design) - ncol(design)),
+    small.n = 20, min.span = 0.02)
+  top <- order(edgeR::aveLogCPM(dge),
+    decreasing = TRUE)[seq_len(min(ceiling(share * genes), 10000))]
+  edgeR::dispCoxReid(dge$counts[top, , drop = FALSE], design,
+    offset = edgeR::getOffset(dge), min.row.sum = 0, subset = NULL,
+    nthreads = nthreads)
+}
+
 select_reference <- function(dge, batch, group = NULL, covariates = NULL,
                              explicit = NULL, nthreads = 1L) {
   if (!is.null(explicit)) {
@@ -93,16 +106,12 @@ select_reference <- function(dge, batch, group = NULL, covariates = NULL,
     local <- dge[, idx, keep.lib.sizes = TRUE]
     keep <- rowSums(local$counts) > 0
     eligible <- sum(idx) > 1L
-    # Only the NB dispersion is used; it does not depend on the QL prior options,
-    # so the slower robust trended prior is not fitted.
     fit <- if (!eligible || sum(keep) < 2L) NULL else try(
-      edgeR::glmQLFit(local[keep, , keep.lib.sizes = TRUE], local_design$matrix,
-        dispersion = NULL, robust = FALSE, abundance.trend = FALSE,
-        legacy = FALSE, nthreads = nthreads),
+      common_dispersion(local[keep, , keep.lib.sizes = TRUE],
+        local_design$matrix, nthreads),
       silent = TRUE)
     score <- if (is.null(fit) || inherits(fit, "try-error") ||
-      length(fit$dispersion) != 1L || !is.finite(fit$dispersion)) Inf else
-      as.numeric(fit$dispersion)
+      !is.finite(fit)) Inf else fit
     data.frame(
       batch = candidate, samples = sum(idx), reference_score = score,
       local_formula = local_design$formula,

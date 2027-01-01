@@ -28,6 +28,7 @@ Imports:
     edgeR (>= 5.0.0),
     ggplot2 (>= 3.5.0),
     grDevices,
+    limma,
     patchwork,
     stats,
     utils

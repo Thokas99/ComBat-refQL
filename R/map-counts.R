@@ -36,14 +36,14 @@ map_counts <- function(counts, keep, batch, reference, fit, contrasts,
   linear <- log(mu) - as.matrix(edgeR::expandAsMatrix(fit$offset, dim(mu))) -
     effect
   linear <- linear - fitted(linear)
-  noise <- function(spread)
-    rowSums(weights * (linear + spread - fitted(spread))^2)
+  noise <- function(spread, rows) rowSums(weights[rows, , drop = FALSE] *
+    (linear[rows, , drop = FALSE] + spread - fitted(spread, rows))^2)
   n <- ncol(y)
   p <- ncol(designs$naive)
   total <- rowSums(weights * (relative - 1)^2)
   wanted <- uncertainty * total * (n - p) / (n - p - length(sources))
   available <- rowSums(weights * within^2)
-  start <- noise(relative)
+  start <- noise(relative, seq_len(genes))
   # Genes without any spread of their own in the source batches cannot carry more.
   widen <- which(wanted > start & available > 1e-8 * total)
   factor <- rep(1, genes)
@@ -51,23 +51,29 @@ map_counts <- function(counts, keep, batch, reference, fit, contrasts,
   # batch has too little spread of its own to carry it.
   factor[widen] <- pmin(sqrt(1 + ((wanted - start) / available)[widen]), 10)
   # Keeping counts positive costs some spread, so the factor is raised to match.
+  # Only genes whose factor still moves are spread again.
+  spread <- spread_counts(relative, within, factor, groups, seq_len(genes))
+  reached <- noise(spread, seq_len(genes))
+  active <- widen
   for (step in seq_len(4L)) {
-    spread <- spread_counts(relative, within, factor, groups)
-    reached <- noise(spread)
-    gain <- ((wanted - start) / (reached - start))[widen]
+    if (!length(active)) break
+    gain <- ((wanted - start) / (reached - start))[active]
     gain[!is.finite(gain) | gain <= 0] <- 1
-    updated <- pmin(sqrt(1 + (factor[widen]^2 - 1) * gain), 10)
-    settled <- all(abs(updated / factor[widen] - 1) < 1e-3)
-    factor[widen] <- updated
-    if (settled) break
+    updated <- pmin(sqrt(1 + (factor[active]^2 - 1) * gain), 10)
+    moving <- abs(updated / factor[active] - 1) >= 1e-3
+    factor[active] <- updated
+    again <- spread_counts(relative, within, factor, groups, active)
+    spread[active, ] <- again
+    reached[active] <- noise(again, active)
+    active <- active[which(moving)]
   }
-  spread <- spread_counts(relative, within, factor, groups)
-  short <- wanted > 1.25 * noise(spread)
+  short <- wanted > 1.25 * reached
 
   moved <- batch != reference
   mapped <- exp(-effect) * spread * mu
-  cells <- split(seq_len(n), list(batch, apply(designs$naive, 1L, paste,
-    collapse = " ")), drop = TRUE)
+  # Reference samples are never read, so only the others are rounded.
+  cells <- split(which(moved), list(batch[moved], apply(designs$naive, 1L,
+    paste, collapse = " ")[moved]), drop = TRUE)
   for (samples in cells) mapped[, samples] <-
     round_keeping_sums(mapped[, samples, drop = FALSE])
   mapping <- list()
@@ -112,17 +118,21 @@ map_counts <- function(counts, keep, batch, reference, fit, contrasts,
 
 # Moves every count of the source batches away from its group mean. Moves up are
 # added; moves down are applied as a ratio, so that no count becomes negative.
-# Each batch is then rescaled to the group means it had.
-spread_counts <- function(relative, within, factor, groups) {
-  move <- (factor - 1) * within
-  down <- (move - abs(move)) / 2
-  spread <- relative^2 / pmax(relative - down, 1e-8) + (move - down)
+# Each batch is then rescaled to the group means it had. Samples outside `groups`
+# (the reference) stay as they are. Returns the genes in `rows`.
+spread_counts <- function(relative, within, factor, groups, rows) {
+  spread <- relative[rows, , drop = FALSE]
+  factor <- factor[rows]
   for (group in groups) {
     samples <- group$samples
-    ratio <- (relative - within)[, samples, drop = FALSE] /
-      group$fitted(spread[, samples, drop = FALSE])
+    local <- spread[, samples, drop = FALSE]
+    deviation <- within[rows, samples, drop = FALSE]
+    move <- (factor - 1) * deviation
+    down <- (move - abs(move)) / 2
+    moved <- local^2 / pmax(local - down, 1e-8) + (move - down)
+    ratio <- (local - deviation) / group$fitted(moved, rows)
     ratio[!is.finite(ratio) | ratio <= 0] <- 1
-    spread[, samples] <- spread[, samples] * ratio
+    spread[, samples] <- moved * ratio
   }
   spread
 }

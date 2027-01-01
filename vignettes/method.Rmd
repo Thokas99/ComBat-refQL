@@ -23,13 +23,13 @@ counts.
 
 ## Reference selection
 
-Unless `reference` is set, each batch with at least two samples is fitted on its
-own with `edgeR::glmQLFit`, using an intercept plus the group and covariate
-terms that can be estimated within that batch. Terms that are constant there, or
-would leave the design rank deficient or without residual degrees of freedom,
-are dropped. The score of a batch is the common NB dispersion that edgeR
-estimates for this fit from the most abundant genes, and the batch with the
-smallest score is the reference.
+Unless `reference` is set, each batch with at least two samples is scored on its
+own, with an intercept plus the group and covariate terms that can be estimated
+within that batch. Terms that are constant there, or would leave the design rank
+deficient or without residual degrees of freedom, are dropped. The score of a
+batch is the common NB dispersion of its most abundant genes, chosen and
+estimated as `edgeR::glmQLFit` does, and the batch with the smallest score is the
+reference.
 
 ## Hierarchical dispersion
 
@@ -39,8 +39,8 @@ $$
 \phi_{gb}=\phi_{gr}\exp(d_b),\qquad d_r=0.
 $$
 
-edgeR supplies the gene baseline; an information-weighted NB likelihood
-estimates one reference-centred multiplier per batch. QL dispersion quantifies
+The gene baseline is estimated as in `edgeR::estimateDisp`, with the means fitted
+once; an information-weighted NB likelihood estimates one reference-centred multiplier per batch. QL dispersion quantifies
 coefficient uncertainty and never enters NB count probabilities.
 
 ## Batch effects

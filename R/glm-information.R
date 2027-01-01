@@ -24,25 +24,31 @@ gene_information <- function(design, w) w %*% design_products(design)
 # sweeps to be faster. Rows of singular genes are NA.
 invert_information <- function(a) {
   k <- as.integer(round(sqrt(ncol(a))))
-  original <- a
-  row <- rep(seq_len(k), k)
-  column <- rep(seq_len(k), each = k)
-  limit <- 1e-6 * do.call(pmax, lapply(which(row == column),
-    function(j) a[, j]))
+  at <- function(i, j) i + k * (j - 1L)
+  every <- seq_len(k)
+  limit <- 1e-6 * do.call(pmax, lapply(at(every, every), function(j) a[, j]))
   safe <- rep(k <= 15L, nrow(a))
-  if (k <= 15L) for (j in seq_len(k)) {
-    pivot <- a[, row == j & column == j]
+  # Lists of columns: a sweep updates one triangle and shares it with the other.
+  x <- lapply(seq_len(k * k), function(j) a[, j])
+  if (k <= 15L) for (j in every) {
+    pivot <- x[[at(j, j)]]
     safe <- safe & !is.na(pivot) & pivot > limit
-    values <- a[, column == j, drop = FALSE]
-    a <- a - values[, row, drop = FALSE] * values[, column, drop = FALSE] / pivot
-    a[, column == j] <- a[, row == j] <- values / pivot
-    a[, row == j & column == j] <- -1 / pivot
+    values <- x[at(every, j)]
+    for (second in every[-j]) {
+      scaled <- values[[second]] / pivot
+      for (first in seq_len(second)) if (first != j) {
+        x[[at(first, second)]] <- x[[at(first, second)]] - values[[first]] * scaled
+        x[[at(second, first)]] <- x[[at(first, second)]]
+      }
+      x[[at(j, second)]] <- x[[at(second, j)]] <- scaled
+    }
+    x[[at(j, j)]] <- -1 / pivot
   }
-  a <- -a
-  for (g in which(!safe)) a[g, ] <- tryCatch(
-    as.vector(solve(matrix(original[g, ], k))),
+  out <- -matrix(unlist(x, use.names = FALSE), nrow(a), dimnames = dimnames(a))
+  for (g in which(!safe)) out[g, ] <- tryCatch(
+    as.vector(solve(matrix(a[g, ], k))),
     error = function(error) NA_real_)
-  a
+  out
 }
 
 inverse_information <- function(design, w)
@@ -57,10 +63,17 @@ gene_product <- function(a, x) {
 }
 
 # Weighted least-squares fit of `design` to every row of a matrix, as a function of
-# that matrix, so that several matrices share one inversion.
+# that matrix, so that several matrices share one inversion. `rows` selects the
+# genes that the rows of that matrix belong to.
 gene_fitter <- function(design, w) {
   inverse <- inverse_information(design, w)
-  function(y) gene_product(inverse, (w * y) %*% design) %*% t(design)
+  function(y, rows = NULL) {
+    if (!is.null(rows)) {
+      inverse <- inverse[rows, , drop = FALSE]
+      w <- w[rows, , drop = FALSE]
+    }
+    gene_product(inverse, (w * y) %*% design) %*% t(design)
+  }
 }
 
 # For every gene, the product of its matrices in `a` and `b`, which are q by q.

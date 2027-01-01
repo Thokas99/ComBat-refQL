@@ -97,22 +97,21 @@ Version 0.8.1, four cores of an Intel Xeon at 2.60 GHz, R 4.6.2, edgeR 5.0.1, li
 
 | Stage | gfrn | small | medium | large | gfrn_full | nasa |
 |-------|-----:|------:|-------:|------:|----------:|-----:|
-| preparation | 0.004 | 0.004 | 0.020 | 0.042 | 0.033 | 0.029 |
-| normalization | 0.018 | 0.021 | 0.168 | 0.352 | 0.285 | 0.221 |
-| reference | 0.075 | 0.086 | 0.696 | 1.325 | 0.849 | 0.813 |
-| dispersion | 0.164 | 0.286 | 2.836 | 5.695 | 2.613 | 3.710 |
-| final_ql_fit | 0.067 | 0.114 | 0.983 | 2.003 | 0.970 | 1.390 |
-| contrast_moderation | 0.032 | 0.021 | 0.157 | 0.389 | 0.319 | 0.198 |
-| mapping | 0.038 | 0.028 | 0.296 | 0.801 | 0.483 | 0.475 |
-| diagnostics | 0.057 | 0.067 | 0.327 | 0.714 | 0.502 | 0.486 |
-| total | 0.455 | 0.627 | 5.483 | 11.321 | 6.054 | 7.322 |
-| wall | 0.469 | 0.639 | 5.529 | 11.402 | 6.118 | 7.388 |
+| preparation | 0.004 | 0.005 | 0.021 | 0.040 | 0.032 | 0.029 |
+| normalization | 0.018 | 0.026 | 0.175 | 0.323 | 0.250 | 0.233 |
+| reference | 0.029 | 0.031 | 0.140 | 0.215 | 0.180 | 0.164 |
+| dispersion | 0.091 | 0.111 | 0.898 | 1.675 | 1.271 | 1.166 |
+| final_ql_fit | 0.064 | 0.121 | 0.977 | 1.878 | 0.972 | 1.484 |
+| contrast_moderation | 0.022 | 0.015 | 0.148 | 0.314 | 0.257 | 0.174 |
+| mapping | 0.035 | 0.023 | 0.448 | 0.569 | 0.389 | 0.436 |
+| diagnostics | 0.049 | 0.051 | 0.197 | 0.418 | 0.186 | 0.155 |
+| total | 0.312 | 0.383 | 3.004 | 5.432 | 3.537 | 3.841 |
+| wall | 0.327 | 0.399 | 3.048 | 5.509 | 3.593 | 3.894 |
 
-About half of the time is `edgeR::estimateDisp()`, which fits every gene once for
-each point of its dispersion grid (`estimate_gene_dispersion()`). The rest is
-mostly `edgeR::glmQLFit()`: once per batch to choose the reference, and once for
-the final model.
+Most of the time goes to the final `edgeR::glmQLFit()` and the gene dispersions
+(`estimate_gene_dispersion()`). On GFRN and NASA about a quarter of it is garbage
+collection.
 
-With `REFQL_NTHREADS` at 4 the whole call is 1.05 to 1.15 times as fast on the
-large, gfrn_full and nasa cases, with identical results: only the QL fits run in
-parallel.
+With `REFQL_NTHREADS` at 4 the whole call is 1.15 to 1.22 times as fast on the
+large, gfrn_full and nasa cases, with identical results: only the edgeR fits run
+in parallel.

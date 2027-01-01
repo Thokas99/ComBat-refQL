@@ -73,12 +73,10 @@ combat_fit <- function(prepared, reference = NULL, nthreads = 1L) {
 
   supported <- prepared$dge[prepared$keep, , keep.lib.sizes = TRUE]
   dispersion <- timer$run("dispersion", {
-    baseline <- estimate_gene_dispersion(supported, design)
-    preliminary <- edgeR::glmFit(supported, design, dispersion = baseline,
-      prior.count = 0, nthreads = nthreads)
-    estimate_batch_dispersion(supported, batch, selected$reference, baseline,
-      preliminary$fitted.values, effective_residual_information(design, batch,
-        preliminary$fitted.values, baseline, preliminary$weights))
+    gene <- estimate_gene_dispersion(supported, design, nthreads)
+    estimate_batch_dispersion(supported, batch, selected$reference,
+      gene$dispersion, gene$fitted, effective_residual_information(design,
+        batch, gene$fitted, gene$dispersion))
   })
   fit <- timer$run("final_ql_fit",
     fit_ql_model(supported, design, dispersion$dispersion, nthreads))

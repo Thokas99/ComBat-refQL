@@ -1,7 +1,12 @@
 make_gene_status <- function(counts, batch, keep, mapping_valid) {
   zero_support <- vapply(levels(batch), function(x) rowSums(counts[, batch == x, drop = FALSE]) == 0, logical(nrow(counts)))
   if (is.null(dim(zero_support))) zero_support <- matrix(zero_support, ncol = 1L)
-  zero_labels <- apply(zero_support, 1L, function(x) paste(levels(batch)[x], collapse = ","))
+  zero_labels <- stats::setNames(character(nrow(counts)), rownames(counts))
+  for (j in seq_len(nlevels(batch))) {
+    zero <- zero_support[, j]
+    zero_labels[zero] <- paste0(zero_labels[zero],
+      ifelse(nzchar(zero_labels[zero]), ",", ""), levels(batch)[j])
+  }
   status <- rep("unsupported", nrow(counts))
   status[keep] <- ifelse(mapping_valid, "adjusted", "failed")
   reason <- rep("all zero in at least one batch", nrow(counts))
@@ -24,8 +29,10 @@ confidence_score <- function(contrasts)
 
 make_correction_confidence <- function(contrast, dispersion, transported,
                                        batch, reference) {
-  # A separator that names do not contain keeps "g x" + "y" and "g" + "x y" apart.
-  key <- function(gene, batch) paste(gene, batch, sep = "\r")
+  # One number per gene and batch.
+  genes <- unique(contrast$gene)
+  key <- function(gene, source) match(gene, genes) +
+    length(genes) * (match(source, levels(batch)) - 1)
   corrections <- key(contrast$gene, contrast$source_batch)
   matched <- match(corrections,
     key(dispersion$diagnostics$gene, dispersion$diagnostics$batch))

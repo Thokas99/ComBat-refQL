@@ -93,7 +93,11 @@ sample_pca <- function(before, after, batch, group) {
   before <- log_cpm(before)
   spread <- rowSums((before - rowMeans(before))^2)
   top <- utils::head(order(spread, decreasing = TRUE), 1000L)
-  after <- edgeR::normLibSizes(edgeR::DGEList(after), method = "TMMwsp")
+  after <- edgeR::DGEList(after)
+  # About 5000 genes are enough for the library sizes of a plot.
+  some <- seq(1L, nrow(after), by = ceiling(nrow(after) / 5000))
+  after$samples$norm.factors <- edgeR::normLibSizes(after$counts[some, , drop = FALSE],
+    lib.size = after$samples$lib.size, method = "TMMwsp")
   biology <- if (is.null(group)) rep(1, length(batch)) else
     stats::model.matrix(~ group)
   batches <- stats::model.matrix(~ batch)

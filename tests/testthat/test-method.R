@@ -81,7 +81,7 @@ test_that("zero batch information has explicit source and reference behavior", {
   keep <- combatrefql:::assess_support(prepared$counts, prepared$batch)
   dge <- dge[keep, , keep.lib.sizes = TRUE]
   design <- combatrefql:::build_design(prepared$batch, prepared$group)$matrix
-  baseline <- combatrefql:::estimate_gene_dispersion(dge, design)
+  baseline <- combatrefql:::estimate_gene_dispersion(dge, design)$dispersion
   fitted <- edgeR::glmFit(dge, design,
     dispersion = baseline)$fitted.values
   information <- combatrefql:::effective_residual_information(design,
@@ -145,6 +145,27 @@ test_that("batched information inverses equal per-gene solve()", {
   expect_true(all(is.na(expected[2, ])) && all(is.finite(expected[1, ])))
   # Chunks of one gene give the same rows as one large chunk.
   expect_identical(combatrefql:::by_gene_chunk(50, 5e6, function(g) w[g, ]), w)
+})
+
+test_that("gene dispersions agree with edgeR", {
+  set.seed(5)
+  batch <- factor(rep(c("A", "B"), each = 6))
+  group <- factor(rep(c("x", "y"), 6))
+  phi <- 0.1 * stats::rchisq(1000, 8) / 8
+  counts <- matrix(stats::rnbinom(12000, mu = stats::rlnorm(1000, 4, 1.5),
+    size = 1 / phi), 1000)
+  # Genes with hardly any counts and a group that is silent for some genes.
+  counts[1:5, ] <- 0
+  counts[1:5, 1] <- 1
+  counts[6:20, group == "y"] <- 0
+  dge <- edgeR::DGEList(counts)
+  design <- stats::model.matrix(~ 0 + batch + group)
+  ours <- estimate_gene_dispersion(dge, design)$dispersion
+  edger <- edgeR::estimateDisp(dge, design, robust = TRUE,
+    grid.range = c(-10, 6), grid.length = 33)$tagwise.dispersion
+  error <- abs(log(ours / edger))
+  expect_lt(stats::median(error), 0.02)
+  expect_lt(stats::quantile(error, 0.99), 0.15)
 })
 
 test_that("matrices of all genes are decomposed like one at a time", {

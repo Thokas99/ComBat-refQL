@@ -84,3 +84,11 @@ test_that("explicit and automatic reference selection are deterministic", {
   expect_true(all(explicit$batches$selection_method == "explicit"))
   expect_true(all(is.na(explicit$batches$reference_score)))
 })
+
+test_that("the reference score is the NB dispersion that glmQLFit estimates", {
+  z <- reference_fixture()
+  dge <- edgeR::normLibSizes(edgeR::DGEList(z$counts), method = "TMMwsp")
+  design <- stats::model.matrix(~ z$group)
+  expect_equal(combatrefql:::common_dispersion(dge, design, 1L),
+    edgeR::glmQLFit(dge, design, dispersion = NULL, legacy = FALSE)$dispersion)
+})

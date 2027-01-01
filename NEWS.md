@@ -8,11 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- The adjustment runs 1.5 to 2 times as fast. On the full GFRN and NASA data it
-  takes 6 and 7 seconds instead of 12.
-- A few adjusted counts change, almost all by one or by less than 2%: 0.6% of the
-  counts on GFRN and 2.4% on NASA. Scores on the development benchmark stay the
-  same.
+- The adjustment runs about three times as fast: 4 seconds instead of 12 on the full
+  GFRN and NASA data.
+- About 2% of adjusted counts change on those data, almost all by one or by less than
+  2%. Scores on the development benchmark stay the same.
 
 ### Removed
 
