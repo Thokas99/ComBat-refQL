@@ -27,6 +27,7 @@ Planned as version 0.8.0.
   and `standard_eb_delta`.
 - Rounding keeps the total of each group within a batch, so that genes nearly
   silent in the reference keep their group differences.
+- The README opens with a new diagram of the method.
 - The changelog follows Keep a Changelog 1.1.0.
 
 ### Removed
