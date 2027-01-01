@@ -168,3 +168,20 @@ differences:
 
 In the last design the small batch cannot carry the spread. The package now warns
 about it.
+
+Full development run of this version, now in the package (30 draws, edgeR
+quasi-likelihood, all methods in `results-development.tsv`):
+
+| | Balanced | Lopsided | Nearly tangled |
+|:--|--:|--:|--:|
+| False discovery rate | 0.032 | 0.031 | 0.066 |
+| Best other count method | 0.042 | 0.073 | 0.515 |
+| Power | 0.977 | 0.976 | 0.929 |
+| Best other count method | 0.977 | 0.972 | 0.897 |
+| Mixture error | 0.109 | 0.113 | 0.155 |
+| Best other count method | 0.107 | 0.116 | 0.205 |
+| Planted error | 0.144 | 0.139 | 0.204 |
+| Best other count method | 0.090 | 0.103 | 0.211 |
+
+Planted error in balanced and lopsided designs remains the weak point, so the
+"best" rule in DESIGN.md is still not met.
