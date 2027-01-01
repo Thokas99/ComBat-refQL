@@ -58,7 +58,11 @@ map_counts <- function(counts, keep, batch, reference, fit, contrasts,
   short <- wanted > 1.25 * noise(spread)
 
   moved <- batch != reference
-  mapped <- round(exp(-effect) * spread * mu)
+  mapped <- exp(-effect) * spread * mu
+  cells <- split(seq_len(n), list(batch, apply(designs$naive, 1L, paste,
+    collapse = " ")), drop = TRUE)
+  for (samples in cells) mapped[, samples] <-
+    round_keeping_sums(mapped[, samples, drop = FALSE])
   mapping <- list()
   failures <- list()
   failed <- matrix(FALSE, genes, length(sources))
@@ -116,4 +120,17 @@ spread_counts <- function(relative, within, factor, weights, groups) {
     spread[, samples] <- spread[, samples] * ratio
   }
   spread
+}
+
+# Rounds every row so that its sum is rounded too. A gene that is nearly silent in
+# the reference has adjusted counts below one half; rounding each of them would
+# erase it from a whole group.
+round_keeping_sums <- function(x) {
+  low <- floor(x)
+  fraction <- x - low
+  missing <- round(rowSums(fraction))
+  place <- order(row(x), -fraction)
+  rank <- integer(length(x))
+  rank[place] <- rep(seq_len(ncol(x)), nrow(x))
+  low + (rank <= missing)
 }

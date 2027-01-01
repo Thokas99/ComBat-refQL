@@ -139,3 +139,27 @@ test_that("a gene that is silent in one group is still corrected", {
   expect_lt(mean(fit@counts[1, batch == "B" & group == "y"]), 100)
   expect_true(all(fit@counts[1, group == "x"] == 0))
 })
+
+test_that("rounding keeps group totals", {
+  x <- rbind(c(0.3, 0.4, 0.3), c(0, 0.3, 0.3), c(1.5, 2.25, 7.25), c(4, 0, 9),
+    c(0.2, 0.1, 0.1))
+  rounded <- combatrefql:::round_keeping_sums(x)
+  expect_identical(rounded, rbind(c(0, 1, 0), c(0, 1, 0), c(2, 2, 7), c(4, 0, 9),
+    c(0, 0, 0)))
+  expect_identical(combatrefql:::round_keeping_sums(matrix(c(0.4, 0.6, 2))),
+    matrix(c(0, 1, 2)))
+
+  # A large fold change survives in a gene that the reference hardly expresses.
+  set.seed(10)
+  batch <- factor(rep(c("A", "B"), each = 8))
+  group <- rep(c("x", "y"), 8)
+  counts <- matrix(stats::rnbinom(300 * 16, mu = 100, size = 20), 300,
+    dimnames = list(paste0("g", 1:300), paste0("s", 1:16)))
+  counts[1:50, batch == "A"] <- stats::rpois(50 * 8, 0.3)
+  counts[1:50, batch == "B" & group == "y"] <-
+    stats::rnbinom(50 * 4, mu = 400, size = 20)
+  fit <- combat_ref_ql(counts, batch, group, reference = "A", verbose = FALSE)
+  low <- fit@gene_status$status[1:50] == "adjusted"
+  total <- function(g) sum(fit@counts[1:50, batch == "B" & group == g][low, ])
+  expect_gt(total("y") / total("x"), 2)
+})
