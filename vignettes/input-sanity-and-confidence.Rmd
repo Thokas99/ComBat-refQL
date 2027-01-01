@@ -83,17 +83,17 @@ the true batch effect. It is given for each gene and source batch.
 | `failed` | 0, the gene could not be mapped |
 
 It drops when the batch has few samples, the gene has few counts or varies a lot,
-or the gene was pulled far from its own estimate.
+or the gene stands out from the others.
 
-We compared the score with known batch effects, both in simulations and in real
-GFRN and NASA GeneLab samples to which an effect was added:
+We compared the score with known batch effects, in simulations and in real GFRN
+control samples to which an effect was added:
 
-| Score | Correct in simulations | Correct in GFRN | Correct in NASA |
-|:--|--:|--:|--:|
-| 0.25 to 0.50 | 33% | 44% | 45% |
-| 0.50 to 0.75 | 66% | 66% | 69% |
-| 0.75 to 0.90 | 87% | 85% | 89% |
-| above 0.90 | 99% | 99% | 99% |
+| Score | Correct in simulations | Correct in GFRN |
+|:--|--:|--:|
+| 0.25 to 0.50 | 60% | 50% |
+| 0.50 to 0.75 | 73% | 68% |
+| 0.75 to 0.90 | 85% | 86% |
+| above 0.90 | 95% | 99.6% |
 
 The score trusts the model. It cannot see mislabelled samples, biology that is
 missing from the design, or an outlier in a batch with a single sample. It is

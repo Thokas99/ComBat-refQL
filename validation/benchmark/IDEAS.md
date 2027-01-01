@@ -106,3 +106,43 @@ Where it loses:
 - So the "best" rule in DESIGN.md is not met.
 
 Limits as for idea 2, except that the output is now counts.
+
+## 5. Averaging over the width of the prior (5 draws)
+
+Moving idea 4 into the package showed two faults of the prototype:
+
+- When a batch hardly differs, one gene with a large batch effect was pulled back
+  to no effect. The width of the prior was set in a single step from its narrow
+  starting value. It is now averaged over all widths (`tail_scale()`).
+- A gene without counts in one group got half its batch effect, because the empty
+  group counted in full. The estimate is now weighted.
+
+| | Balanced | Lopsided | Nearly tangled |
+|:--|--:|--:|--:|
+| Planted error: idea 4 | 0.111 | 0.121 | 0.216 |
+| Now | 0.137 | 0.142 | 0.213 |
+| False discovery rate: idea 4 | 0.076 | 0.039 | 0.052 |
+| Now | 0.076 | 0.039 | 0.038 |
+| Mixture error: idea 4 | 0.109 | 0.117 | 0.141 |
+| Now | 0.109 | 0.115 | 0.139 |
+
+The higher planted error comes from genes averaging under half a count in the
+reference (229 genes in the draw examined). They are now corrected in full, which
+leaves almost no counts. Kept anyway: leaving a known batch effect in the counts
+is the worse mistake.
+
+Two other rules were tried and dropped: keeping every gene that stands out by a
+false discovery rate, alone or together with idea 4. Both had higher planted error
+in balanced designs (about 0.165). They were measured before the weighting was
+fixed, and not again.
+
+Alignment in the GFRN data is worse than with version 0.7.0:
+
+| | Raw | 0.7.0 | New | New, without extra spread |
+|:--|--:|--:|--:|--:|
+| Batch R² | 0.549 | 0.031 | 0.085 | 0.122 |
+| Mean difference | 1.191 | 0.081 | 0.232 | 0.179 |
+| Variance difference | 0.270 | 0.178 | 1.064 | 0.572 |
+
+Version 0.7.0 gave all batches the same variation, which these measures reward
+and which causes its false discoveries.

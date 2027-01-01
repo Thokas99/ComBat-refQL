@@ -79,6 +79,14 @@ carry it and report too many differences.
 uncertainty. `fit@gene_status$noise_factor` says how much each gene was spread;
 1 means not at all.
 
+**For pictures only**, you may prefer counts without the extra spread. They give
+tighter clusters, but must not be tested for group differences:
+
+```{r plain, eval=FALSE}
+model$uncertainty[] <- 0   # `model` from combat_fit(), see below
+combat_adjust(model)
+```
+
 **For prediction, do not adjust before splitting.** A fit uses every sample you
 give it and cannot be applied to new ones, so test samples would leak into
 training.

@@ -9,8 +9,8 @@ repository-code: "https://github.com/Thokas99/ComBat-refQL"
 url: "https://thokas99.github.io/ComBat-refQL/"
 abstract: >-
   ComBat-refQL performs reference-batch adjustment of bulk RNA-seq count data
-  using quasi-likelihood modelling, empirical-Bayes moderation, hierarchical
-  dispersion modelling, and deterministic count transport.
+  with quasi-likelihood models and empirical Bayes, and carries the uncertainty
+  of the batch effects into the adjusted counts.
 authors:
   - family-names: Sirchi
     given-names: Thomas
