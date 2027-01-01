@@ -11,10 +11,10 @@ reference batch, while keeping the biological groups you name. You get integer
 counts for the same genes and samples, ready for PCA, clustering, heatmaps or
 machine learning.
 
-<img src="man/figures/graphical-abstract.png" alt="Three panels showing one gene in a reference batch and two other batches. Measured: the batches sit at different levels. Shift each batch: lines show batch 1 and batch 2 moving to the level of the reference, which stays in place. Keep the doubt: a closer view in which the samples of batch 1 and batch 2 spread around nearly the same averages." width="100%">
+<img src="man/figures/graphical-abstract.png" alt="Left, a PCA in which the samples of batch 1 and batch 2 each follow a line from their raw counts to the reference batch, which stays in place. Right, a PCA of the adjusted counts: the controls of all batches and the EGFR samples lie together, HER2 and KRAS apart." width="100%">
 
-*One gene (TIMP1) from the bundled GFRN example. Shapes are the biological groups,
-bars their averages.*
+*The bundled GFRN example. Left, each line follows one sample through the
+adjustment. Right, the adjusted samples.*
 
 ## Install
 
