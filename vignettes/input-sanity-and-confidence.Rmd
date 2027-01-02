@@ -95,6 +95,9 @@ control samples to which an effect was added:
 | 0.75 to 0.90 | 89% | 85% |
 | above 0.90 | 98.5% | 99.4% |
 
+Scores below 0.25 are rare, about 1 in 600 corrections in the simulations, and too
+cautious: 57% of those corrections were right.
+
 The score trusts the model. It cannot see mislabelled samples, biology that is
 missing from the design, or an outlier in a batch with a single sample. It is
 not a p-value and not a test for a batch effect.
