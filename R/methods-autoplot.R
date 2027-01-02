@@ -169,6 +169,8 @@ plot_corrections <- function(object) {
     confidence = factor(confidence$confidence_label,
       c("high", "moderate", "low")))
   corrections <- corrections[confidence$mapping_valid, , drop = FALSE]
+  if (!nrow(corrections))
+    input_error("No gene was adjusted, so there are no corrections to plot.")
   sizes <- table(object@samples$batch)
   corrections$panel <- unsplit(lapply(
     split(corrections, corrections$source_batch), function(x) rep(sprintf(

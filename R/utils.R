@@ -1,7 +1,3 @@
-`%||%` <- function(x, y) if (is.null(x)) y else x
-
-empty_warnings <- function() data.frame(stage = character(), class = character(), message = character())
-
 new_timer <- function() {
   timings <- NULL
   list(

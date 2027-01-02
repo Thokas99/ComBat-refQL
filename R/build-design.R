@@ -12,20 +12,21 @@ build_design <- function(batch, group = NULL, covariates = NULL) {
   }
   design <- stats::model.matrix(stats::as.formula(paste("~", rhs)), data)
   colnames(design)[seq_len(nlevels(batch))] <- paste0("batch", levels(batch))
+  # Level "2" of `site` and a covariate `site2` give the same name.
+  colnames(design) <- make.unique(colnames(design))
   assignment <- attr(design, "assign")
   decomposition <- qr(design)
   rank <- decomposition$rank
-  warnings <- empty_warnings()
+  warnings <- character()
   biology <- design[, assignment > 1L, drop = FALSE]
   # Terms that only repeat each other leave every batch contrast and fitted mean
   # unchanged, so they can go. Overlap with batch cannot be resolved.
   if (rank < ncol(design) &&
       rank == nlevels(batch) + qr(cbind(1, biology))$rank - 1L) {
     redundant <- sort(decomposition$pivot[-seq_len(rank)])
-    warnings <- data.frame(stage = "design", class = "combatrefql_design_warning",
-      message = sprintf("Dropped design columns that repeat other group or covariate terms: %s.",
-        paste(colnames(design)[redundant], collapse = ", ")),
-      stringsAsFactors = FALSE)
+    warnings <- sprintf(
+      "Dropped design columns that repeat other group or covariate terms: %s.",
+      paste(colnames(design)[redundant], collapse = ", "))
     design <- design[, -redundant, drop = FALSE]
     assignment <- assignment[-redundant]
   }
@@ -58,14 +59,12 @@ build_design <- function(batch, group = NULL, covariates = NULL) {
         stringsAsFactors = FALSE)
     }))
   maximum <- if (nrow(entanglement)) max(entanglement$batch_association) else 0
-  if (maximum >= 0.8) warnings <- rbind(warnings, data.frame(stage = "design",
-    class = "combatrefql_design_warning",
-    message = "Preserved biology/covariates are strongly associated with batch; corrections may be weakly identified.",
-    stringsAsFactors = FALSE))
+  if (maximum >= 0.8) warnings <- c(warnings,
+    "The group or covariates overlap strongly with batch, so the corrections are less certain.")
   # What later analyses compare: the group, or all covariates without one.
   compared <- colnames(design)[if (is.null(group)) assignment > 1L else
     assignment == 2L]
   list(matrix = design, compared = compared, rank = rank, residual_df = residual_df,
        condition_number = kappa(design), entanglement = entanglement,
-       maximum_entanglement = maximum, warnings = warnings)
+       maximum_entanglement = maximum, warnings = warning_table("design", warnings))
 }

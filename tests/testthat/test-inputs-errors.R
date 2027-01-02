@@ -148,7 +148,7 @@ test_that("names cannot be misread as code, sample order or another gene", {
   z <- combatrefql_test_fixtures()[[1L]]
   braces <- paste0("{", z$batch, "}")
   shown <- testthat::capture_messages(combat_ref_ql(z$counts, braces, z$group))
-  expect_match(paste(shown, collapse = "\n"), "Reference: {", fixed = TRUE)
+  expect_match(paste(shown, collapse = "\n"), "reference {", fixed = TRUE)
 
   # Automatic row names look like sample names "1", "2", ...
   counts <- z$counts
@@ -164,6 +164,17 @@ test_that("names cannot be misread as code, sample order or another gene", {
     list(failures = data.frame(gene = "g", source_batch = "x y")),
     factor(c("y", "x y")), "r")
   expect_equal(confidence$mapping_valid, c(TRUE, FALSE))
+})
+
+test_that("covariates whose column names clash count as separate terms", {
+  z <- covariate_fixture()
+  run <- function(name) {
+    covariates <- z$frame(site = factor(rep(1:2, length.out = length(z$age))),
+      other = z$age)
+    names(covariates)[2L] <- name
+    combat_ref_ql(z$counts, z$batch, covariates = covariates, verbose = FALSE)
+  }
+  expect_identical(run("site2")@counts, run("dose")@counts)
 })
 
 test_that("unused levels and dropped terms are recorded by name", {

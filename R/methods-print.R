@@ -1,86 +1,64 @@
 #' @export
 S7::method(print, CombatRefQLFit) <- function(x, ...) {
-  outcomes <- stats::setNames(x@diagnostics$outcomes$genes, x@diagnostics$outcomes$outcome)
-  total <- x@diagnostics$timing$seconds[x@diagnostics$timing$stage == "total"]
-  groups <- length(unique(stats::na.omit(x@samples$group)))
   cli::cli_h1("ComBat-refQL fit")
-  cli::cli_h2("Data")
-  cli::cli_text("{format(nrow(x@counts), big.mark = '')} genes \u00d7 {ncol(x@counts)} samples")
-  cli::cli_text("{length(unique(x@samples$batch))} batches")
-  cli::cli_text("Biological groups  {if (groups) groups else 'none'}")
-  cli::cli_h2("Reference")
-  cli::cli_text("{x@specification$reference_batch} ({x@specification$reference_selection})")
-  cli::cli_h2("Outcome")
-  labels <- c(adjusted = "Adjusted", unsupported = "Unchanged", failed = "Failed")
-  for (key in names(labels)) {
-    genes <- outcomes[[key]] %||% 0
-    proportion <- if (nrow(x@counts)) 100 * genes / nrow(x@counts) else 0
-    suffix <- if (key == "failed" && genes == 0) "" else
-      sprintf(" (%.1f%%)", proportion)
-    cli::cli_text("{labels[[key]]}  {genes}{suffix}")
-  }
-  cli::cli_h2("Confidence")
-  confidence <- table(factor(x@diagnostics$correction_confidence$confidence_label,
-    levels = c("high", "moderate", "low", "failed")))
-  for (label in names(confidence)) cli::cli_text("{label}  {confidence[[label]]}")
-  if (nrow(x@diagnostics$warnings)) {
-    cli::cli_h2("Warnings")
-    cli::cli_text("{nrow(x@diagnostics$warnings)} stored diagnostic warnings")
-  }
-  cli::cli_h2("Runtime")
-  cli::cli_text("{format(round(total, 1), nsmall = 1)} s")
+  print_overview(summary(x))
+  cli::cli_alert_info("Next: {.code fit@counts}, {.code summary(fit)} or {.code ggplot2::autoplot(fit)}.")
   invisible(x)
 }
 
 #' @export
 S7::method(print, CombatRefQLSummary) <- function(x, ...) {
   cli::cli_h1("ComBat-refQL summary")
-  cli::cli_h2("Design")
-  design <- x@design[1L, ]
-  cli::cli_text("Samples  {design$samples}")
-  cli::cli_text("Coefficients  {design$coefficients}; rank {design$rank}")
-  cli::cli_text("Residual df  {design$residual_df}")
-  cli::cli_text("Condition number  {format(round(design$condition_number, 2), nsmall = 2)}")
-  cli::cli_text("Biological groups  {if (x@overview$groups) x@overview$groups else 'none'}")
-  cli::cli_text("Maximum batch association  {format(round(x@overview$maximum_entanglement, 3), nsmall = 3)}")
-  if (x@overview$low_information_batches)
-    cli::cli_alert_warning("{x@overview$low_information_batches} low-information batch(es)")
-  cli::cli_h2("Reference")
-  selected <- x@batches$batch[x@batches$selected][1L]
-  cli::cli_text("Selected  {selected} ({x@specification$reference_selection})")
-  for (i in seq_len(nrow(x@batches))) {
-    score <- if (is.finite(x@batches$reference_score[i]))
-      format(signif(x@batches$reference_score[i], 4)) else "not scored"
-    cli::cli_text("{x@batches$batch[i]}  {x@batches$samples[i]} samples; score {score}")
-  }
-  if (x@specification$reference_selection == "automatic") {
-    runner_up <- x@batches$batch[x@batches$second_best]
-    cli::cli_text("Runner-up  {runner_up}; score margin {format(signif(x@batches$score_margin[1L], 4))}")
-  }
-  cli::cli_h2("Batch adjustment")
-  for (i in seq_len(nrow(x@dispersion))) {
-    if (x@dispersion$batch[i] == selected) next
-    cli::cli_text("{x@dispersion$batch[i]}  dispersion x{format(signif(x@dispersion$multiplier[i], 3))} ({x@dispersion$status[i]})")
-  }
-  for (i in seq_len(nrow(x@shrinkage))) cli::cli_text(
-    "{x@shrinkage$source_batch[i]}  median shrinkage weight {format(signif(x@shrinkage$median_weight[i], 3))}")
-  cli::cli_h2("Gene outcomes")
-  labels <- c(adjusted = "Adjusted", unsupported = "Unchanged", failed = "Failed")
-  for (i in seq_len(nrow(x@gene_outcomes))) cli::cli_text(
-    "{labels[[x@gene_outcomes$outcome[i]]]}  {x@gene_outcomes$genes[i]} ({format(round(100*x@gene_outcomes$proportion[i], 1), nsmall=1)}%)")
-  cli::cli_h2("Correction confidence")
-  for (label in names(x@confidence$genes)) cli::cli_text("{label}  {x@confidence$genes[[label]]}")
-  actions <- x@input_actions[x@input_actions$lossy, , drop = FALSE]
-  if (nrow(actions)) {
-    cli::cli_h2("Input actions")
-    for (message in actions$message) cli::cli_alert_info(message)
-  }
-  if (nrow(x@warnings)) {
-    cli::cli_h2("Warnings")
-    cli::cli_text("{nrow(x@warnings)} stored diagnostic warnings")
-  }
-  cli::cli_h2("Runtime")
-  total <- x@timings$seconds[x@timings$stage == "total"]
-  cli::cli_text("{format(round(total, 1), nsmall = 1)} s")
+  print_overview(x)
+  cli::cli_h2("Batches")
+  cli::cli_verbatim(utils::capture.output(print(batch_table(x), row.names = FALSE)))
+  cli::cli_h2("Model")
+  cli::cli_dl(c(
+    "Overlap of batch and biology" =
+      "{round(x@overview$maximum_entanglement, 2)} (0 is none, 1 is complete)",
+    "Residual degrees of freedom" = "{x@design$residual_df}",
+    "Runtime" = "{round(x@timings$seconds[x@timings$stage == 'total'], 1)} s"))
   invisible(x)
+}
+
+# S7 leaves a stand-in for the generic behind, and R would register the methods of
+# combat_prepare() and combat_fit() with that instead of with print().
+rm(print)
+
+# What both print methods start with. `x` is a summary.
+print_overview <- function(x) {
+  genes <- stats::setNames(x@gene_outcomes$genes, x@gene_outcomes$outcome)
+  share <- sprintf("%.1f%%", 100 * genes / sum(genes))
+  names(share) <- names(genes)
+  confidence <- x@confidence$genes
+  reference <- x@specification$reference_batch
+  choice <- reference_choice(x@specification$reference_selection)
+  groups <- x@overview$groups
+  cli::cli_text("{x@overview$genes} gene{?s} \u00d7 {x@overview$samples} sample{?s} in {x@overview$batches} batches{if (groups) cli::pluralize(', {groups} group{?s}')}")
+  cli::cli_dl(c(
+    "Reference" = "{reference} ({choice})",
+    "Adjusted" = "{genes[['adjusted']]} gene{?s} ({share[['adjusted']]})",
+    if (genes[["unsupported"]]) c("Unchanged" =
+      "{genes[['unsupported']]} gene{?s} ({share[['unsupported']]}) without counts in some batch"),
+    if (genes[["failed"]]) c("Failed" =
+      "{genes[['failed']]} gene{?s} ({share[['failed']]}), original counts kept"),
+    "Corrections" = "{confidence[['high']]} of high confidence, {confidence[['moderate']]} moderate, {confidence[['low']]} low"))
+  for (message in x@input_actions$message[x@input_actions$lossy])
+    cli::cli_alert_info("{message}")
+  for (message in x@warnings$message) cli::cli_alert_warning("{message}")
+}
+
+batch_table <- function(x) {
+  batches <- x@batches
+  dispersion <- x@dispersion
+  shrunk <- x@shrinkage$median_weight[match(batches$batch, x@shrinkage$source_batch)]
+  note <- ifelse(batches$selected, "reference",
+    ifelse(batches$second_best, "runner-up", ""))
+  note <- ifelse(dispersion$status == "borrowed",
+    paste0(note, ifelse(nzchar(note), ", ", ""), "dispersion borrowed"), note)
+  data.frame(batch = batches$batch, samples = batches$samples,
+    dispersion = signif(dispersion$dispersion, 3),
+    "vs reference" = sprintf("%.3g\u00d7", dispersion$multiplier),
+    shrinkage = ifelse(is.na(shrunk), "", sprintf("%.1f%%", 100 * shrunk)),
+    note = note, check.names = FALSE)
 }

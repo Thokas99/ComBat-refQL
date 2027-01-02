@@ -50,8 +50,7 @@ combat_prepare <- function(counts, batch, group = NULL, covariates = NULL,
   prepared$dge <- timer$run("normalization", normalize_counts(prepared, "TMMwsp"))
   prepared$design <- build_design(prepared$batch, prepared$group,
     prepared$covariates)
-  for (message in prepared$design$warnings$message) warn_combatrefql(
-    "combatrefql_design_warning", literal(message), stage = "design",
+  raise_warnings(prepared$design$warnings,
     maximum_entanglement = prepared$design$maximum_entanglement)
   prepared$keep <- assess_support(prepared$counts, prepared$batch)
   prepared$timings <- timer$table()
@@ -113,15 +112,10 @@ combat_adjust <- function(model) {
   timings <- rbind(model$timings, timer$table())
   timings <- rbind(timings,
     data.frame(stage = "total", seconds = sum(timings$seconds)))
-  if (nrow(transported$failures)) warn_combatrefql(
-    "combatrefql_mapping_warning", mapping_failure_message(tables$gene_status),
-    stage = "mapping")
-  if (length(prepared$design$compared) && isTRUE(transported$overconfident > 0.1))
-    warn_combatrefql("combatrefql_mapping_warning", sprintf(
-      "For %.0f%% of genes, batches have too few samples per group to carry the uncertainty of the correction. Do not test the adjusted counts; use the original counts with batch in the model.",
-      100 * transported$overconfident), stage = "mapping")
+  warnings <- mapping_warnings(transported, prepared$design$compared)
+  raise_warnings(warnings)
   build_combatrefql_result(prepared, model, transported, tables, timings,
-    match.call())
+    rbind(prepared$design$warnings, warnings), match.call())
 }
 
 #' @export

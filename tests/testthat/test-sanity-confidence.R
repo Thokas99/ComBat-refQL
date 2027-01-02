@@ -62,7 +62,7 @@ test_that("design association warns heuristically while exact aliasing errors", 
   z <- sanity_fixture(rep(c("A", "B"), each = 24L))
   group <- factor(c(rep("ctrl", 23), "treated", "ctrl", rep("treated", 23)))
   expect_warning(fit <- combat_ref_ql(z$counts, z$batch, group,
-    reference = "A", verbose = FALSE), "strongly associated")
+    reference = "A", verbose = FALSE), "overlap strongly")
   expect_gte(fit@diagnostics$input$maximum_entanglement, 0.8)
   expect_error(combat_ref_ql(z$counts, z$batch, z$batch, verbose = FALSE),
     class = "combatrefql_design_error")

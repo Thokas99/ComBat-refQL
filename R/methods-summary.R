@@ -7,7 +7,13 @@ S7::method(summary, CombatRefQLFit) <- function(object, ...) {
       median_weight = stats::median(x$shrinkage_weight, na.rm = TRUE),
       valid_genes = sum(x$valid), status = x$status[1L])))
   CombatRefQLSummary(
-    overview = data.frame(genes = nrow(object@counts), samples = ncol(object@counts), batches = length(unique(object@samples$batch)), groups = length(unique(stats::na.omit(object@samples$group))), warnings = nrow(object@diagnostics$warnings), low_information_batches = sum(object@diagnostics$batch_quality$status != "ok"), maximum_entanglement = object@diagnostics$input$maximum_entanglement),
+    overview = data.frame(genes = nrow(object@counts),
+      samples = ncol(object@counts),
+      batches = length(unique(object@samples$batch)),
+      groups = length(unique(stats::na.omit(object@samples$group))),
+      warnings = nrow(object@diagnostics$warnings),
+      low_information_batches = sum(object@diagnostics$batch_quality$status != "ok"),
+      maximum_entanglement = object@diagnostics$input$maximum_entanglement),
     specification = object@specification, design = object@model$design,
     batches = object@diagnostics$batches, gene_outcomes = object@diagnostics$outcomes,
     shrinkage = shrinkage,

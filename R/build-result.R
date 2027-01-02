@@ -16,22 +16,25 @@ make_result_tables <- function(prepared, selected, contrasts, transported) {
     batch_quality = batch_quality)
 }
 
-mapping_failure_message <- function(gene_status) sprintf(
-  "The adjustment failed for %s genes; complete original rows were retained.",
-  sum(gene_status$status == "failed"))
+# `compared` holds the terms that a later analysis would test.
+mapping_warnings <- function(transported, compared) {
+  failed <- sum(!transported$mapping_valid)
+  warning_table("mapping", c(
+    if (failed) as.character(cli::pluralize(
+      "The adjustment failed for {failed} gene{?s}, which keep{?s/} the original counts.")),
+    if (length(compared) && isTRUE(transported$overconfident > 0.1)) sprintf(
+      "For %.0f%% of genes, batches have too few samples per group to carry the uncertainty of the correction. Do not test the adjusted counts; use the original counts with batch in the model.",
+      100 * transported$overconfident)))
+}
 
 build_combatrefql_result <- function(prepared, model, transported, tables,
-                                     timings, call) {
+                                     timings, warnings, call) {
   design <- prepared$design
   fit <- model$fit
   dispersion <- model$dispersion
   gene_status <- tables$gene_status
   confidence <- tables$confidence
   batch_quality <- tables$batch_quality
-  mapping_warnings <- if (nrow(transported$failures)) data.frame(
-    stage = "mapping", class = "combatrefql_mapping_error",
-    message = mapping_failure_message(gene_status), stringsAsFactors = FALSE) else
-    empty_warnings()
   specification <- data.frame(
     method = "ComBat-refQL integrated reference-batch adjustment",
     normalization = "TMMwsp", mapping = "scaled counts with calibrated noise",
@@ -54,9 +57,8 @@ build_combatrefql_result <- function(prepared, model, transported, tables,
       residual_df = design$residual_df,
       condition_number = design$condition_number),
     design_matrix = design$matrix)
-  all_warnings <- rbind(design$warnings, mapping_warnings)
   diagnostics <- build_diagnostics(model, transported, timings,
-    prepared, design, all_warnings, gene_status, tables$pca, model$contrasts,
+    prepared, design, warnings, gene_status, tables$pca, model$contrasts,
     dispersion, confidence, batch_quality)
   CombatRefQLFit(counts = transported$counts, specification = specification,
     samples = samples, gene_status = gene_status, diagnostics = diagnostics,

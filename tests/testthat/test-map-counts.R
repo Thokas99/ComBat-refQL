@@ -50,6 +50,7 @@ test_that("batches without spread of their own carry no noise and warn", {
   expect_warning(fit <- combat_ref_ql(counts, batch, group, reference = "A",
     verbose = FALSE), "too few samples")
   expect_true(all(fit@gene_status$noise_factor == 1))
+  expect_match(fit@diagnostics$warnings$message, "too few samples")
 })
 
 test_that("spreading the noise scales within-group spread", {
@@ -110,7 +111,7 @@ test_that("automatic reference and verbose modes are deterministic", {
   quiet <- testthat::capture_messages(a <- combat_ref_ql(z$counts,z$batch,z$group,verbose=FALSE))
   verbose <- testthat::capture_messages(b <- combat_ref_ql(z$counts,z$batch,z$group,verbose=TRUE))
   expect_length(quiet,0L); expect_gt(length(verbose),0L)
-  expect_true(any(grepl("Prepared|Reference|Model fitted|Runtime", verbose)))
+  expect_true(any(grepl("Checked|Estimated|Adjusted", verbose)))
   expect_false(any(grepl("reference candidate|gene chunks|Fitted preliminary model|Fitted final model|Mapped batch", verbose)))
   expect_identical(a@counts,b@counts)
   expect_equal(sum(a@diagnostics$batches$selected),1L)

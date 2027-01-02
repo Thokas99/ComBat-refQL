@@ -16,7 +16,8 @@ prepare_inputs <- function(counts, batch, group, covariates,
   fractional <- abs(delta) > sqrt(.Machine$double.eps)
   n_fractional <- sum(fractional)
   if (n_fractional && fractional_counts == "error") {
-    input_error(sprintf("{.arg counts} contains %s fractional values.", n_fractional),
+    input_error(cli::pluralize(
+      "{{.arg counts}} contains {n_fractional} fractional value{?s}."),
                 "*" = "Use {.code fractional_counts = \"round\"} to audit and round them.",
                 affected_values = n_fractional)
   }
@@ -29,14 +30,17 @@ prepare_inputs <- function(counts, batch, group, covariates,
     input_error("{.arg counts} appears to be normalized expression rather than raw counts.",
                 "*" = "Supply untransformed read counts; TPM, CPM, and log-expression are unsupported.")
   }
+  affected_genes <- if (n_fractional) sum(rowSums(fractional) > 0) else 0L
   action <- data.frame(
     stage = "preparation", action = "fractional_rounding",
     severity = if (n_fractional) "info" else "none", lossy = n_fractional > 0,
     affected_values = n_fractional,
-    affected_genes = if (n_fractional) sum(rowSums(fractional) > 0) else 0L,
+    affected_genes = affected_genes,
     maximum_absolute_change = if (n_fractional) max(abs(delta[fractional])) else 0,
     total_count_change = if (n_fractional) sum(delta[fractional]) else 0,
-    message = if (n_fractional) sprintf("Rounded %s fractional values across %s genes", n_fractional, sum(rowSums(fractional) > 0)) else "No fractional values detected",
+    message = if (n_fractional) as.character(cli::pluralize(
+      "Rounded {n_fractional} fractional value{?s} in {affected_genes} gene{?s}")) else
+      "No fractional values detected",
     stringsAsFactors = FALSE
   )
   counts <- round(counts)
@@ -146,25 +150,26 @@ standardise <- function(x) {
 
 validate_ids <- function(x, type, location) {
   if (is.null(x) || anyNA(x) || any(x == "") || anyDuplicated(x)) {
-    input_error(sprintf("%s must contain unique, non-missing %s identifiers.", location, type))
+    input_error(sprintf("{.code %s} must contain unique, non-missing %s names.", location, type))
   }
 }
 
 align_vector <- function(x, counts, name, required) {
   if (is.null(x)) {
-    if (required) input_error(sprintf("%s must not be NULL.", name))
+    if (required) input_error(sprintf("{.arg %s} must not be NULL.", name))
     return(NULL)
   }
   if (is.matrix(x) || is.data.frame(x) || length(x) != ncol(counts)) {
     abort_combatrefql("combatrefql_alignment_error",
-      sprintf("%s must be a vector with one value per sample.", name),
+      sprintf("{.arg %s} must be a vector with one value per sample, not %s values for %s samples.",
+        name, length(x), ncol(counts)),
       "*" = "Align it to {.code colnames(counts)}.", stage = "alignment")
   }
   nm <- names(x)
   if (!is.null(nm)) {
     if (anyNA(nm) || any(nm == "") || anyDuplicated(nm) || !setequal(nm, colnames(counts))) {
       abort_combatrefql("combatrefql_alignment_error",
-        sprintf("Names on %s do not uniquely match colnames(counts).", name),
+        sprintf("The names of {.arg %s} do not match {.code colnames(counts)}.", name),
         "*" = "Use the same sample identifiers; order may differ.", stage = "alignment")
     }
     x <- x[match(colnames(counts), nm)]
@@ -180,7 +185,7 @@ align_covariates <- function(x, counts) {
   if (nrow(x) != ncol(counts) || anyNA(x)) input_error("{.arg covariates} must have one complete row per sample.")
   if (!is.null(rownames(x))) {
     if (anyDuplicated(rownames(x)) || !setequal(rownames(x), colnames(counts))) {
-      abort_combatrefql("combatrefql_alignment_error", "Covariate row names do not match sample identifiers.", stage = "alignment")
+      abort_combatrefql("combatrefql_alignment_error", "The row names of {.arg covariates} do not match {.code colnames(counts)}.", stage = "alignment")
     }
     x <- x[match(colnames(counts), rownames(x)), , drop = FALSE]
   }

@@ -19,18 +19,9 @@ test_that("old API and plotting are absent", {
 test_that("fit and summary printing orient without replay", {
   z <- combatrefql_test_fixtures()[[1]]
   fit <- combat_ref_ql(z$counts, z$batch, z$group, reference = "1", verbose = FALSE)
-  out <- testthat::capture_messages(print(fit))
-  expect_match(paste(out, collapse="\n"), "(?s)ComBat-refQL fit.*Data.*Reference.*Outcome.*Confidence.*Runtime", perl=TRUE)
-  expect_equal(sum(grepl("Reference", out)), 1L)
-  sum_out <- testthat::capture_messages(print(summary(fit)))
-  expect_match(paste(sum_out, collapse="\n"), "(?s)Design.*Reference.*Batch adjustment.*Gene outcomes.*Correction confidence.*Runtime", perl=TRUE)
-  expect_false(any(grepl("edgeR model|Model-fitting pipeline|Timing", sum_out)))
-})
-
-test_that("reporter supports only Boolean verbosity", {
-  reporter <- new_reporter(TRUE)
-  output <- testthat::capture_messages(reporter$outcome(4, 2, 0))
-  expect_match(paste(output, collapse = "\n"),
-    "Adjusted 4 | Unchanged 2 | Failed 0", fixed = TRUE)
-  expect_length(testthat::capture_messages(new_reporter(FALSE)$outcome(4, 2, 0)), 0L)
+  out <- paste(testthat::capture_messages(print(fit)), collapse = "\n")
+  expect_match(out, "(?s)ComBat-refQL fit.*Reference.*Adjusted.*Corrections", perl = TRUE)
+  out <- paste(testthat::capture_messages(print(summary(fit))), collapse = "\n")
+  expect_match(out, "(?s)ComBat-refQL summary.*Reference.*Batches.*Model.*Runtime",
+    perl = TRUE)
 })

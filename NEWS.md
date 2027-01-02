@@ -4,8 +4,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Loading the package in an interactive session shows a small drawing. Scripts and
+  reports keep the single line.
+
 ### Changed
 
+- `combat_ref_ql()` shows each step while it runs, with its time, and then what to look
+  at: rounded values, genes without counts in some batch and low-confidence corrections.
+- Printing a fit or its summary is shorter. Warnings are shown in full, and the summary
+  has one table for all batches.
+- Error messages name the problem without the internal stage, which is still in the
+  `stage` field of the error.
 - The website is easier to read on phones and in dark mode, and figures open at full size.
 - Plots in the articles have descriptions for screen readers.
 - The home page links to the first steps and the benchmark at the top, and the page on
@@ -13,6 +24,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Covariates whose design columns get the same name, such as a factor `site` with level
+  `2` and a number `site2`, no longer switch off the added uncertainty. This needs a run
+  without `group`.
+- Printing the result of `combat_prepare()` or `combat_fit()` gives a short description
+  instead of the whole matrix.
+- The warning about batches with too few samples per group is kept in the result.
+- `autoplot()` gives a clear message when no gene could be adjusted.
 - The confidence page shows how often the scores of version 0.9.1.1 are right, and lists
   all warnings.
 

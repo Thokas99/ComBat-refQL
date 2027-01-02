@@ -99,3 +99,12 @@ test_that("autoplot does not mutate the fit", {
   expect_identical(fit@counts, counts)
   expect_identical(fit@diagnostics, diagnostics)
 })
+
+test_that("a result without any adjusted gene gives a clear message", {
+  z <- combatrefql_test_fixtures()[[1L]]
+  model <- combat_fit(combat_prepare(z$counts, z$batch, z$group), "1")
+  model$contrasts$posterior_delta[] <- NA_real_
+  expect_warning(fit <- combat_adjust(model), "failed for 4 genes")
+  expect_error(ggplot2::autoplot(fit, type = "corrections"), "No gene was adjusted",
+    class = "combatrefql_input_error")
+})
