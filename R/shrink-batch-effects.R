@@ -80,7 +80,7 @@ shrink_batch_effects <- function(fit, phi, batch, reference,
       reference_batch = reference, raw_delta = delta[, j],
       ql_variance = ql_variance, ql_se = sqrt(ql_variance),
       prior_mean = prior$mean[j], prior_variance = prior$covariance[j, j],
-      shrinkage_weight = pmin(pmax(1 - variance[, j] / ql_variance, 0), 1),
+      shrinkage_weight = pmax(1 - variance[, j] / ql_variance, 0),
       posterior_delta = estimate[, j], posterior_se = sqrt(variance[, j]),
       valid = valid, status = prior$status, stringsAsFactors = FALSE)
   })

@@ -6,9 +6,7 @@ test_that("autoplot dispatches for CombatRefQLFit", {
   expect_s3_class(overview, "patchwork")
   expect_s3_class(overview, "ggplot")
 
-  if ("autoplot" %in% getNamespaceExports("ggplot2")) {
-    expect_s3_class(ggplot2::autoplot(fit, type = "samples"), "ggplot")
-  }
+  expect_s3_class(ggplot2::autoplot(fit, type = "samples"), "ggplot")
 })
 
 test_that("individual diagnostic plots are regular ggplots", {

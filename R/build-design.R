@@ -1,3 +1,6 @@
+# Share of a term that batch explains from which the package warns.
+strong_overlap <- 0.8
+
 build_design <- function(batch, group = NULL, covariates = NULL) {
   data <- data.frame(batch = batch)
   rhs <- "0 + batch"
@@ -52,14 +55,14 @@ build_design <- function(batch, group = NULL, covariates = NULL) {
       }, numeric(1))
       score <- max(scores)
       term <- labels[assignment[index[1L]]]
-      strong <- score >= 0.8
+      strong <- score >= strong_overlap
       data.frame(term = term, columns = paste(colnames(design)[index], collapse = ","),
         batch_association = score, status = if (strong) "strong" else "ordinary",
         message = if (strong) sprintf("%s is strongly associated with batch (diagnostic R2 = %.3f).", term, score) else NA_character_,
         stringsAsFactors = FALSE)
     }))
   maximum <- if (nrow(entanglement)) max(entanglement$batch_association) else 0
-  if (maximum >= 0.8) warnings <- c(warnings,
+  if (maximum >= strong_overlap) warnings <- c(warnings,
     "The group or covariates overlap strongly with batch, so the corrections are less certain.")
   # What later analyses compare: the group, or all covariates without one.
   compared <- colnames(design)[if (is.null(group)) assignment > 1L else

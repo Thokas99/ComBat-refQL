@@ -19,8 +19,7 @@ combatrefql_test_fixtures <- function() {
         )
       ),
       batch = c(1, 1, 2, 2, 1, 1, 2, 2),
-      group = c("ctrl", "ctrl", "ctrl", "ctrl", "trt", "trt", "trt", "trt"),
-      expected_reference_batch = "1"
+      group = c("ctrl", "ctrl", "ctrl", "ctrl", "trt", "trt", "trt", "trt")
     ),
     character_unbalanced = list(
       counts = structure(
@@ -40,8 +39,7 @@ combatrefql_test_fixtures <- function() {
         )
       ),
       batch = c("batch_A", "batch_A", "batch_A", "batch_B", "batch_B", "batch_B", "batch_B"),
-      group = c("ctrl", "ctrl", "trt", "ctrl", "ctrl", "trt", "trt"),
-      expected_reference_batch = "batch_A"
+      group = c("ctrl", "ctrl", "trt", "ctrl", "ctrl", "trt", "trt")
     )
   )
 }

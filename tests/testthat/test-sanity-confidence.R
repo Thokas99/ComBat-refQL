@@ -116,7 +116,7 @@ test_that("gene confidence takes the first lowest-scoring correction", {
         gene = rep(genes[1:2], 2), confidence_score = scores,
         confidence_label = labels),
       make_batch_quality = function(...) NULL)
-    make_result_tables(list(), list(), NULL, list())$gene_status
+    make_result_tables(list(), list(), list())$gene_status
   }
   status <- tables(c(0.6, 0.8, 0.6, 0), c("first", "high", "second", "failed"))
   expect_equal(unname(status$confidence_score), c(0.6, 0, NA))

@@ -47,7 +47,7 @@ combat_prepare <- function(counts, batch, group = NULL, covariates = NULL,
   timer <- new_timer()
   prepared <- timer$run("preparation",
     prepare_inputs(counts, batch, group, covariates, fractional_counts))
-  prepared$dge <- timer$run("normalization", normalize_counts(prepared, "TMMwsp"))
+  prepared$dge <- timer$run("normalization", normalize_counts(prepared$counts))
   prepared$design <- build_design(prepared$batch, prepared$group,
     prepared$covariates)
   raise_warnings(prepared$design$warnings,
@@ -106,7 +106,7 @@ combat_adjust <- function(model) {
     model$dispersion$dispersion[match(prepared$batch, model$dispersion$batch)],
     model$uncertainty))
   tables <- timer$run("diagnostics", c(
-    make_result_tables(prepared, model, contrasts, transported),
+    make_result_tables(prepared, model, transported),
     list(pca = sample_pca(prepared$dge, transported$counts, prepared$batch,
       prepared$group))))
   timings <- rbind(model$timings, timer$table())

@@ -1,6 +1,6 @@
 make_gene_status <- function(counts, batch, keep, mapping_valid) {
-  zero_support <- vapply(levels(batch), function(x) rowSums(counts[, batch == x, drop = FALSE]) == 0, logical(nrow(counts)))
-  if (is.null(dim(zero_support))) zero_support <- matrix(zero_support, ncol = 1L)
+  zero_support <- vapply(levels(batch), function(x)
+    rowSums(counts[, batch == x, drop = FALSE]) == 0, logical(nrow(counts)))
   zero_labels <- stats::setNames(character(nrow(counts)), rownames(counts))
   for (j in seq_len(nlevels(batch))) {
     zero <- zero_support[, j]
@@ -63,17 +63,17 @@ make_outcomes <- function(gene_status) {
     proportion = genes / nrow(gene_status), stringsAsFactors = FALSE)
 }
 
-build_diagnostics <- function(selected, transported, timings, prepared, design,
-                              warnings, gene_status, pca, contrasts, dispersion,
-                              confidence, batch_quality) {
+build_diagnostics <- function(model, transported, timings, prepared, design,
+                              warnings, gene_status, pca, confidence,
+                              batch_quality) {
   list(
-    batches = selected$batches,
+    batches = model$batches,
     mapping = transported$mapping,
     mapping_failures = transported$failures,
     timing = timings,
     input = cbind(prepared$input,
       maximum_entanglement = design$maximum_entanglement,
-      entanglement_warning = design$maximum_entanglement >= 0.8),
+      entanglement_warning = design$maximum_entanglement >= strong_overlap),
     design_entanglement = design$entanglement,
     batch_quality = batch_quality,
     correction_confidence = confidence,
@@ -81,7 +81,7 @@ build_diagnostics <- function(selected, transported, timings, prepared, design,
     warnings = warnings,
     outcomes = make_outcomes(gene_status),
     pca = pca,
-    batch_contrasts = contrasts,
-    dispersion = dispersion
+    batch_contrasts = model$contrasts,
+    dispersion = model$dispersion
   )
 }

@@ -192,9 +192,8 @@ align_covariates <- function(x, counts) {
   x
 }
 
-normalize_counts <- function(inputs, method) {
-  edgeR::normLibSizes(edgeR::DGEList(inputs$counts), method = method)
-}
+normalize_counts <- function(counts)
+  edgeR::normLibSizes(edgeR::DGEList(counts), method = "TMMwsp")
 
 assess_support <- function(counts, batch) {
   supported <- Reduce(`&`, lapply(levels(batch), function(value) {

@@ -1,8 +1,8 @@
-make_result_tables <- function(prepared, selected, contrasts, transported) {
+make_result_tables <- function(prepared, model, transported) {
   gene_status <- make_gene_status(prepared$counts, prepared$batch, prepared$keep,
     transported$mapping_valid)
-  confidence <- make_correction_confidence(contrasts, transported,
-    prepared$batch, selected$reference)
+  confidence <- make_correction_confidence(model$contrasts, transported,
+    prepared$batch, model$reference)
   # match() keeps the first row per gene: the lowest score, ties in row order.
   ranked <- order(confidence$confidence_score)
   worst <- ranked[match(gene_status$gene, confidence$gene[ranked])]
@@ -57,9 +57,8 @@ build_combatrefql_result <- function(prepared, model, transported, tables,
       residual_df = design$residual_df,
       condition_number = design$condition_number),
     design_matrix = design$matrix)
-  diagnostics <- build_diagnostics(model, transported, timings,
-    prepared, design, warnings, gene_status, tables$pca, model$contrasts,
-    dispersion, confidence, batch_quality)
+  diagnostics <- build_diagnostics(model, transported, timings, prepared,
+    design, warnings, gene_status, tables$pca, confidence, batch_quality)
   CombatRefQLFit(counts = transported$counts, specification = specification,
     samples = samples, gene_status = gene_status, diagnostics = diagnostics,
     call = call, model = model_table)
