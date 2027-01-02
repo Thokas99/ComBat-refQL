@@ -4,11 +4,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Changed
+## combatrefql [0.9.2.1] (2027-01-02)
 
-- The shares of batch and group before and after, in the summary and in the sample plot,
-  are now on one scale: both are out of the variation before adjustment. Until now each
-  was out of its own total, so the group share seemed to grow.
+The shares of batch and group before and after adjustment can now be compared. Adjusted
+counts are the same as in 0.9.2.
+
+### Fixed
+
+- The shares in the summary and in the sample plot are on one scale: both are out of the
+  variation before adjustment. Until now each was out of its own total, so the group share
+  seemed to grow.
 - These shares and the sample plot use only the adjusted genes. A few genes that could
   not be adjusted could make a good adjustment look poor.
 
@@ -356,7 +361,8 @@ false discoveries.
 - Validation on the GFRN and NASA GeneLab data.
 - Getting-started, method and validation articles, and the package website.
 
-[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.2.1...HEAD
+[0.9.2.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.2...v0.9.2.1
 [0.9.2]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.1.1...v0.9.2
 [0.9.1.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.1...v0.9.1.1
 [0.9.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.0...v0.9.1

@@ -40,7 +40,7 @@ Afterwards, batches should mix and groups should stay apart.
 
 The panel titles give the share of the variation that only batch, or only group,
 explains, in both panels out of the variation before adjustment. The batch share should
-drop and the group share should stay about the same.
+drop and the group share should not.
 
 The lines join the same group across batches, here the GFP controls. These samples
 differ only by batch, so they should come together. Each panel has its own scale.

@@ -23,34 +23,33 @@ test_that("individual diagnostic plots are regular ggplots", {
 })
 
 test_that("the sample plot shows whether batch or group dominates", {
-  set.seed(5)
-  batch <- rep(c("A", "B"), each = 6L)
-  group <- rep(c("x", "y"), 6L)
-  mu <- exp(3 + outer(stats::rnorm(300), batch == "B") +
-    outer(stats::rnorm(300, sd = 0.5), group == "y"))
-  counts <- matrix(stats::rnbinom(length(mu), mu = mu, size = 10), 300,
-    dimnames = list(paste0("g", 1:300), paste0("s", 1:12)))
-  fit <- combat_ref_ql(counts, batch, group, verbose = FALSE)
+  gfrn <- readRDS(system.file("extdata", "gfrn-vignette.rds", package = "combatrefql"))
+  counts <- gfrn$counts
+  fit <- combat_ref_ql(counts, gfrn$batch, gfrn$group, verbose = FALSE)
   pca <- fit@diagnostics$pca
   before <- pca[pca$stage == "Before", ][1L, ]
   after <- pca[pca$stage == "After", ][1L, ]
   expect_identical(pca$sample, rep(colnames(counts), 2L))
   expect_gt(before$batch_share, 0.4)
-  expect_lt(after$batch_share, 0.1)
+  expect_lt(after$batch_share, 0.05)
   # Both stages are on the scale of the variation before: the group keeps its share.
-  expect_equal(after$group_share, before$group_share, tolerance = 0.1)
+  expect_lt(abs(after$group_share - before$group_share), 0.01)
 
-  # Genes that cannot be adjusted do not change what is shown about the others.
-  empty <- rbind(counts, matrix(rep(c(0L, 5000L), each = 6L), 5L, 12L, byrow = TRUE,
-    dimnames = list(paste0("z", 1:5), colnames(counts))))
-  fit <- combat_ref_ql(empty, batch, group, verbose = FALSE)
-  expect_equal(sum(fit@gene_status$status == "unsupported"), 5L)
-  pca <- fit@diagnostics$pca
-  expect_lt(pca$batch_share[pca$stage == "After"][1L], 0.1)
-  one <- sample_pca(counts[1:3, ], counts[1:3, ], batch, group, c(TRUE, FALSE, FALSE))
+  # Genes that kept their counts do not change what is shown about the others.
+  adjusted <- seq_len(nrow(counts)) > 50L
+  mixed <- fit@counts
+  mixed[!adjusted, ] <- counts[!adjusted, ]
+  shares <- function(adjusted) {
+    pca <- sample_pca(counts, mixed, gfrn$batch, gfrn$group, adjusted)
+    pca$batch_share[match("After", pca$stage)]
+  }
+  expect_lt(shares(adjusted), 0.05)
+  expect_gt(shares(rep(TRUE, nrow(counts))), shares(adjusted))
+  one <- sample_pca(counts, mixed, gfrn$batch, gfrn$group,
+    seq_len(nrow(counts)) == 51L)
   expect_true(all(one$PC2 == 0))
 
-  alone <- combat_ref_ql(counts, batch, verbose = FALSE)
+  alone <- combat_ref_ql(counts, gfrn$batch, verbose = FALSE)
   expect_true(all(is.na(alone@diagnostics$pca$group_share)))
   expect_no_warning(ggplot2::ggplot_build(
     ggplot2::autoplot(alone, type = "samples")))

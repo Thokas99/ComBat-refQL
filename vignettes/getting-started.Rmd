@@ -36,7 +36,7 @@ fit
 
 The first lines show how much of the differences between samples batch alone and group
 alone explain, before and after on the same scale. The batch share should drop and the
-group share should stay about the same.
+group share should not.
 
 The package chose the reference batch. Use `reference = "batch_name"` to choose
 it yourself. Either way, its counts are returned unchanged.
