@@ -42,10 +42,32 @@ fit <- combat_ref_ql(gfrn$counts,
 
 # adjusted counts
 fit@counts
-# what was changed
-summary(fit)
 # before and after, and which genes to check
 ggplot2::autoplot(fit)
+# statistics of the batches and the model
+summary(fit)
+```
+
+Each run ends with what it achieved and what to do next:
+
+```text
+── Summary ──────────────────────────────────────────────── 0.4 s ──
+Differences between samples explained by batch alone and by group
+alone
+        Before                         After
+Batch   ━━━━━━━━━━━━━ 53%              ━━━ 12%
+Group   ━ 2%                           ━━━ 12%
+
+✔ Adjusted 1000 of 1000 genes to batch 3, whose counts are
+unchanged
+
+── Next ────────────────────────────────────────────────────────────
+• Clustering, heatmaps, PCA or machine learning: use the adjusted
+  counts, `fit@counts`
+• Differential expression: use the original counts, with batch in
+  the model
+• Plots: `ggplot2::autoplot(fit)`
+• Details: `summary(fit)`
 ```
 
 Give it raw counts, with genes in rows and samples in columns. The least variable

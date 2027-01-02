@@ -48,10 +48,11 @@ main {
   // !important: the syntax theme sets its own background.
   pre { background: var(--code-bg) !important; border: 0; padding: 0.875rem 1rem; line-height: 1.5; margin-bottom: 1.25rem; }
   pre code { font-size: 0.8rem; }
-  // Upright output, and grey instead of the console's pale cyan rules.
+  // Upright output, and grey instead of the console's pale cyan rules. Blue is readable in dark mode.
   pre .co { font-style: normal !important; color: var(--bs-secondary-color) !important; }
   pre span[style*="#00BBBB"] { color: var(--bs-secondary-color) !important; }
   pre span[style*="#00BB00"] { color: var(--console-green) !important; }
+  pre span[style*="#0000BB"] { color: var(--bs-link-color) !important; }
   table code { white-space: normal; overflow-wrap: anywhere; }
   :not(pre) > code { font-size: 0.875em; color: inherit; background: var(--code-bg); }
   :not(pre) > code a:any-link, a:any-link > code { color: var(--bs-link-color); }

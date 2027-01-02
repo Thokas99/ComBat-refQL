@@ -4,18 +4,26 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## combatrefql [0.9.2] (2027-01-02)
+
+Each run now shows what it is doing, what it achieved and what to do next. Adjusted
+counts are the same as in 0.9.1.1, except in the rare case described first under Fixed.
+
 ### Added
 
+- A run ends with a summary: how much of the differences between samples batch alone and
+  group alone explain before and after, how many genes were adjusted, and which counts to use
+  for what.
+- `combat_prepare()`, `combat_fit()` and `combat_adjust()` show their steps too. They have
+  a new argument `verbose`, which is `TRUE` by default.
 - Loading the package in an interactive session shows a small drawing. Scripts and
   reports keep the single line.
 
 ### Changed
 
-- Each step shows while it runs, with its time, and a run ends with how much of the
-  differences between samples batch and group explain before and after, what happened to
-  the genes and what to do next. `combat_prepare()`, `combat_fit()` and `combat_adjust()`
-  show their steps too, and take `verbose`.
-- Printing shows the same result, `summary(fit)` adds the statistics with a bar per batch.
+- Each step shows while it runs, and then its result and time.
+- Printing a fit shows the same summary. `summary(fit)` adds the statistics, with a bar
+  for the variability of each batch. Warnings are shown in full.
 - Error messages name the problem without the internal stage, which is still in the
   `stage` field of the error.
 - The website is easier to read on phones and in dark mode, and figures open at full size.
@@ -32,8 +40,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   instead of the whole matrix.
 - The warning about batches with too few samples per group is kept in the result.
 - `autoplot()` gives a clear message when no gene could be adjusted.
-- The confidence page shows how often the scores of version 0.9.1.1 are right, and lists
-  all warnings.
+- A matrix or data frame given as `batch` or `group` gets an error that says what is wrong.
+- The confidence page shows how often the scores are right, and lists all warnings.
 
 ## combatrefql [0.9.1.1] (2027-01-02)
 
@@ -340,7 +348,8 @@ false discoveries.
 - Validation on the GFRN and NASA GeneLab data.
 - Getting-started, method and validation articles, and the package website.
 
-[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.1.1...HEAD
+[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.1.1...v0.9.2
 [0.9.1.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.1...v0.9.1.1
 [0.9.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.1...v0.9.0
