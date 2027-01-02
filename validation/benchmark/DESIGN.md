@@ -269,3 +269,9 @@ Before the first scored run:
   C and D libraries. This is the only use of scored libraries in the truth.
 - Development truth check: 0.998 against C and D within sites, 0.948 against
   TaqMan.
+
+After the second freeze, before any method was scored on the second final data:
+
+- The check against TaqMan stopped because one gene has no counts in one of the
+  samples. It now adds 0.001 per million, as the check against C and D does. The
+  second truth check gives 0.984 and 0.948.

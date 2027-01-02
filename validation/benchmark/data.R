@@ -76,8 +76,8 @@ check_truth <- function(data, truth) {
   ratio <- function(x, y) log2(rowMeans(x) / rowMeans(y))
   value <- function(sample) taqman[known, paste0(sample, 1:4, "_value")]
   sites <- unique(data$site)
-  ab <- ratio(sapply(sites, function(s) seqc_mean(data, s, "A")),
-    sapply(sites, function(s) seqc_mean(data, s, "B")))
+  ab <- ratio(sapply(sites, function(s) seqc_mean(data, s, "A")) + 1e-3,
+    sapply(sites, function(s) seqc_mean(data, s, "B")) + 1e-3)
   result <- c(mixtures = stats::cor(truth[use], seen[use]),
     taqman = stats::cor(ab[row[known]], ratio(value("A"), value("B"))))
   if (any(result < 0.9)) stop("The mixture truth failed its check: ",
