@@ -220,6 +220,45 @@ File layout inside `validation/benchmark/`, helper functions, the figure's form,
 seeds (recorded) and how work is split. The development run should take minutes,
 not hours, on four cores.
 
+## Second final test
+
+Written before the data was opened. Until then only file names, column names,
+sample labels and table sizes had been read.
+
+| Dataset | Batches | Used for |
+|:--|:--|:--|
+| SEQC, SOLiD sites NWU, PSU, SQW | site | fold changes |
+| Healthy whole blood: GSE72509 (18), GSE107991 (12), GSE112057 (12) | study | planted and null |
+
+- The SOLiD sites have the same layout as the Illumina sites used before. Loading,
+  truth and truth check are unchanged. The other SOLiD site, LIV, has one library
+  per sample and is left out.
+- The blood samples are all those labelled healthy or control by the three
+  studies, in counts that NCBI made with one pipeline.
+- The Quartet samples were the first choice, but the count file (OMIX002254) was no
+  longer at its address.
+- Draws, seeds, levels, methods, scores and time limit are those of the first final
+  test. Version 0.8.1 is added as a method.
+
+**Is ComBat-refQL better than ComBat-ref?** The same 15 comparisons as before, with
+edgeR quasi-likelihood. Every one is published.
+
+**Is it as good as version 0.8.1?** It replaces 0.8.1 only if, at each of the first
+three levels, in averages over draws with edgeR quasi-likelihood:
+
+- both fold-change errors are at most 2% higher;
+- the real false discovery rate is at most 1 percentage point higher;
+- power is at most 1 percentage point lower;
+- false alarms are at most 10% or 5 genes higher, whichever is more;
+
+and it wins more of the 15 comparisons with ComBat-ref than it loses.
+
+**Is it as fast as ComBat-ref?** `time.R` runs both on the blood data, in turns, on
+one core. It is as fast if its median time is not higher.
+
+Limits to state: the RNA samples are the same as at the other SEQC sites, and the
+libraries are technical replicates.
+
 ## Change log
 
 Before the first scored run:

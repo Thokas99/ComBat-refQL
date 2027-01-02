@@ -15,6 +15,27 @@ housekeeping_genes <- function() {
   trimws(utils::read.delim(path, header = FALSE)[[1]])
 }
 
+# Runs a released version of this package in an R process of its own. Its seconds
+# include starting R and loading the package.
+earlier_version <- function(tag) {
+  path <- file.path("validation/.cache/versions", tag)
+  if (!file.exists(file.path(path, "DESCRIPTION"))) {
+    dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    stopifnot(system(sprintf("git archive %s | tar -x -C %s", tag, path)) == 0)
+  }
+  function(d) {
+    file <- tempfile(fileext = ".rds")
+    on.exit(unlink(file))
+    saveRDS(d, file)
+    code <- sprintf(paste("pkgload::load_all('%s', quiet = TRUE); d <- readRDS('%s');",
+      "saveRDS(combat_ref_ql(d$counts, d$batch, d$group, verbose = FALSE)@counts, '%s')"),
+      path, file, file)
+    if (system2(file.path(R.home("bin"), "Rscript"), c("-e", shQuote(code)),
+      stdout = FALSE, stderr = FALSE) != 0) stop(tag, " gave no result")
+    list(counts = readRDS(file))
+  }
+}
+
 # Each method takes a draw and returns `counts`, `log`, or counts with a `model`.
 load_methods <- function() {
   ref <- pinned_source("xiaoyu12/Combat-ref",

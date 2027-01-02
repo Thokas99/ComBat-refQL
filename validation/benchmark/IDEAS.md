@@ -236,3 +236,39 @@ method, including ours, 180 seconds per draw. A method that needs longer is
 recorded as refused for that draw. This was decided before any final score was
 looked at. No method changed, and the new runner gives the same scores on two
 draws that had already finished, so those 38 draws were kept.
+
+## 8. One dispersion per batch (30 draws)
+
+Each batch now has one negative-binomial dispersion for all genes, and gene
+differences are left to the quasi-likelihood dispersion. ComBat-ref also uses one
+dispersion per batch. This takes most of the work out of the method. Tested with
+edgeR quasi-likelihood against version 0.8:
+
+| | Balanced | Lopsided | Nearly tangled |
+|:--|--:|--:|--:|
+| Mixture error: 0.8 | 0.109 | 0.113 | 0.155 |
+| Now | 0.109 | 0.114 | 0.155 |
+| Planted error: 0.8 | 0.112 | 0.114 | 0.200 |
+| Now | 0.111 | 0.114 | 0.204 |
+| False discovery rate: 0.8 | 0.031 | 0.029 | 0.063 |
+| Now | 0.030 | 0.028 | 0.068 |
+| Power: 0.8 | 0.970 | 0.969 | 0.928 |
+| Now | 0.971 | 0.971 | 0.925 |
+| False alarms, genes: 0.8 | 0.0 | 0.0 | 6.9 |
+| Now | 0.0 | 0.0 | 8.4 |
+
+None of the averages over the three levels differs by more than two standard
+errors, except the slopes, by less than 0.001, and the batch left, 0.923 against
+0.915 (1 is best).
+
+On the whole GFRN and NASA data, one core, median of seven runs in turns: 2.06 and
+1.94 seconds, ComBat-ref 2.33 and 2.39.
+
+Limit: in simulations with extreme noise (dispersion 2) the false discovery rate
+was 0.17, with 0.8.1 0.11. Both find almost nothing there (power 0.002 and 0.003).
+
+## Second freeze
+
+The method is frozen in the commit that adds this section. Its final test uses data
+that no version has been scored on. `DESIGN.md` describes the test under "Second
+final test".

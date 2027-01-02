@@ -1,4 +1,4 @@
-# Rscript validation/benchmark/run.R check|development|final [--open-final]
+# Rscript validation/benchmark/run.R check|development|final|second [--open-final]
 # Finished draws are kept in validation/.cache/benchmark/, so an interrupted run
 # continues. Delete that folder after changing a method.
 devtools::load_all(".", quiet = TRUE)
@@ -10,14 +10,16 @@ for (file in c("score", "check", "data", "methods"))
   source(file.path("validation/benchmark", paste0(file, ".R")))
 
 arguments <- commandArgs(TRUE)
-role <- match.arg(arguments[1], c("check", "development", "final"))
+role <- match.arg(arguments[1], c("check", "development", "final", "second"))
 run_check()
 if (role == "check") quit()
-if (role == "final" && !"--open-final" %in% arguments)
+if (role %in% c("final", "second") && !"--open-final" %in% arguments)
   stop("The final data is opened once, when the new method is frozen. ",
     "See the rules in validation/benchmark/DESIGN.md.")
 
 methods <- load_methods()
+if (role == "second")
+  methods <- append(methods, list("ComBat-refQL 0.8.1" = earlier_version("v0.8.1")), 1)
 seqc <- load_seqc(sites[[role]])
 truth <- truth_seqc(seqc)
 message("truth check: ", paste(names(check_truth(seqc, truth)),

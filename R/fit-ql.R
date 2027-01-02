@@ -1,7 +1,8 @@
-fit_ql_model <- function(dge, design, dispersion = NULL, nthreads = 1L) {
+fit_ql_model <- function(dge, design, dispersion, nthreads = 1L, start = NULL) {
   fit <- tryCatch(
     edgeR::glmQLFit(dge, design, dispersion = dispersion, robust = TRUE,
-      abundance.trend = TRUE, legacy = FALSE, nthreads = nthreads),
+      abundance.trend = TRUE, legacy = TRUE, nthreads = nthreads,
+      prior.count = 0, start = start),
     error = function(error) abort_combatrefql("combatrefql_ql_error",
       sprintf("edgeR quasi-likelihood fitting failed: %s", conditionMessage(error)),
       "*" = "Check replication, design rank, and count scale.", stage = "ql_fit")

@@ -180,6 +180,5 @@ working_weights <- function(fit, dispersion) {
     nrow(mu), ncol(mu))
   prior_weights <- if (is.null(fit$weights)) 1 else as.matrix(fit$weights)
   # A group without counts would leave its genes without any information.
-  pmax(prior_weights * mu /
-    (1 + dispersion / as.numeric(fit$average.ql.dispersion) * mu), 1e-4)
+  pmax(prior_weights * mu / (1 + dispersion * mu), 1e-4)
 }

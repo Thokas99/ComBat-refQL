@@ -73,13 +73,16 @@ combat_fit <- function(prepared, reference = NULL, nthreads = 1L) {
 
   supported <- prepared$dge[prepared$keep, , keep.lib.sizes = TRUE]
   dispersion <- timer$run("dispersion", {
-    gene <- estimate_gene_dispersion(supported, design, nthreads)
+    # The means barely depend on the dispersion, so any usual value will do.
+    preliminary <- edgeR::glmFit(supported, design, dispersion = 0.05,
+      prior.count = 0, nthreads = nthreads)
     estimate_batch_dispersion(supported, batch, selected$reference,
-      gene$dispersion, gene$fitted, effective_residual_information(design,
-        batch, gene$fitted, gene$dispersion))
+      preliminary$fitted.values, effective_residual_information(design, batch,
+        preliminary$fitted.values, 0.05))
   })
   fit <- timer$run("final_ql_fit",
-    fit_ql_model(supported, design, dispersion$dispersion, nthreads))
+    fit_ql_model(supported, design, dispersion$dispersion, nthreads,
+      preliminary$coefficients))
   moderated <- timer$run("contrast_moderation",
     shrink_batch_effects(fit, dispersion$dispersion, batch, selected$reference,
       prepared$design$compared))

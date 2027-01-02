@@ -60,7 +60,7 @@ map_counts <- function(counts, keep, batch, reference, fit, contrasts,
     gain <- ((wanted - start) / (reached - start))[active]
     gain[!is.finite(gain) | gain <= 0] <- 1
     updated <- pmin(sqrt(1 + (factor[active]^2 - 1) * gain), 10)
-    moving <- abs(updated / factor[active] - 1) >= 1e-3
+    moving <- abs(updated / factor[active] - 1) >= 1e-2
     factor[active] <- updated
     again <- spread_counts(relative, within, factor, groups, active)
     spread[active, ] <- again

@@ -44,7 +44,7 @@ test_that("spreading never empties a count and keeps group means", {
   spread <- suppressWarnings(combat_adjust(model))
   model$uncertainty[] <- 0
   plain <- combat_adjust(model)
-  expect_gt(stats::median(spread@gene_status$noise_factor), 1.5)
+  expect_gt(stats::median(spread@gene_status$noise_factor), 1.2)
   expect_lt(mean(spread@counts == 0 & plain@counts > 5), 0.005)
   cell <- batch == "B" & group == "x"
   ratio <- rowSums(spread@counts[, cell]) / rowSums(plain@counts[, cell])

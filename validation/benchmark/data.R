@@ -1,7 +1,8 @@
 levels_of_overlap <- list(balanced = c(1/2, 1/2, 1/2), lopsided = c(3/4, 1/4, 1/2),
   nearly_tangled = c(1, 0, 1/2), fully_tangled = c(1, 0, 1))
 
-sites <- list(development = c("AGR", "CNL", "MAY"), final = c("BGI", "COH", "NVS"))
+sites <- list(development = c("AGR", "CNL", "MAY"), final = c("BGI", "COH", "NVS"),
+  second = c("NWU", "PSU", "SQW"))
 
 seqc_file <- function(name) {
   folder <- "validation/.cache/seqc"
@@ -19,8 +20,9 @@ seqc_file <- function(name) {
 # One column per library: lanes and flow cells are summed. Library 5 was
 # prepared by the vendor, not by the site.
 load_seqc <- function(sites) {
-  tables <- lapply(sites, function(site)
-    seqc_file(paste0("ILM_refseq_gene_", site, ".rda")))
+  # The sites of the second final test used SOLiD sequencers, the others Illumina.
+  platform <- ifelse(sites %in% c("NWU", "PSU", "SQW"), "LIF", "ILM")
+  tables <- lapply(paste0(platform, "_refseq_gene_", sites, ".rda"), seqc_file)
   keep <- !as.logical(tables[[1]]$IsERCC)
   counts <- lapply(tables, function(table) {
     stopifnot(identical(table$EntrezID, tables[[1]]$EntrezID))
@@ -121,7 +123,34 @@ draw_seqc <- function(data, truth, level, i) {
     thin(data$counts[, extra], 2e7), data$symbol)
 }
 
+# Whole blood of healthy people from three studies, counted by NCBI with one
+# pipeline. The study is the batch.
+load_blood <- function() {
+  healthy <- c(GSE72509 = "disease status: healthy", GSE107991 = "group: Control",
+    GSE112057 = "disease state (diagnosis): Control")
+  geo <- function(study, folder, file) download_cached(
+    sprintf("https://ftp.ncbi.nlm.nih.gov/geo/%s/%snnn/%s", folder,
+      sub("...$", "", study), file), file.path("validation/.cache/blood", basename(file)))
+  counts <- lapply(names(healthy), function(study) {
+    lines <- readLines(geo(study, "series",
+      sprintf("%s/matrix/%s_series_matrix.txt.gz", study, study)))
+    fields <- function(key) lapply(strsplit(grep(key, lines, value = TRUE), "\t"),
+      function(x) gsub('"', "", x[-1]))
+    chosen <- Reduce(`|`, lapply(fields("^!Sample_characteristics"), `==`,
+      healthy[[study]]))
+    table <- utils::read.delim(geo(study, "rnaseq_counts",
+      paste0(study, "_raw_counts_GRCh38.p13_NCBI.tsv.gz")), row.names = 1)
+    as.matrix(table[fields("^!Sample_geo_accession")[[1]][chosen]])
+  })
+  stopifnot(vapply(counts, ncol, 1L) == c(18, 12, 12),
+    identical(rownames(counts[[1]]), rownames(counts[[2]])),
+    identical(rownames(counts[[1]]), rownames(counts[[3]])))
+  list(counts = do.call(cbind, counts),
+    batch = rep(names(healthy), vapply(counts, ncol, 1L)))
+}
+
 load_controls <- function(role) {
+  if (role == "second") return(load_blood())
   data <- if (role == "development") load_gfrn() else load_nasa()
   chosen <- data$group == if (role == "development") "gfp" else "GC"
   counts <- unname(data$counts[, chosen])
