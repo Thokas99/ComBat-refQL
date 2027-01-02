@@ -1,4 +1,4 @@
-# Rscript validation/benchmark/run.R check|development|final|second [--open-final]
+# Rscript validation/benchmark/run.R check|development|final|second|third [--open-final]
 # Finished draws are kept in validation/.cache/benchmark/, so an interrupted run
 # continues. Delete that folder after changing a method.
 devtools::load_all(".", quiet = TRUE)
@@ -10,20 +10,28 @@ for (file in c("score", "check", "data", "methods"))
   source(file.path("validation/benchmark", paste0(file, ".R")))
 
 arguments <- commandArgs(TRUE)
-role <- match.arg(arguments[1], c("check", "development", "final", "second"))
+role <- match.arg(arguments[1], c("check", "development", "final", "second",
+  "third"))
 run_check()
 if (role == "check") quit()
-if (role %in% c("final", "second") && !"--open-final" %in% arguments)
+if (role %in% c("final", "second", "third") && !"--open-final" %in% arguments)
   stop("The final data is opened once, when the new method is frozen. ",
     "See the rules in validation/benchmark/DESIGN.md.")
 
 methods <- load_methods()
-if (role == "second")
+if (role %in% c("second", "third"))
   methods <- append(methods, list("ComBat-refQL 0.8.1" = earlier_version("v0.8.1")), 1)
-seqc <- load_seqc(sites[[role]])
-truth <- truth_seqc(seqc)
-message("truth check: ", paste(names(check_truth(seqc, truth)),
-  round(check_truth(seqc, truth), 3), collapse = ", "))
+if (role == "third") {
+  reference_rna <- load_abrf()
+  truth <- truth_abrf(reference_rna)
+  draw_reference <- draw_abrf
+} else {
+  reference_rna <- load_seqc(sites[[role]])
+  truth <- truth_seqc(reference_rna)
+  message("truth check: ", paste(names(check_truth(reference_rna, truth)),
+    round(check_truth(reference_rna, truth), 3), collapse = ", "))
+  draw_reference <- draw_seqc
+}
 controls <- load_controls(role)
 
 plan <- expand.grid(test = c("mixture", "planted", "noise"),
@@ -38,7 +46,8 @@ time_limit <- 180
 run_draw <- function(test, level, i) {
   # Planted and noise draws share a seed, so they share the split.
   set.seed(1000 * match(level, names(levels_of_overlap)) + i)
-  draw <- if (test == "mixture") draw_seqc(seqc, truth, level, i) else
+  draw <- if (test == "mixture")
+    draw_reference(reference_rna, truth, level, i) else
     draw_planted(controls, level, i, test == "planted")
   rows <- lapply(names(methods), function(name) {
     # A separate process, because R cannot interrupt a loop in compiled code.

@@ -123,34 +123,100 @@ draw_seqc <- function(data, truth, level, i) {
     thin(data$counts[, extra], 2e7), data$symbol)
 }
 
-# Whole blood of healthy people from three studies, counted by NCBI with one
-# pipeline. The study is the batch.
-load_blood <- function() {
-  healthy <- c(GSE72509 = "disease status: healthy", GSE107991 = "group: Control",
-    GSE112057 = "disease state (diagnosis): Control")
-  geo <- function(study, folder, file) download_cached(
-    sprintf("https://ftp.ncbi.nlm.nih.gov/geo/%s/%snnn/%s", folder,
-      sub("...$", "", study), file), file.path("validation/.cache/blood", basename(file)))
-  counts <- lapply(names(healthy), function(study) {
+# Counts that NCBI made with one pipeline, for the samples of each study that have
+# all the labels in `labels`. The study is the batch.
+load_geo <- function(labels, folder, samples, most = Inf) {
+  geo <- function(study, kind, file) download_cached(
+    sprintf("https://ftp.ncbi.nlm.nih.gov/geo/%s/%snnn/%s", kind,
+      sub("...$", "", study), file),
+    file.path("validation/.cache", folder, basename(file)))
+  counts <- lapply(names(labels), function(study) {
     lines <- readLines(geo(study, "series",
       sprintf("%s/matrix/%s_series_matrix.txt.gz", study, study)))
     fields <- function(key) lapply(strsplit(grep(key, lines, value = TRUE), "\t"),
       function(x) gsub('"', "", x[-1]))
-    chosen <- Reduce(`|`, lapply(fields("^!Sample_characteristics"), `==`,
-      healthy[[study]]))
+    described <- fields("^!Sample_characteristics")
+    chosen <- Reduce(`&`, lapply(labels[[study]], function(label)
+      Reduce(`|`, lapply(described, `==`, label))))
     table <- utils::read.delim(geo(study, "rnaseq_counts",
       paste0(study, "_raw_counts_GRCh38.p13_NCBI.tsv.gz")), row.names = 1)
-    as.matrix(table[fields("^!Sample_geo_accession")[[1]][chosen]])
+    names <- intersect(fields("^!Sample_geo_accession")[[1]][chosen], names(table))
+    as.matrix(table[utils::head(names, most)])
   })
-  stopifnot(vapply(counts, ncol, 1L) == c(18, 12, 12),
+  stopifnot(vapply(counts, ncol, 1L) == samples,
     identical(rownames(counts[[1]]), rownames(counts[[2]])),
     identical(rownames(counts[[1]]), rownames(counts[[3]])))
-  list(counts = do.call(cbind, counts),
-    batch = rep(names(healthy), vapply(counts, ncol, 1L)))
+  list(counts = do.call(cbind, counts), batch = rep(names(labels), samples))
+}
+
+# Whole blood of healthy people.
+load_blood <- function() load_geo(list(GSE72509 = "disease status: healthy",
+  GSE107991 = "group: Control", GSE112057 = "disease state (diagnosis): Control"),
+  "blood", c(18, 12, 12))
+
+# Resting thigh muscle of healthy men: the first 20 of each study.
+load_muscle <- function() load_geo(list(GSE164471 = "gender: M",
+  GSE175495 = c("tissue: Vastus lateralis skeletal muscle, dominant leg",
+    "sample type: Untreated, rested healthy human sample"),
+  GSE111016 = "sarcopenia status: no"), "muscle", c(20, 20, 20), 20)
+
+# The ABRF study: reference RNA A and B from three kinds of libraries. The truth is
+# log2 A/B by TaqMan, for the genes it detects in all eight runs.
+load_abrf <- function() {
+  table <- utils::read.table(download_cached(paste0("https://ftp.ncbi.nlm.nih.gov/",
+    "geo/series/GSE48nnn/GSE48035/suppl/GSE48035_ILMN.counts.txt.gz"),
+    "validation/.cache/abrf/GSE48035_ILMN.counts.txt.gz"), header = TRUE,
+    check.names = FALSE)
+  label <- regmatches(names(table),
+    regexec("^ABRF-ILMN-(RNA|RIBO|L)-([AB])-[1-4]$", names(table)))
+  chosen <- lengths(label) == 3
+  symbol <- sub("^.*!", "", rownames(table))
+  list(counts = as.matrix(table[chosen]), symbol = symbol,
+    batch = vapply(label[chosen], `[`, "", 2),
+    sample = vapply(label[chosen], `[`, "", 3))
+}
+
+truth_abrf <- function(data) {
+  taqman <- seqc_file("taqman.rda")
+  detected <- rowSums(taqman[, grepl("^[AB][1-4]_detection", names(taqman))] == "P") == 8
+  taqman <- taqman[detected & !duplicated(taqman$Symbol), ]
+  ratio <- log2(rowMeans(taqman[paste0("A", 1:4, "_value")]) /
+    rowMeans(taqman[paste0("B", 1:4, "_value")]))
+  truth <- unname(ratio[match(data$symbol, taqman$Symbol)])
+  truth[duplicated(data$symbol)] <- NA
+  seen <- vapply(unique(data$batch), function(batch) {
+    mean <- function(sample) {
+      counts <- data$counts[, data$batch == batch & data$sample == sample]
+      rowMeans(sweep(counts, 2, colSums(counts), "/")) * 1e6
+    }
+    log2((mean("A") + 1e-3) / (mean("B") + 1e-3))
+  }, truth)
+  use <- !is.na(truth) & rowMeans(data$counts) >= 10
+  found <- stats::cor(rowMeans(seen)[use], truth[use])
+  message("truth check: taqman ", round(found, 3), ", ", sum(use), " genes")
+  if (found < 0.9) stop("The TaqMan truth failed its check.")
+  truth
+}
+
+# Group 1 is sample A and group 2 is sample B. One kind of library has only three
+# of each, so its pure batches have three samples instead of four.
+draw_abrf <- function(data, truth, level, i) {
+  share <- shares(level, i)
+  batches <- unique(data$batch)
+  chosen <- unlist(lapply(1:3, function(k) {
+    pick <- function(sample, n) {
+      found <- which(data$batch == batches[k] & data$sample == sample)
+      found[sample.int(length(found), min(n, length(found)))]
+    }
+    c(pick("A", 4 * share[k]), pick("B", 4 - 4 * share[k]))
+  }))
+  finish_draw(thin(data$counts[, chosen], 2e7), data$batch[chosen],
+    ifelse(data$sample[chosen] == "A", "1", "2"), truth, "mixture")
 }
 
 load_controls <- function(role) {
   if (role == "second") return(load_blood())
+  if (role == "third") return(load_muscle())
   data <- if (role == "development") load_gfrn() else load_nasa()
   chosen <- data$group == if (role == "development") "gfp" else "GC"
   counts <- unname(data$counts[, chosen])

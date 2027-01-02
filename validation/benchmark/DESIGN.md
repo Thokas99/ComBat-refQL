@@ -259,6 +259,39 @@ one core. It is as fast if its median time is not higher.
 Limits to state: the RNA samples are the same as at the other SEQC sites, and the
 libraries are technical replicates.
 
+## Third final test
+
+Written before the data was opened. Until then only file names, labels, gene names
+and sizes had been read. The method is the one in `R/` of the commit that adds this
+section. All data of the earlier tests was used to develop it.
+
+| Dataset | Batches | Used for |
+|:--|:--|:--|
+| ABRF study, GSE48035: RNA samples A and B, 4 + 4, 4 + 4 and 3 + 3 libraries | kind of library: `RNA` (poly-A), `RIBO` (ribosome-depleted), `L` | fold changes |
+| Resting thigh muscle of healthy men: GSE164471, GSE175495, GSE111016, 20 each | study | planted and null |
+
+- The true fold change is log2 A/B by TaqMan, for genes detected in all eight runs.
+  It must correlate at 0.9 or more with the libraries. Only these genes are scored.
+- `L`, `R` and `V` have the same layout. `L` was taken because it comes first. `M` and
+  `N` lack enough libraries of both samples.
+- From each muscle study the first 20 samples with the labels in `data.R` are taken.
+  NCBI counted all of them with one pipeline.
+- Draws, seeds, levels, methods, scores and time limit are those of the second final
+  test. RUV-III has no extra libraries here and is left out. Batch in the model is
+  now also tested with edgeR quasi-likelihood.
+
+**Is ComBat-refQL better than ComBat-ref?** The same 15 comparisons, with edgeR
+quasi-likelihood. Every one is published.
+
+**Does it replace version 0.8.1?** The limits are those of the second final test. It
+must also win more of the 15 comparisons with 0.8.1 than it loses.
+
+**Is it as fast as ComBat-ref?** `time.R` on the muscle data. It is as fast if its
+median time is not higher.
+
+Limits to state: samples A and B are the reference RNA of SEQC and differ in most
+genes. The men of the three muscle studies differ in age.
+
 ## Change log
 
 Before the first scored run:

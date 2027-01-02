@@ -1,4 +1,4 @@
-# Rscript validation/benchmark/compare.R development|final|second [other method] [ql|trend]
+# Rscript validation/benchmark/compare.R development|final|second|third [other method] [ql|trend]
 # Paired differences between ComBat-refQL and another method, ComBat-ref unless
 # named. A measure is won or lost when the 95% t interval excludes zero.
 arguments <- commandArgs(TRUE)

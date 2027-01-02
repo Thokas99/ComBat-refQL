@@ -272,3 +272,45 @@ was 0.17, with 0.8.1 0.11. Both find almost nothing there (power 0.002 and 0.003
 The method is frozen in the commit that adds this section. Its final test uses data
 that no version has been scored on. `DESIGN.md` describes the test under "Second
 final test".
+
+## 9. The result of the full model, in the counts
+
+Version 0.8.1 is the base again. A full model with batch, fitted to the raw counts,
+showed what was lost:
+
+- **Error bars.** One dispersion per gene was estimated and then taken as known, so
+  the quasi-likelihood step saw almost no variation left between genes and trusted
+  every estimate too much. Now each batch has one dispersion, the one that already
+  scores it as a reference.
+- **Estimates.** The joint model had a planted error of 0.080 where the adjusted
+  counts had 0.112 (balanced, development data). The mapping now shifts the group means
+  of the source batches so that an analysis without batch finds the estimates of the
+  joint model, and widens what is left within each batch to match its standard errors.
+
+Twelve draws per level on the data of the earlier tests, edgeR quasi-likelihood, the
+frozen code against 0.8.1:
+
+| | Balanced | Lopsided | Nearly tangled |
+|:--|--:|--:|--:|
+| Planted error, GFRN | 0.090 / 0.112 | 0.099 / 0.118 | 0.201 / 0.206 |
+| Planted error, NASA | 0.276 / 0.309 | 0.287 / 0.328 | 0.524 / 0.526 |
+| Planted error, blood | 0.171 / 0.176 | 0.182 / 0.187 | 0.294 / 0.294 |
+| False discovery rate, GFRN | 0.037 / 0.051 | 0.044 / 0.042 | 0.076 / 0.049 |
+| False discovery rate, NASA | 0.050 / 0.043 | 0.038 / 0.031 | 0.178 / 0.187 |
+| False discovery rate, blood | 0.044 / 0.048 | 0.044 / 0.046 | 0.062 / 0.117 |
+
+What failed: one dispersion for all batches (false discovery rate of NASA up to 0.27),
+matching deviances instead of Pearson residuals, and keeping widened counts above
+zero, which makes the noise lopsided (blood, nearly tangled: 0.16 instead of 0.07).
+
+Averaging over the scale of the prior instead of taking one value lowers the nearly
+tangled false discovery rate by about 0.01, but adds about two seconds and costs
+a little power in balanced designs. It is left out.
+
+Known limits: in simulations, designs that are almost confounded lose power against
+0.8.1 (0.48 against 0.67), and the dispersion of very small batches is rough.
+
+## Third freeze
+
+The method is frozen in the commit that adds this section. `DESIGN.md` describes its
+test under "Third final test".

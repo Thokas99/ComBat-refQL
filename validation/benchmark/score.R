@@ -1,8 +1,9 @@
-# `use` marks the genes scored. The median difference is a normalisation offset
-# shared by all genes, not a batch-correction error, so it is removed.
+# `use` marks the genes scored, whose truth is known. The median difference is a
+# normalisation offset shared by all genes, not a batch-correction error, so it is
+# removed.
 score_fold_change <- function(estimate, truth, use) {
   difference <- estimate - truth
-  difference <- difference - stats::median(difference)
+  difference <- difference - stats::median(difference, na.rm = TRUE)
   c(error = sqrt(mean(difference[use]^2)),
     slope = unname(stats::coef(stats::lm(estimate[use] ~ truth[use]))[2]))
 }
@@ -47,9 +48,10 @@ score_output <- function(output, draw) {
   if (!is.null(output$model)) design <- output$model
   log <- if (is.null(output$log)) log_cpm_tmm(output$counts) else output$log
   tests <- list(trend = test_trend(log, design))
-  if (!is.null(output$counts) && is.null(output$model))
+  if (!is.null(output$counts))
     tests$ql <- test_ql(output$counts, design)
-  use <- rowMeans(draw$counts) >= 10 & (draw$test == "mixture" | draw$truth != 0)
+  use <- rowMeans(draw$counts) >= 10 & (draw$test == "mixture" | draw$truth != 0) &
+    !is.na(draw$truth)
   rows <- lapply(names(tests), function(analysis) {
     test <- tests[[analysis]]
     if (anyNA(test)) stop("the group effect cannot be estimated")

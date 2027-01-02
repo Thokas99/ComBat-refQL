@@ -1,5 +1,5 @@
 # Rscript validation/benchmark/time.R --open-final
-# Seconds of ComBat-refQL and ComBat-ref on the blood data, one core, in turns.
+# Seconds of ComBat-refQL and ComBat-ref on the muscle data, one core, in turns.
 # Nothing else should be running.
 stopifnot("--open-final" %in% commandArgs(TRUE))
 devtools::load_all(".", quiet = TRUE)
@@ -8,7 +8,7 @@ source("validation/real_data/common.R")
 for (file in c("data", "methods"))
   source(file.path("validation/benchmark", paste0(file, ".R")))
 set.seed(1)
-draw <- draw_planted(load_blood(), "balanced", 1, planted = TRUE)
+draw <- draw_planted(load_muscle(), "balanced", 1, planted = TRUE)
 methods <- load_methods()[c("ComBat-refQL", "ComBat-ref")]
 seconds <- vapply(0:10, function(round) {
   order <- if (round %% 2) 1:2 else 2:1
