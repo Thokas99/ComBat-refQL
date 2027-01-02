@@ -54,8 +54,9 @@ bar <- function(share, cells) strrep(if (cli::is_utf8_output()) "\u2501" else "=
 
 orange <- function(x) cli::make_ansi_style("orange")(x)
 
-# How much of the differences between samples batch and group explain.
-share_bars <- function(overview) {
+# How much of the differences between samples batch and group explain. `some`
+# tells that genes were left out.
+share_bars <- function(overview, some = FALSE) {
   before <- c(Batch = overview$batch_share_before, Group = overview$group_share_before)
   after <- c(overview$batch_share_after, overview$group_share_after)
   shown <- is.finite(before) & is.finite(after)
@@ -70,7 +71,8 @@ share_bars <- function(overview) {
       column(after[[i]], colour))
   }, character(1L))
   cli::cli_text("Differences between samples explained by batch",
-    if (shown[["Group"]]) " alone and by group alone")
+    if (shown[["Group"]]) " alone and by group alone",
+    ", in % of all differences before adjustment", if (some) " (adjusted genes only)")
   cli::cli_verbatim(c(paste0(strrep(" ", 8L),
     cli::ansi_align(cli::style_bold("Before"), width = cells + 7L),
     cli::style_bold("After")), rows))
@@ -85,7 +87,7 @@ print_result <- function(x) {
   unsupported <- genes[["unsupported"]]
   failed <- genes[["failed"]]
   reference <- short_name(x@specification$reference_batch)
-  share_bars(x@overview)
+  if (adjusted) share_bars(x@overview, some = adjusted < total)
   if (adjusted) cli::cli_alert_success(
     paste("Adjusted {.val {adjusted}} of {.val {total}} gene{?s} to batch",
       "{.strong {reference}}, whose counts are unchanged"), wrap = TRUE)

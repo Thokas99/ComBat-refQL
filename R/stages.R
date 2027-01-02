@@ -121,11 +121,11 @@ combat_adjust <- function(model, verbose = TRUE) {
     model$uncertainty), "Adjusting the counts", function(x) cli::format_inline(
       "Adjusted {.val {sum(x$mapping_valid)}} gene{?s} in ",
       "{.val {length(sources)}} batch{?es}"))
-  tables <- timer$run("diagnostics", c(
-    make_result_tables(prepared, model, transported),
-    list(pca = sample_pca(prepared$dge, transported$counts, prepared$batch,
-      prepared$group))),
-    "Checking the result", function(x) "Checked the result")
+  tables <- timer$run("diagnostics", {
+    tables <- make_result_tables(prepared, model, transported)
+    c(tables, list(pca = sample_pca(prepared$dge, transported$counts, prepared$batch,
+      prepared$group, tables$gene_status$status == "adjusted")))
+  }, "Checking the result", function(x) "Checked the result")
   timings <- rbind(model$timings, timer$table())
   timings <- rbind(timings,
     data.frame(stage = "total", seconds = sum(timings$seconds)))

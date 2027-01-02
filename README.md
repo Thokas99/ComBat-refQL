@@ -53,10 +53,10 @@ Each run ends with what it achieved and what to do next:
 ```text
 ── Summary ──────────────────────────────────────────────── 0.4 s ──
 Differences between samples explained by batch alone and by group
-alone
+alone, in % of all differences before adjustment
         Before                         After
-Batch   ━━━━━━━━━━━━━ 53%              ━━━ 12%
-Group   ━ 2%                           ━━━ 12%
+Batch   ━━━━━━━━━━━━━ 53%              ━ 2%
+Group   ━ 2%                           ━ 2%
 
 ✔ Adjusted 1000 of 1000 genes to batch 3, whose counts are
 unchanged

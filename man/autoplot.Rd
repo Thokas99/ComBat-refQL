@@ -20,8 +20,8 @@ Diagnostic plots for a ComBat-refQL fit
 \details{
 \itemize{
 \item \code{"samples"}: did the batches come together and the groups stay apart? A PCA
-before and after adjustment, with the share of the variation that only batch
-or only group explains. Lines join the same group across batches.
+of the adjusted genes before and after, with the share of the variation that only batch
+or only group explains, out of the variation before. Lines join the same group across batches.
 \item \code{"corrections"}: how large is each correction, and which should you
 distrust? The change applied to each gene against its mean count, marked by
 confidence.

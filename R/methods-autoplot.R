@@ -7,8 +7,8 @@
 #'   individual diagnostic.
 #' @details
 #' * `"samples"`: did the batches come together and the groups stay apart? A PCA
-#'   before and after adjustment, with the share of the variation that only batch
-#'   or only group explains. Lines join the same group across batches.
+#'   of the adjusted genes before and after, with the share of the variation that only batch
+#'   or only group explains, out of the variation before. Lines join the same group across batches.
 #' * `"corrections"`: how large is each correction, and which should you
 #'   distrust? The change applied to each gene against its mean count, marked by
 #'   confidence.
@@ -86,13 +86,18 @@ batch_colours <- function(batches) {
   colours
 }
 
-# PCA of the most variable genes before and after adjustment. The counts before
+# PCA of the most variable genes among the adjusted ones, before and after. Genes that
+# kept their counts would hide what the adjustment did. The counts before
 # adjustment are not kept in the fit, so this is computed while they are at hand.
-sample_pca <- function(before, after, batch, group) {
+sample_pca <- function(before, after, batch, group, adjusted) {
   log_cpm <- function(dge) edgeR::cpm(dge, log = TRUE, prior.count = 2)
   before <- log_cpm(before)
   spread <- rowSums((before - rowMeans(before))^2)
-  top <- utils::head(order(spread, decreasing = TRUE), 1000L)
+  # Without any adjusted gene the result is not shown, so all genes will do.
+  if (any(adjusted)) spread[!adjusted] <- NA
+  top <- utils::head(order(spread, decreasing = TRUE, na.last = NA), 1000L)
+  # Both stages are shares of the variation before, so that they can be compared.
+  total <- sum(spread[top])
   after <- edgeR::DGEList(after)
   # About 5000 genes are enough for the library sizes of a plot.
   some <- seq(1L, nrow(after), by = ceiling(nrow(after) / 5000))
@@ -103,9 +108,10 @@ sample_pca <- function(before, after, batch, group) {
   batches <- stats::model.matrix(~ batch)
   one <- function(stage, values) {
     y <- scale(t(values), scale = FALSE)
-    unexplained <- function(x) sum(stats::lm.fit(x, y)$residuals^2) / sum(y^2)
+    unexplained <- function(x) sum(stats::lm.fit(x, y)$residuals^2) / total
     both <- unexplained(cbind(biology, batches))
-    pc <- stats::prcomp(y, center = FALSE, rank. = 2L)$x
+    # A single gene has no second component.
+    pc <- cbind(stats::prcomp(y, center = FALSE, rank. = 2L)$x, 0)
     data.frame(sample = colnames(values), stage = stage, PC1 = pc[, 1L],
       PC2 = pc[, 2L], batch_share = unexplained(as.matrix(biology)) - both,
       group_share = if (is.null(group)) NA_real_ else
@@ -124,7 +130,7 @@ plot_samples <- function(object) {
   samples <- object@samples[match(pca$sample, object@samples$sample), ]
   pca$batch <- factor(samples$batch, object@diagnostics$batches$batch)
   pca$group <- samples$group
-  panel <- paste0(pca$stage, "\nbatch explains ", percent_label(pca$batch_share),
+  panel <- paste0(pca$stage, "\nbatch ", percent_label(pca$batch_share),
     ifelse(is.na(pca$group_share), "",
       paste0(", group ", percent_label(pca$group_share))))
   pca$panel <- factor(panel, unique(panel))
@@ -156,7 +162,8 @@ plot_samples <- function(object) {
       guide = ggplot2::guide_legend(override.aes = list(shape = 21))) +
     ggplot2::labs(title = "Did the batches come together?",
       subtitle = paste("Lines join", if (groups) "the same group across batches."
-        else "the batch centres.", "After adjustment, colours should mix.")) +
+        else "the batch centres.", "After adjustment, colours should mix."),
+      caption = "Percentages are of the variation before adjustment.") +
     combatrefql_plot_theme()
 }
 

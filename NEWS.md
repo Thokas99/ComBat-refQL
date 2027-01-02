@@ -4,6 +4,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The shares of batch and group before and after, in the summary and in the sample plot,
+  are now on one scale: both are out of the variation before adjustment. Until now each
+  was out of its own total, so the group share seemed to grow.
+- These shares and the sample plot use only the adjusted genes. A few genes that could
+  not be adjusted could make a good adjustment look poor.
+
 ## combatrefql [0.9.2] (2027-01-02)
 
 Each run now shows what it is doing, what it achieved and what to do next. Adjusted

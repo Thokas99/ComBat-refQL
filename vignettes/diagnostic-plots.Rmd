@@ -34,12 +34,13 @@ fit <- combat_ref_ql(gfrn$counts, batch = gfrn$batch, group = gfrn$group,
 ggplot2::autoplot(fit, type = "samples")
 ```
 
-Each point is a sample in a PCA of the 1,000 most variable genes, or all genes
-if there are fewer. Before adjustment you usually see one cluster per batch.
+Each point is a sample in a PCA of the 1,000 most variable adjusted genes, or all of
+them if there are fewer. Before adjustment you usually see one cluster per batch.
 Afterwards, batches should mix and groups should stay apart.
 
 The panel titles give the share of the variation that only batch, or only group,
-explains. The batch share should drop after adjustment.
+explains, in both panels out of the variation before adjustment. The batch share should
+drop and the group share should stay about the same.
 
 The lines join the same group across batches, here the GFP controls. These samples
 differ only by batch, so they should come together. Each panel has its own scale.

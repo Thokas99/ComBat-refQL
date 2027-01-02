@@ -37,7 +37,18 @@ test_that("the sample plot shows whether batch or group dominates", {
   expect_identical(pca$sample, rep(colnames(counts), 2L))
   expect_gt(before$batch_share, 0.4)
   expect_lt(after$batch_share, 0.1)
-  expect_gt(after$group_share, before$group_share)
+  # Both stages are on the scale of the variation before: the group keeps its share.
+  expect_equal(after$group_share, before$group_share, tolerance = 0.1)
+
+  # Genes that cannot be adjusted do not change what is shown about the others.
+  empty <- rbind(counts, matrix(rep(c(0L, 5000L), each = 6L), 5L, 12L, byrow = TRUE,
+    dimnames = list(paste0("z", 1:5), colnames(counts))))
+  fit <- combat_ref_ql(empty, batch, group, verbose = FALSE)
+  expect_equal(sum(fit@gene_status$status == "unsupported"), 5L)
+  pca <- fit@diagnostics$pca
+  expect_lt(pca$batch_share[pca$stage == "After"][1L], 0.1)
+  one <- sample_pca(counts[1:3, ], counts[1:3, ], batch, group, c(TRUE, FALSE, FALSE))
+  expect_true(all(one$PC2 == 0))
 
   alone <- combat_ref_ql(counts, batch, verbose = FALSE)
   expect_true(all(is.na(alone@diagnostics$pca$group_share)))
