@@ -16,7 +16,7 @@ map_counts <- function(counts, keep, batch, reference, fit, contrasts, phi,
   sources <- setdiff(levels(batch), reference)
   designs <- naive_design(fit$design, batch, sources)
   moved <- batch != reference
-  means <- joint_means(fit, phi / fit$average.ql.dispersion, designs,
+  means <- joint_means(fit, phi, designs,
     matrix(contrasts$posterior_delta, genes))
   residual <- y / means$mean - 1
   n <- ncol(y)

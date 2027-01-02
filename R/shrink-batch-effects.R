@@ -39,7 +39,6 @@ shrink_batch_effects <- function(fit, phi, batch, reference,
   at <- function(i, j = i) as.vector(outer(i, k * (j - 1L), `+`))
 
   # Every matrix has one gene per row; see design_products().
-  phi <- phi / fit$average.ql.dispersion
   weights <- working_weights(fit$fitted.values, phi) / fit$s2.post
   information <- gene_information(full, weights)
   raw <- invert_information(information)

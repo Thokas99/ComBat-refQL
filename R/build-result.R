@@ -46,7 +46,7 @@ build_combatrefql_result <- function(prepared, model, transported, tables,
       prepared$dge$samples$norm.factors,
     stringsAsFactors = FALSE)
   model_table <- list(
-    coefficients = fit$unshrunk.coefficients %||% fit$coefficients,
+    coefficients = fit$coefficients,
     batch_dispersion = stats::setNames(dispersion$dispersion, dispersion$batch),
     prior_ql_dispersion = fit$s2.prior, posterior_ql_dispersion = fit$s2.post,
     design = data.frame(samples = nrow(design$matrix),
