@@ -53,17 +53,10 @@ gene_product <- function(a, x) {
 }
 
 # Weighted least-squares fit of `design` to every row of a matrix, as a function of
-# that matrix, so that several matrices share one inversion. `rows` selects the
-# genes that the rows of that matrix belong to.
+# that matrix, so that several matrices share one inversion.
 gene_fitter <- function(design, w) {
   inverse <- inverse_information(design, w)
-  function(y, rows = NULL) {
-    if (!is.null(rows)) {
-      inverse <- inverse[rows, , drop = FALSE]
-      w <- w[rows, , drop = FALSE]
-    }
-    gene_product(inverse, (w * y) %*% design) %*% t(design)
-  }
+  function(y) gene_product(inverse, (w * y) %*% design) %*% t(design)
 }
 
 # For every gene, the product of its matrices in `a` and `b`, which are q by q.

@@ -44,7 +44,7 @@ Numeric covariates are centred and scaled, which does not affect the adjustment.
 | Samples in the batch | What happens |
 |:------|:----------------|
 | 1 | Corrected with a dispersion borrowed from the other batches. Never chosen as reference automatically. |
-| 2 | Corrected, but estimates are uncertain. |
+| 2 | Corrected, but estimates are uncertain. If the samples belong to different groups, the dispersion is borrowed too. |
 | 3 or more | Corrected. |
 
 Corrections of batches with one or two samples have the status

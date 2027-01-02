@@ -1,6 +1,7 @@
 reference_table_columns <- c("batch", "samples", "reference_score", "selected",
   "selection_method", "local_formula", "local_columns", "dropped_columns",
-  "missing_levels", "fallback", "fallback_reason", "residual_df",
+  "missing_levels", "unexplained_biology", "fallback", "fallback_reason",
+  "residual_df",
   "reference_eligible", "second_best", "score_margin")
 
 build_local_reference_design <- function(n, group = NULL, covariates = NULL) {
@@ -31,12 +32,16 @@ build_local_reference_design <- function(n, group = NULL, covariates = NULL) {
   }
 
   accepted <- character()
+  # A term that differs between these samples but cannot be estimated from them stays
+  # in the noise. One that repeats the accepted terms does not.
+  unexplained <- FALSE
   design <- matrix(1, n, 1L, dimnames = list(NULL, "(Intercept)"))
   for (term in candidates) {
     proposed <- stats::model.matrix(stats::reformulate(c(accepted, term)), data)
     rank <- qr(proposed)$rank
     if (rank < ncol(proposed) || n - rank <= 0L) {
       dropped <- c(dropped, term)
+      unexplained <- unexplained || rank > ncol(design)
     } else {
       accepted <- c(accepted, term)
       design <- proposed
@@ -50,6 +55,7 @@ build_local_reference_design <- function(n, group = NULL, covariates = NULL) {
       paste("~ 1 +", paste(accepted, collapse = " + ")) else "~ 1",
     dropped_columns = paste(dropped, collapse = ","),
     missing_levels = paste(missing, collapse = ","),
+    unexplained_biology = unexplained,
     fallback = fallback,
     fallback_reason = if (fallback) {
       if (length(dropped)) "no biological term was locally estimable" else "no biological terms supplied"
@@ -94,6 +100,7 @@ select_reference <- function(dge, batch, group = NULL, covariates = NULL,
       local_columns = paste(colnames(local_design$matrix), collapse = ","),
       dropped_columns = local_design$dropped_columns,
       missing_levels = local_design$missing_levels,
+      unexplained_biology = local_design$unexplained_biology,
       fallback = local_design$fallback,
       fallback_reason = local_design$fallback_reason,
       residual_df = local_design$residual_df,
@@ -119,9 +126,11 @@ select_reference <- function(dge, batch, group = NULL, covariates = NULL,
 }
 
 # The NB dispersion of every batch, as scored for the reference. A batch that could
-# not be scored borrows the median of the others.
+# not be scored, or whose score contains biology, borrows the median of the others.
 batch_dispersion <- function(batches, reference) {
   scored <- is.finite(batches$reference_score)
+  if (any(scored & !batches$unexplained_biology))
+    scored <- scored & !batches$unexplained_biology
   value <- ifelse(scored, batches$reference_score,
     stats::median(batches$reference_score[scored]))
   value <- pmin(pmax(value, 1e-4), 4)

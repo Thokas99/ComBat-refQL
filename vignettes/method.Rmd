@@ -34,8 +34,10 @@ reference.
 ## Dispersion
 
 Each batch has one negative-binomial dispersion $\phi_b$: the score that was used to
-select the reference. A batch that cannot be scored, such as a single sample, gets the
-median of the others. How much single genes differ from $\phi_b$ is left to the
+select the reference. Some batches get the median of the others instead: those that
+cannot be scored, such as a single sample, and those too small to estimate a group or
+covariate term that differs between their samples, because that biology would count as
+noise. How much single genes differ from $\phi_b$ is left to the
 quasi-likelihood dispersion of edgeR, which also gives the uncertainty of the
 coefficients.
 

@@ -4,6 +4,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## combatrefql [0.9.1] (2027-01-02)
+
+### Added
+
+- The column `unexplained_biology` in `fit@diagnostics$batches` marks batches that are
+  too small to estimate a group or covariate term that differs between their samples.
+
+### Fixed
+
+- Batches marked this way, such as two samples from two groups, borrow their dispersion
+  from the other batches. Real biology was counted as noise there, which made their
+  correction less accurate. Other designs give the same counts as before.
+
 ## combatrefql [0.9.0] (2027-01-02)
 
 Smaller fold-change errors, more power, and about as fast as ComBat-ref.
@@ -277,7 +290,8 @@ false discoveries.
 - Validation on the GFRN and NASA GeneLab data.
 - Getting-started, method and validation articles, and the package website.
 
-[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Thokas99/ComBat-refQL/compare/v0.7.0...v0.8.0

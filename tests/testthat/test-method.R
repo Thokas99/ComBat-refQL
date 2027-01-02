@@ -118,9 +118,26 @@ test_that("batch dispersion multipliers and effects recover a simulated truth", 
 
 test_that("batches that cannot be scored borrow a dispersion", {
   batches <- data.frame(batch = c("A", "B", "C"),
-    reference_score = c(0.1, Inf, 0.3))
+    reference_score = c(0.1, Inf, 0.3), unexplained_biology = FALSE)
   found <- combatrefql:::batch_dispersion(batches, "A")
   expect_equal(found$dispersion, c(0.1, 0.2, 0.3))
   expect_equal(found$multiplier, c(1, 2, 3))
   expect_identical(found$status, c("estimated", "borrowed", "estimated"))
+})
+
+test_that("edgeR gives the fit that the method was validated with", {
+  # Stored from edgeR 5.0.1. If an update of edgeR changes them, run the benchmark
+  # in validation/ again before storing new ones.
+  set.seed(6)
+  batch <- rep(c("A", "B"), each = 6)
+  counts <- matrix(stats::rnbinom(400 * 12, mu = 200,
+    size = rep(c(2, 5, 20, 50), 100)), 400,
+    dimnames = list(paste0("g", 1:400), paste0("s", 1:12)))
+  counts[1:100, batch == "B"] <- 2 * counts[1:100, batch == "B"]
+  model <- combat_fit(combat_prepare(counts, batch, rep(c("x", "y"), 6)), "A")
+  genes <- c(1, 50, 200, 400)
+  expect_equal(unname(model$fit$s2.post[genes]),
+    c(1.458916, 0.5288101, 0.1284227, 0.2148747), tolerance = 1e-4)
+  expect_equal(model$contrasts$raw_delta[genes],
+    c(0.8553868, 0.1482123, -0.2288596, -0.2456208), tolerance = 1e-4)
 })

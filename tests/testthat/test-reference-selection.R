@@ -94,3 +94,28 @@ test_that("the reference score is the NB dispersion that glmQLFit estimates", {
   expect_equal(combatrefql:::common_dispersion(dge, design, 1L),
     edgeR::glmQLFit(dge, design, dispersion = NULL, legacy = FALSE)$dispersion)
 })
+
+test_that("a dispersion that contains biology is borrowed from the other batches", {
+  set.seed(5)
+  batch <- factor(rep(c("A", "B", "C"), c(8, 8, 2)))
+  group <- rep(c("x", "y"), 9)
+  fold <- ifelse(seq_len(900) <= 300, 4, 1)
+  counts <- matrix(stats::rnbinom(900 * 18,
+    mu = 200 * ifelse(rep(group == "y", each = 900), fold, 1), size = 10), 900,
+    dimnames = list(paste0("g", 1:900), paste0("s", 1:18)))
+  model <- suppressWarnings(combat_fit(combat_prepare(counts, batch, group), "A"))
+  expect_identical(model$dispersion$status, c("estimated", "estimated", "borrowed"))
+  expect_equal(model$dispersion$dispersion, rep(0.1, 3), tolerance = 0.2)
+  expect_gt(model$batches$reference_score[3], 0.2)
+
+  # A covariate that repeats the group within the batch is explained by it.
+  repeated <- combatrefql:::build_local_reference_design(6, rep(c("x", "y"), 3),
+    data.frame(dose = rep(c(0, 1), 3)))
+  expect_identical(repeated$dropped_columns, "dose")
+  expect_false(repeated$unexplained_biology)
+
+  # Without any other batch to borrow from, the scores are kept.
+  pairs <- data.frame(batch = c("A", "B"), reference_score = c(0.2, 0.3),
+    unexplained_biology = TRUE)
+  expect_identical(combatrefql:::batch_dispersion(pairs, "A")$dispersion, c(0.2, 0.3))
+})
