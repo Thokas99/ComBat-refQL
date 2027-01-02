@@ -33,7 +33,7 @@ combat_ref_ql(counts,
 | Error | Negative, missing or infinite counts; duplicated names; a sample that is all zero; data that looks normalised |
 | Error | Metadata that does not match the samples; fewer than two batches; an unknown reference; covariates named `batch` or `group` |
 | Error | Batch confounded with biology; too few samples for the model |
-| Warning | Group or covariate terms that repeat each other (dropped); biology strongly associated with batch |
+| Warning | Group or covariate terms that repeat each other (dropped); biology strongly associated with batch; genes whose adjustment failed (original counts kept); too few samples per group to carry the uncertainty of the correction (do not test the adjusted counts) |
 | Recorded | Rounded counts; constant terms (dropped); unused factor levels; library sizes below ¼ or above 4 times the median; batch sizes that differ by 4 times or more |
 
 Records are in `fit@diagnostics$input` and `fit@diagnostics$input_actions`.
@@ -90,10 +90,10 @@ control samples to which an effect was added:
 
 | Score | Correct in simulations | Correct in GFRN |
 |:--|--:|--:|
-| 0.25 to 0.50 | 51% | 58% |
-| 0.50 to 0.75 | 67% | 72% |
-| 0.75 to 0.90 | 87% | 85% |
-| above 0.90 | 98% | 99.4% |
+| 0.25 to 0.50 | 47% | 50% |
+| 0.50 to 0.75 | 68% | 71% |
+| 0.75 to 0.90 | 89% | 85% |
+| above 0.90 | 98.5% | 99.4% |
 
 The score trusts the model. It cannot see mislabelled samples, biology that is
 missing from the design, or an outlier in a batch with a single sample. It is

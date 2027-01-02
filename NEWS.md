@@ -4,6 +4,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The confidence page shows how often the scores of version 0.9.1.1 are right, and lists
+  all warnings.
+
 ## combatrefql [0.9.1.1] (2027-01-02)
 
 Fewer false discoveries when batch and group are nearly confounded.

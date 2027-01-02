@@ -28,7 +28,7 @@ own, with an intercept plus the group and covariate terms that can be estimated
 within that batch. Terms that are constant there, or would leave the design rank
 deficient or without residual degrees of freedom, are dropped. The score of a
 batch is the common NB dispersion of its most abundant genes, chosen and
-estimated as `edgeR::glmQLFit` does, and the batch with the smallest score is the
+estimated as edgeR's `glmQLFit` does, and the batch with the smallest score is the
 reference.
 
 ## Dispersion
