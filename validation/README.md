@@ -32,6 +32,12 @@ change auditable; both are checked against prespecified regression anchors.
 The residual-variance score is not negative-binomial dispersion, and neither
 dataset provides uniform biological ground truth.
 
+`confidence.R` measures how often corrections are right at each confidence score, in
+simulations and in GFRN controls with a planted batch effect, and writes
+`confidence.tsv`. It stops if the table in
+`vignettes/input-sanity-and-confidence.Rmd` shows other numbers. Run it after every change
+to the method.
+
 [`benchmark/`](benchmark/RESULTS.md) compares ComBat-refQL with other methods on data
 with known differences.
 

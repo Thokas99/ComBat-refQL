@@ -1,0 +1,11 @@
+data	score	genes	mean_score	right
+simulations	0 to 0.25	289	0.09985	0.5709
+simulations	0.25 to 0.50	12919	0.4137	0.4735
+simulations	0.50 to 0.75	58334	0.6457	0.6757
+simulations	0.75 to 0.90	46080	0.8232	0.8893
+simulations	above 0.90	58788	0.9694	0.9848
+GFRN	0 to 0.25	1	0.25	0
+GFRN	0.25 to 0.50	603	0.4343	0.5041
+GFRN	0.50 to 0.75	7268	0.6519	0.7115
+GFRN	0.75 to 0.90	8736	0.8325	0.8518
+GFRN	above 0.90	159616	0.9958	0.9936
