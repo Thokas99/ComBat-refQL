@@ -1,4 +1,4 @@
-# Rscript validation/benchmark/run.R check|development|final|second|third [--open-final]
+# Rscript validation/benchmark/run.R check|development|final|second|third|fourth [--open-final]
 # Finished draws are kept in validation/.cache/benchmark/, so an interrupted run
 # continues. Delete that folder after changing a method.
 devtools::load_all(".", quiet = TRUE)
@@ -11,17 +11,21 @@ for (file in c("score", "check", "data", "methods"))
 
 arguments <- commandArgs(TRUE)
 role <- match.arg(arguments[1], c("check", "development", "final", "second",
-  "third"))
+  "third", "fourth"))
 run_check()
 if (role == "check") quit()
-if (role %in% c("final", "second", "third") && !"--open-final" %in% arguments)
+if (role %in% c("final", "second", "third", "fourth") && !"--open-final" %in% arguments)
   stop("The final data is opened once, when the new method is frozen. ",
     "See the rules in validation/benchmark/DESIGN.md.")
 
 methods <- load_methods()
 if (role %in% c("second", "third"))
   methods <- append(methods, list("ComBat-refQL 0.8.1" = earlier_version("v0.8.1")), 1)
-if (role == "third") {
+# The fourth test has no reference RNA, and only the methods its question needs.
+if (role == "fourth") {
+  methods <- append(methods[c("ComBat-refQL", "ComBat-ref", "ComBat-seq",
+    "Batch in the model")], list("ComBat-refQL 0.9.1" = earlier_version("v0.9.1")), 1)
+} else if (role == "third") {
   reference_rna <- load_abrf()
   truth <- truth_abrf(reference_rna)
   draw_reference <- draw_abrf
@@ -38,6 +42,9 @@ plan <- expand.grid(test = c("mixture", "planted", "noise"),
   level = names(levels_of_overlap), i = 1:30, stringsAsFactors = FALSE)
 # A fully tangled mixture always uses the same libraries: one draw per rotation.
 plan <- plan[!(plan$test == "mixture" & plan$level == "fully_tangled" & plan$i > 3), ]
+
+if (role == "fourth")
+  plan <- plan[plan$test != "mixture" & plan$level != "fully_tangled", ]
 
 # Seconds for one method on one draw, scoring included. A whole draw of eight
 # methods normally takes about one minute.

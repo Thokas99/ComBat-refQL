@@ -51,17 +51,19 @@ effects are taken to have mean $m$ and covariance $T$:
 - $T$ is the covariance of the estimates around $m$, minus the average $V$. It
   uses the three quarters of genes with the least noise, without outliers.
 
-The estimates of a gene are then shrunk together toward $m$:
+The estimates of a gene are then shrunk together toward $m$. For a prior of width
+$\lambda$ the result is
 
 $$
-\delta=m+\lambda T(\lambda T+V)^{-1}(\hat\delta-m).
+\delta_\lambda=m+\lambda T(\lambda T+V)^{-1}(\hat\delta-m).
 $$
 
 The factor $\lambda\ge1$ widens the prior for genes that stand out, so that a
 large, real effect is not pulled toward the average, even when the batch hardly
-differs otherwise. It comes from a Student t prior with four degrees of freedom,
+differs otherwise. It comes from a Student t prior with one degree of freedom,
 written as a normal prior whose scale $\lambda$ has an inverse-gamma prior. The
-value used is the posterior geometric mean of $\lambda$ for the gene.
+effect $\delta$ is the average of $\delta_\lambda$ over the posterior of $\lambda$, and
+its uncertainty includes that of $\lambda$.
 
 A gene that is nearly silent in the reference is scaled down to that level, so
 little of its signal is left in the adjusted counts. Another reference may suit
@@ -93,7 +95,8 @@ $$
 The factor $k_g$ is the same for all source batches. It is set so that an analysis
 with the group and covariates but without batch has about the standard error of the
 full model. That standard error comes from the mixed model in which the batch effects
-have the prior above. In a balanced design $k_g$ is close to 1. It is in
+have the prior above, and it allows for the estimated gene variances. In a balanced
+design $k_g$ is close to 1. It is in
 `fit@gene_status$noise_factor`. Counts that would become negative are set to zero, and
 each batch is rescaled to keep its group averages.
 

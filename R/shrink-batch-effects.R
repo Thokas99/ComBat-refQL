@@ -47,31 +47,31 @@ shrink_batch_effects <- function(fit, phi, batch, reference,
   linear <- linear_predictor(fit)
   delta <- gene_product(raw, (weights * linear) %*% full)[, effect, drop = FALSE]
   prior <- batch_effect_prior(delta, raw[, at(effect), drop = FALSE])
-  precision <- matrix(0, genes, q * q)
-  if (prior$status != "insufficient_genes") {
-    centred <- sweep(delta, 2L, prior$mean)
-    longer <- tail_scale(centred, raw[, at(effect), drop = FALSE],
-      prior$covariance)
-    precision <- outer(1 / longer, as.vector(solve(prior$covariance)))
-  }
-  posterior_information <- information
-  posterior_information[, at(effect)] <-
-    posterior_information[, at(effect)] + precision
-  posterior <- invert_information(posterior_information)
-  # Posterior mean = raw estimate pulled by the prior precision.
-  pull <- gene_product(precision, sweep(-delta, 2L, prior$mean, `+`))
-  estimate <- delta + gene_product(posterior[, at(effect), drop = FALSE], pull)
-  variance <- posterior[, (k + 1L) * (effect - 1L) + 1L, drop = FALSE]
+  noise <- raw[, at(effect), drop = FALSE]
+  shrunken <- if (prior$status == "insufficient_genes")
+    list(mean = delta, covariance = noise) else
+    shrink_to_prior(delta, noise, prior)
+  estimate <- shrunken$mean
+  variance <- shrunken$covariance[, 1L + (q + 1L) * (seq_len(q) - 1L), drop = FALSE]
 
   uncertainty <- rep(1, genes)
   compared <- match(compared, colnames(naive)[-1L]) + 1L
   if (length(compared)) {
     later <- joint_means(fit, phi, split_design, estimate)$later / fit$s2.post
     assumed <- inverse_information(naive, later)
-    a <- posterior[, at(compared), drop = FALSE]
+    # What is learned about the batch effects carries over to the biology.
+    c <- length(compared)
+    link <- gene_matrix_product(raw[, at(compared, effect), drop = FALSE],
+      invert_information(noise), c, q, q)
+    a <- raw[, at(compared), drop = FALSE] + gene_matrix_product(
+      gene_matrix_product(link, shrunken$covariance - noise, c, q, q),
+      link[, transposed(c, q), drop = FALSE], c, q, c)
     b <- assumed[, as.vector(outer(compared, p * (compared - 1L), `+`)),
       drop = FALSE]
-    uncertainty <- largest_ratio(a, b, length(compared))
+    # The gene variance behind these is estimated too: the variance of a t
+    # distribution is df / (df - 2) times that of a normal one.
+    df <- fit$df.prior + fit$df.residual
+    uncertainty <- largest_ratio(a, b, c) / (1 - 2 / pmax(df, 3))
   }
   rows <- lapply(seq_len(q), function(j) {
     valid <- is.finite(estimate[, j]) & is.finite(variance[, j])
@@ -87,32 +87,46 @@ shrink_batch_effects <- function(fit, phi, batch, reference,
   list(contrasts = do.call(rbind, rows), uncertainty = unname(uncertainty))
 }
 
-# How much wider than `prior` the spread of batch effects must be to explain each
-# gene, so that genes that stand out are not pulled to the average. This is a
-# Student t prior with 4 degrees of freedom: the scale has an inverse-gamma prior,
-# cut off at 1, and the result is its posterior geometric mean.
-tail_scale <- function(centred, covariance, prior) {
-  q <- ncol(centred)
+# Posterior mean and covariance of the batch effects of every gene. The prior is a
+# Student t with 1 degree of freedom, so that genes that stand out are not pulled to
+# the average: a normal prior whose scale has an inverse-gamma prior, cut off at 1.
+# The results are averages over the scale, so they include its uncertainty.
+shrink_to_prior <- function(delta, noise, prior) {
+  q <- ncol(delta)
   log_scale <- seq(0, log(1e8), by = log(2) / 2)
-  log_prior <- -2 * log_scale - 2 * exp(-log_scale)
+  log_prior <- -(log_scale + exp(-log_scale)) / 2
   log_prior[1L] <- log_prior[1L] - log(2) # half a step at the cut-off
   # In units of the prior, one rotation per gene makes its effects independent
   # for every scale.
-  whiten <- backsolve(chol(prior), diag(q), transpose = TRUE)
-  noise <- gene_eigen(covariance %*% t(whiten %x% whiten), q)
-  centred <- centred %*% t(whiten)
-  effect <- vapply(seq_len(q), function(j) rowSums(centred *
-    noise$vectors[, seq_len(q) + q * (j - 1L), drop = FALSE])^2,
-    numeric(nrow(centred)))
-  dim(effect) <- dim(centred)
+  root <- chol(prior$covariance)
+  whiten <- backsolve(root, diag(q), transpose = TRUE)
+  rotation <- gene_eigen(noise %*% t(whiten %x% whiten), q)
+  effect <- gene_product(rotation$vectors[, transposed(q, q), drop = FALSE],
+    sweep(delta, 2L, prior$mean) %*% t(whiten))
   log_density <- vapply(seq_along(log_scale), function(s) {
-    variance <- noise$values + exp(log_scale[s])
-    log_prior[s] - 0.5 * rowSums(log(variance) + effect / variance)
-  }, numeric(nrow(centred)))
-  dim(log_density) <- c(nrow(centred), length(log_scale))
+    variance <- rotation$values + exp(log_scale[s])
+    log_prior[s] - 0.5 * rowSums(log(variance) + effect^2 / variance)
+  }, numeric(nrow(delta)))
+  dim(log_density) <- c(nrow(delta), length(log_scale))
   weight <- exp(log_density - do.call(pmax, as.data.frame(log_density)))
-  scale <- exp(as.vector(weight %*% log_scale) / rowSums(weight))
-  ifelse(is.finite(scale), scale, 1)
+  weight <- weight / rowSums(weight)
+
+  # The share of each effect that is kept, per scale and on average.
+  kept <- lapply(seq_len(q), function(j)
+    1 / (1 + outer(rotation$values[, j], exp(-log_scale))))
+  average <- vapply(kept, function(x) rowSums(weight * x), numeric(nrow(delta)))
+  dim(average) <- dim(delta)
+  covariance <- matrix(0, nrow(delta), q * q)
+  for (j in seq_len(q)) for (i in seq_len(q)) {
+    between <- rowSums(weight * kept[[i]] * kept[[j]]) - average[, i] * average[, j]
+    covariance[, i + q * (j - 1L)] <- between * effect[, i] * effect[, j] +
+      (i == j) * rotation$values[, j] * average[, j]
+  }
+  back <- gene_matrix_product(
+    matrix(t(root), nrow(delta), q * q, byrow = TRUE), rotation$vectors, q)
+  list(mean = sweep(gene_product(back, effect * average), 2L, prior$mean, `+`),
+    covariance = gene_matrix_product(gene_matrix_product(back, covariance, q),
+      back[, transposed(q, q), drop = FALSE], q))
 }
 
 # The design without batch (`naive`), as an analysis of adjusted counts would use

@@ -292,6 +292,29 @@ median time is not higher.
 Limits to state: samples A and B are the reference RNA of SEQC and differ in most
 genes. The men of the three muscle studies differ in age.
 
+## Fourth final test
+
+Written before the data was opened. Until then only file names, labels and sizes had
+been read. The method is the one in `R/` of the commit that adds this section. All data
+of the earlier tests was used to develop it.
+
+Data: skin of healthy people from GSE121212, GSE54456 and GSE130955, the first 20 samples
+of each study with the labels in `data.R`, counted by NCBI with one pipeline. The study is
+the batch. There are planted and null draws, and no data with known fold changes. Draws,
+seeds, scores and time limit are those of the third final test, for the first three
+levels. The methods are ComBat-refQL, its version 0.9.1, ComBat-ref, ComBat-seq and batch
+in the model.
+
+**Does it replace version 0.9.1?** Only if, in averages over draws with edgeR
+quasi-likelihood:
+
+- the real false discovery rate of nearly tangled designs is lower;
+- it stays within the limits of the second final test against 0.8.1, now against 0.9.1,
+  at each level.
+
+**Is ComBat-refQL better than ComBat-ref?** The 12 comparisons that these data allow.
+Every one is published.
+
 ## Change log
 
 Before the first scored run:

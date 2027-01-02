@@ -1,4 +1,4 @@
-# Rscript validation/benchmark/compare.R development|final|second|third [other method] [ql|trend]
+# Rscript validation/benchmark/compare.R development|final|second|third|fourth [other method] [ql|trend]
 # Paired differences between ComBat-refQL and another method, ComBat-ref unless
 # named. A measure is won or lost when the 95% t interval excludes zero.
 arguments <- commandArgs(TRUE)
@@ -11,6 +11,7 @@ measures <- list(c("mixture", "error"), c("planted", "error"), c("planted", "fdr
 rows <- list()
 for (level in c("balanced", "lopsided", "nearly_tangled")) for (m in measures) {
   part <- x[x$level == level & x$test == m[1] & x$measure == m[2], ]
+  if (!nrow(part)) next
   pair <- merge(part[part$method == "ComBat-refQL", c("draw", "value")],
     part[part$method == arguments[2], c("draw", "value")], by = "draw")
   interval <- stats::t.test(pair$value.x, pair$value.y, paired = TRUE)$conf.int

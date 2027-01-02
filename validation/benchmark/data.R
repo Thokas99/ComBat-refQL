@@ -160,6 +160,11 @@ load_muscle <- function() load_geo(list(GSE164471 = "gender: M",
     "sample type: Untreated, rested healthy human sample"),
   GSE111016 = "sarcopenia status: no"), "muscle", c(20, 20, 20), 20)
 
+# Skin of healthy people: the first 20 of each study.
+load_skin <- function() load_geo(list(GSE121212 = "patient's condition: CTRL",
+  GSE54456 = "tissue type: normal skin", GSE130955 = "diagnosis: healthy control"),
+  "skin", c(20, 20, 20), 20)
+
 # The ABRF study: reference RNA A and B from three kinds of libraries. The truth is
 # log2 A/B by TaqMan, for the genes it detects in all eight runs.
 load_abrf <- function() {
@@ -217,6 +222,7 @@ draw_abrf <- function(data, truth, level, i) {
 load_controls <- function(role) {
   if (role == "second") return(load_blood())
   if (role == "third") return(load_muscle())
+  if (role == "fourth") return(load_skin())
   data <- if (role == "development") load_gfrn() else load_nasa()
   chosen <- data$group == if (role == "development") "gfp" else "GC"
   counts <- unname(data$counts[, chosen])

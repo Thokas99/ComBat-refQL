@@ -27,16 +27,40 @@ test_that("the prior recovers the spread of the batch effects", {
   expect_identical(one$status, "insufficient_genes")
 })
 
-test_that("the prior width equals its integral", {
+test_that("the posterior equals its integral over the prior width", {
   exact <- function(effect, noise) {
-    density <- function(s) exp(-2 * s - 2 * exp(-s)) *
+    density <- function(s) exp(-s / 2 - exp(-s) / 2) *
       stats::dnorm(effect, 0, sqrt(exp(s) + noise))
-    integral <- function(f) stats::integrate(f, 0, 25, rel.tol = 1e-8)$value
-    exp(integral(function(s) s * density(s)) / integral(density))
+    average <- function(f) stats::integrate(function(s) f(s) * density(s), 0, 30,
+      rel.tol = 1e-8)$value / stats::integrate(density, 0, 30, rel.tol = 1e-8)$value
+    kept <- function(s) exp(s) / (exp(s) + noise)
+    mean <- effect * average(kept)
+    c(mean, average(function(s) kept(s) * noise + (effect * kept(s) - mean)^2))
   }
-  for (case in list(c(0, 1), c(0, 0.01), c(3, 1), c(10, 0.5)))
-    expect_equal(combatrefql:::tail_scale(matrix(case[1]), matrix(case[2]),
-      matrix(1)), exact(case[1], case[2]), tolerance = 0.03)
+  for (case in list(c(0, 1), c(0, 0.01), c(3, 1), c(10, 0.5))) {
+    found <- combatrefql:::shrink_to_prior(matrix(case[1]), matrix(case[2]),
+      list(mean = 0, covariance = matrix(1)))
+    expect_equal(c(found$mean, found$covariance), exact(case[1], case[2]),
+      tolerance = 0.03)
+  }
+})
+
+test_that("correlated batch effects are shrunk together", {
+  # The order of the batches does not matter.
+  prior <- list(mean = c(1, -1), covariance = matrix(c(1, 0.6, 0.6, 2), 2))
+  swapped <- list(mean = c(-1, 1), covariance = matrix(c(2, 0.6, 0.6, 1), 2))
+  one <- combatrefql:::shrink_to_prior(cbind(3, 0), matrix(c(0.5, 0.1, 0.1, 0.3), 1),
+    prior)
+  two <- combatrefql:::shrink_to_prior(cbind(0, 3), matrix(c(0.3, 0.1, 0.1, 0.5), 1),
+    swapped)
+  expect_equal(as.vector(one$mean), rev(as.vector(two$mean)), tolerance = 1e-8)
+  expect_equal(as.vector(one$covariance), rev(as.vector(two$covariance)),
+    tolerance = 1e-8)
+  # Next to no noise: nothing is shrunk and the noise is what is left.
+  sure <- combatrefql:::shrink_to_prior(cbind(3, 0),
+    matrix(c(5, 1, 1, 3) * 1e-6, 1), prior)
+  expect_equal(as.vector(sure$mean), c(3, 0), tolerance = 1e-4)
+  expect_equal(as.vector(sure$covariance), c(5, 1, 1, 3) * 1e-6, tolerance = 1e-3)
 })
 
 test_that("weak batch effects are shrunk, strong and unusual ones are kept", {

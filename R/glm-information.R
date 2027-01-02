@@ -59,14 +59,17 @@ gene_fitter <- function(design, w) {
   function(y) gene_product(inverse, (w * y) %*% design) %*% t(design)
 }
 
-# For every gene, the product of its matrices in `a` and `b`, which are q by q.
-gene_matrix_product <- function(a, b, q) {
-  out <- matrix(0, nrow(a), q * q)
-  for (j in seq_len(q)) for (i in seq_len(q))
-    out[, i + q * (j - 1L)] <- rowSums(a[, i + q * (seq_len(q) - 1L), drop = FALSE] *
-      b[, seq_len(q) + q * (j - 1L), drop = FALSE])
+# For every gene, the product of its matrices in `a` (n by m) and `b` (m by l).
+gene_matrix_product <- function(a, b, n, m = n, l = n) {
+  out <- matrix(0, nrow(a), n * l)
+  for (j in seq_len(l)) for (i in seq_len(n))
+    out[, i + n * (j - 1L)] <- rowSums(a[, i + n * (seq_len(m) - 1L), drop = FALSE] *
+      b[, seq_len(m) + m * (j - 1L), drop = FALSE])
   out
 }
+
+# The columns that turn a matrix of n by m per gene into its transpose.
+transposed <- function(n, m) as.vector(t(matrix(seq_len(n * m), n, m)))
 
 # Eigenvalues and eigenvectors of every gene's symmetric matrix, by cyclic Jacobi
 # rotations. Genes with missing values get missing results.
@@ -113,10 +116,9 @@ gene_eigen <- function(a, q) {
 largest_ratio <- function(a, b, q) {
   if (q == 1L) return(a[, 1L] / b[, 1L])
   base <- gene_eigen(b, q)
-  flip <- as.vector(t(matrix(seq_len(q * q), q)))
   # root %*% t(root) is the inverse of b.
   root <- base$vectors / sqrt(pmax(base$values, 0))[, rep(seq_len(q), each = q)]
-  ratio <- gene_matrix_product(root[, flip], gene_matrix_product(a, root, q), q)
+  ratio <- gene_matrix_product(root[, transposed(q, q), drop = FALSE], gene_matrix_product(a, root, q), q)
   values <- gene_eigen(ratio, q)$values
   values <- do.call(pmax, lapply(seq_len(q), function(j) values[, j]))
   ifelse(is.finite(values), values, NA_real_)

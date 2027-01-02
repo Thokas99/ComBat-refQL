@@ -314,3 +314,47 @@ Known limits: in simulations, designs that are almost confounded lose power agai
 
 The method is frozen in the commit that adds this section. `DESIGN.md` describes its
 test under "Third final test".
+
+## 10. Nearly tangled designs
+
+Where the false discoveries come from, in nearly tangled draws of all earlier data (GFRN,
+NASA, blood, muscle; 8 draws each, edgeR quasi-likelihood):
+
+| | False discovery rate |
+|:--|--:|
+| Version 0.9.1 | 9.8% |
+| Full model, before mapping | 10.7% |
+| Original counts with batch in the model | 10.7% |
+| Only the batch that contains both groups | 5.3% |
+
+The mapping loses nothing. About half of the excess comes from errors in the batch
+effects that the model does not know about. The rest is in the data: with so few samples
+that separate group and batch, hidden differences between samples sometimes follow the
+groups. So about 5% is the floor here, not zero.
+
+Two changes to the uncertainty of the batch effects:
+
+- The result is averaged over the width of the prior, a Student t with one degree of
+  freedom, instead of using one width per gene.
+- The variance behind the noise factor is multiplied by df / (df - 2), because the gene
+  variances are estimates.
+
+Twelve draws per dataset were used to choose, and twelve others, opened once, to check:
+
+| Nearly tangled, 0.9.1 / new | Draws used to choose | Draws used to check |
+|:--|--:|--:|
+| False discovery rate | 10.0% / 7.6% | 10.7% / 8.7% |
+| Power | 72.1% / 71.3% | 69.6% / 68.8% |
+| Fold-change error | 0.325 / 0.323 | 0.322 / 0.321 |
+
+In balanced and lopsided designs the false discovery rate falls by 0.5 and 0.9 points and
+power by 0.1.
+
+What did not help: a prior that depends on expression, a mixture of normal priors fitted
+by EM, a variance per gene and batch (it helped one dataset and hurt another), and tests
+taken directly from the full model.
+
+## Fourth freeze
+
+The method is frozen in the commit that adds this section. `DESIGN.md` describes its
+test under "Fourth final test".
