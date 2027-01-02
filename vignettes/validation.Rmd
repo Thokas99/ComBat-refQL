@@ -60,8 +60,8 @@ Before → after adjustment of two real datasets, on log2 counts per million:
 
 | Dataset | Batch R² | Mean difference | Variance difference |
 |:--|--:|--:|--:|
-| GFRN | 0.549 → 0.111 | 1.191 → 0.213 | 0.270 → 0.943 |
-| NASA GeneLab | 0.839 → 0.246 | 1.382 → 0.448 | 0.530 → 0.588 |
+| GFRN | 0.549 → 0.127 | 1.191 → 0.219 | 0.270 → 0.938 |
+| NASA GeneLab | 0.839 → 0.261 | 1.382 → 0.456 | 0.530 → 0.585 |
 
 - **Batch R²:** share of the variation in the first ten principal components that
   batch explains beyond biology.

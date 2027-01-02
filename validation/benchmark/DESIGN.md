@@ -274,4 +274,4 @@ After the second freeze, before any method was scored on the second final data:
 
 - The check against TaqMan stopped because one gene has no counts in one of the
   samples. It now adds 0.001 per million, as the check against C and D does. The
-  second truth check gives 0.984 and 0.948.
+  check gives 0.984 and 0.947.
