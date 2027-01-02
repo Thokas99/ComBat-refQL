@@ -9,9 +9,11 @@ test_that("the stages and the single call give the same result", {
     for (slot in c("counts", "specification", "samples", "gene_status", "model"))
       expect_identical(S7::prop(staged, slot), S7::prop(whole, slot))
   }
-  expect_message(expect_message(print(prepared), "4 genes can be adjusted"), "combat_fit")
-  expect_message(expect_message(print(combat_fit(prepared, "2", verbose = FALSE)),
-    "reference 2 \\(explicit\\)"), "combat_adjust")
+  shown <- paste(testthat::capture_messages(print(prepared)), collapse = "")
+  expect_match(shown, "4 genes can be adjusted")
+  shown <- paste(testthat::capture_messages(print(combat_fit(prepared, "2",
+    verbose = FALSE))), collapse = "")
+  expect_match(shown, "batch 2 (your choice)", fixed = TRUE)
 })
 
 test_that("custom batch effects are applied and checked", {

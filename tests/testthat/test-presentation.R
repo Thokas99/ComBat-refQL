@@ -20,30 +20,42 @@ test_that("the drawing is for interactive sessions and works without Unicode", {
   expect_lte(max(nchar(strsplit(drawn, "\n")[[1L]])), 72L)
 })
 
-test_that("a run shows each step and ends with the summary", {
+text_of <- function(code)
+  paste(testthat::capture_messages(code), collapse = "")
+
+test_that("a run ends with what was achieved and what to do next", {
+  unicode <- options(cli.unicode = TRUE)
+  on.exit(options(unicode), add = TRUE)
   z <- combatrefql_test_fixtures()[[1L]]
   fractional <- z$counts
   fractional[1L, 1L] <- fractional[1L, 1L] + 0.25
-  output <- messages_of(
+  output <- text_of(
     combat_ref_ql(fractional, z$batch, z$group, reference = "1"))
 
   expect_match(output, paste0("(?s)",
-    "Checked 6 genes in 8 samples from 2 batches \\[[0-9.]+s\\].*",
-    "Normalised the library sizes \\[.*",
-    "Reference: 1 \\(your choice\\) \\[.*",
+    "ComBat-refQL \u2500+ 6 genes, 8 samples, 2 batches \u2500.*",
+    "Checked the counts \\[[0-9.]+s\\]\n[^\n]*Normalised the library sizes \\[.*",
+    "Chose the reference: batch 1 \\(your choice\\) \\[.*",
     "Fitted the model to 4 genes \\[.*",
-    "Estimated 4 batch effects \\[.*",
+    "Estimated the batch effects \\[.*",
     "Adjusted 4 genes in 1 batch \\[.*",
     "Checked the result \\[.*",
-    "ComBat-refQL summary"), perl = TRUE)
-  expect_match(output, "Rounded 1 fractional value in 1 gene\n")
-  expect_no_match(output, "Checking")
-  expect_match(messages_of(combat_ref_ql(z$counts, z$batch, z$group)),
-    "Reference: [12] \\(least variable\\)")
+    "Summary \u2500+ [0-9.]+ s .*",
+    "How much of the differences between samples comes from\n",
+    " +Before +After\nBatch +\u2501+ (<1|[0-9]+)%.*\nGroup +\u2501+.*",
+    "Adjusted 4 of 6 genes to batch 1, whose counts are unchanged.*",
+    "2 genes kept their original counts: they have no counts in some batch.*",
+    "Rounded 1 fractional value in 1 gene.*",
+    "Next \u2500.*use\\s+the\\s+adjusted\\s+counts,\\s+`fit@counts`.*",
+    "use the original counts, with batch in the model.*",
+    "Plots: `ggplot2::autoplot\\(fit\\)`.*Details: `summary\\(fit\\)`"), perl = TRUE)
+  expect_no_match(output, "Checking|Corrections|Variability")
+  expect_match(text_of(combat_ref_ql(z$counts, z$batch, z$group)),
+    "reference: batch [12] \\(least variable\\)")
   old <- options(cli.dynamic = TRUE)
-  on.exit(options(old))
-  live <- messages_of(combat_ref_ql(z$counts, z$batch, z$group))
-  expect_match(live, "(?s)Checking the counts.*Checked 6 genes", perl = TRUE)
+  on.exit(options(old), add = TRUE)
+  live <- text_of(combat_ref_ql(z$counts, z$batch, z$group))
+  expect_match(live, "(?s)Checking the counts.*Checked the counts", perl = TRUE)
   expect_silent(combat_ref_ql(z$counts, z$batch, z$group, reference = "1",
     verbose = FALSE))
   expect_silent(suppressMessages(combat_ref_ql(z$counts, z$batch, z$group)))
@@ -52,9 +64,11 @@ test_that("a run shows each step and ends with the summary", {
 test_that("each stage shows its own steps unless verbose is FALSE", {
   z <- combatrefql_test_fixtures()[[1L]]
   shown <- messages_of(prepared <- combat_prepare(z$counts, z$batch, z$group))
-  expect_match(shown, "(?s)Checked 6 genes.*Normalised", perl = TRUE)
+  expect_match(shown, "(?s)6 genes, 8 samples.*Checked the counts.*Normalised",
+    perl = TRUE)
   shown <- messages_of(model <- combat_fit(prepared, "1"))
-  expect_match(shown, "(?s)Reference: 1.*Fitted.*Estimated 4", perl = TRUE)
+  expect_match(shown, "(?s)Chose the reference: batch 1.*Fitted.*Estimated", perl = TRUE)
+  expect_no_match(shown, "ComBat-refQL")
   expect_match(messages_of(combat_adjust(model)),
     "(?s)Adjusted 4 genes.*Checked the result", perl = TRUE)
   expect_silent(combat_adjust(combat_fit(combat_prepare(z$counts, z$batch,
@@ -79,35 +93,131 @@ test_that("low-confidence corrections come with a hint", {
   expect_match(messages_of(print(fit)), "1 correction has low confidence, see")
 })
 
+test_that("invalid input reaches the usual error, not the title", {
+  z <- combatrefql_test_fixtures()[[1L]]
+  for (input in list(list(NULL, z$batch), list(1:8, z$batch), list(z$counts, NULL),
+    list(z$counts, as.list(1:3)), list(z$counts, matrix(z$batch)))) {
+    failed <- function(verbose) tryCatch(suppressMessages(
+      combat_prepare(input[[1L]], input[[2L]], verbose = verbose)), error = identity)
+    expect_s3_class(failed(TRUE), "combatrefql_error")
+    expect_identical(conditionMessage(failed(TRUE)), conditionMessage(failed(FALSE)))
+  }
+})
+
+# A summary with chosen outcomes, for results that a small run cannot produce.
+summary_with <- function(adjusted, unsupported, failed, high = 0L, moderate = 0L,
+                         low = 0L, group = TRUE) {
+  z <- combatrefql_test_fixtures()[[1L]]
+  shown <- summary(combat_ref_ql(z$counts, z$batch, z$group, reference = "1",
+    verbose = FALSE))
+  genes <- shown@gene_outcomes
+  genes$genes <- c(adjusted, unsupported, failed)
+  shown@gene_outcomes <- genes
+  shown@confidence$genes <- table(factor(rep(c("high", "moderate", "low"),
+    c(high, moderate, low)), c("high", "moderate", "low", "failed")))
+  if (!group) {
+    overview <- shown@overview
+    overview$groups <- 0L
+    overview$group_share_before <- overview$group_share_after <- NA_real_
+    shown@overview <- overview
+  }
+  shown
+}
+
+test_that("results without corrections, groups or adjusted genes print", {
+  output <- text_of(print(summary_with(0L, 1L, 4L, group = FALSE)))
+  expect_match(output, "4 genes could not be adjusted and kept their original counts")
+  expect_match(output, "1 gene kept its original counts: it has no counts")
+  expect_match(output, "Model")
+  expect_no_match(output, "Adjusted [0-9]+ of|Corrections|\nGroup|groups|NaN")
+  output <- text_of(print(summary_with(1L, 0L, 0L, high = 1L)))
+  expect_match(output, "Adjusted 1 of 1 gene to batch 1")
+  expect_match(output, "1 high, 0 moderate, 0 low confidence", fixed = TRUE)
+  expect_match(output, "Corrections")
+  expect_no_match(output, "kept")
+  shown <- summary_with(4L, 0L, 0L)
+  overview <- shown@overview
+  overview$batch_share_before <- NaN
+  shown@overview <- overview
+  expect_no_match(text_of(print(shown)), "How much")
+})
+
+test_that("the bars show every batch, also a very small one", {
+  unicode <- options(cli.unicode = TRUE)
+  on.exit(options(unicode), add = TRUE)
+  batches <- data.frame(batch = c("a", "b", "c"), samples = c(4L, 5L, 1L),
+    selected = c(TRUE, FALSE, FALSE), second_best = c(FALSE, TRUE, FALSE))
+  dispersion <- data.frame(multiplier = c(1, 0.4, 0.001),
+    status = c("ok", "ok", "borrowed"))
+  lines <- cli::ansi_strip(batch_bars(batches, dispersion))
+  cells <- nchar(gsub("[^\u2501]", "", lines[-1L]))
+  expect_identical(cells, c(26L, 10L, 1L))
+  expect_match(lines[1L], "Batch +Samples +Variability, compared with the reference")
+  expect_match(lines[2L], "1.00\u00d7  reference", fixed = TRUE)
+  expect_match(lines[3L], "0.40\u00d7  runner-up", fixed = TRUE)
+  expect_match(lines[4L], "dispersion borrowed", fixed = TRUE)
+})
+
+test_that("plain, narrow consoles get aligned ASCII that fits", {
+  z <- combatrefql_test_fixtures()[[1L]]
+  names <- c(strrep("a", 40L), "Z\u00fcrich {1}")
+  batch <- names[z$batch]
+  old <- options(cli.unicode = FALSE, cli.num_colors = 1L, cli.width = 60L)
+  on.exit(options(old))
+  output <- text_of({
+    fit <- combat_ref_ql(z$counts, batch, z$group, reference = names[2L])
+    print(fit)
+    print(summary(fit))
+    prepared <- combat_prepare(z$counts, batch, z$group)
+    print(prepared)
+    print(combat_fit(prepared))
+  })
+  lines <- strsplit(output, "\n")[[1L]]
+  expect_lte(max(cli::ansi_nchar(lines, "width")), 60L)
+  expect_match(output, "Z\u00fcrich {1}", fixed = TRUE)
+  expect_match(output, "aaaaaaaaaaaaaaaaa...", fixed = TRUE)
+  expect_no_match(output, strrep("a", 18L), fixed = TRUE)
+  others <- gsub("Z\u00fcrich", "", lines)
+  expect_true(all(utf8ToInt(paste(others, collapse = "")) < 128L))
+  rows <- grep("^(aaa|Z).* 4 +=", lines, value = TRUE)
+  expect_gte(length(rows), 2L)
+  expect_length(unique(regexpr("4 +=", rows)), 1L)
+})
+
 test_that("names with braces are shown as they are", {
   z <- combatrefql_test_fixtures()[[1L]]
   batch <- paste0("{", z$batch, "}")
   output <- messages_of(fit <- combat_ref_ql(z$counts, batch, z$group,
     reference = "{1}"))
-  expect_match(output, "Reference: {1} (your choice)", fixed = TRUE)
-  expect_match(messages_of(print(fit)), "Reference: {1}", fixed = TRUE)
+  expect_match(output, "batch {1} (your choice)", fixed = TRUE)
+  expect_match(messages_of(print(fit)), "to batch {1}, whose", fixed = TRUE)
 })
 
 test_that("stages print a short description, not their contents", {
   z <- combatrefql_test_fixtures()[[1L]]
   prepared <- combat_prepare(z$counts, z$batch, z$group, verbose = FALSE)
   model <- combat_fit(prepared, reference = "1", verbose = FALSE)
-  expect_output(shown <- messages_of(print(prepared)), NA)
-  expect_match(shown, "Prepared 6 genes")
-  expect_output(shown <- messages_of(print(model)), NA)
-  expect_match(shown, "against reference 1")
+  expect_output(shown <- text_of(print(prepared)), NA)
+  expect_match(shown, paste0("(?s)ComBat-refQL prepared data.*6 genes, 8 samples.*",
+    "4 genes can be adjusted.*Next: `combat_fit\\(\\)`"), perl = TRUE)
+  expect_output(shown <- text_of(print(model)), NA)
+  expect_match(shown, paste0("(?s)ComBat-refQL model.*Reference: batch 1 ",
+    "\\(your choice\\).*Variability.*See `\\$batches`.*combat_adjust"), perl = TRUE)
 })
 
 test_that("printing is compact and shows warnings in full", {
   z <- combatrefql_test_fixtures()[[1L]]
   fit <- combat_ref_ql(z$counts, z$batch, z$group, reference = "1",
     verbose = FALSE)
-  printed <- messages_of(print(fit))
-  expect_match(printed, "6 genes × 8 samples in 2 batches, 2 groups")
-  expect_match(printed, "Reference: 1 (your choice)", fixed = TRUE)
-  expect_match(printed, "Adjusted: 4 genes (66.7%)", fixed = TRUE)
-  expect_match(printed, "Unchanged: 2 genes (33.3%)", fixed = TRUE)
-  expect_no_match(printed, "Failed")
+  printed <- text_of(print(fit))
+  expect_match(printed, "6 genes, 8 samples, 2 batches, 2 groups")
+  expect_match(printed, "Adjusted 4 of 6 genes to batch 1")
+  expect_match(printed, "(?s)How much.*Next", perl = TRUE)
+  expect_no_match(printed, "could not|Variability|Model")
+  expect_match(text_of(print(summary(fit))), paste0("(?s)ComBat-refQL summary.*",
+    "How much.*Batches.*Variability.*Corrections.*high.*[Ss]hrinkage.*Model.*",
+    "Reference: batch 1.*Dispersion.*Overlap.*Runtime"), perl = TRUE)
+  expect_no_match(text_of(print(summary(fit))), "Next")
   fit@diagnostics$warnings <- warning_table("mapping", "Look at {this}.")
   expect_match(messages_of(print(fit)), "Look at {this}.", fixed = TRUE)
   expect_match(messages_of(print(summary(fit))), "Look at {this}.", fixed = TRUE)

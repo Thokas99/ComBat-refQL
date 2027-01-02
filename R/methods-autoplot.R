@@ -116,15 +116,17 @@ sample_pca <- function(before, after, batch, group) {
     one("After", log_cpm(after[top, , keep.lib.sizes = TRUE])))
 }
 
+percent_label <- function(x)
+  ifelse(x < 0.01, "<1%", paste0(round(100 * x), "%"))
+
 plot_samples <- function(object) {
   pca <- object@diagnostics$pca
   samples <- object@samples[match(pca$sample, object@samples$sample), ]
   pca$batch <- factor(samples$batch, object@diagnostics$batches$batch)
   pca$group <- samples$group
-  percent <- function(x) ifelse(x < 0.01, "<1%", paste0(round(100 * x), "%"))
-  panel <- paste0(pca$stage, "\nbatch explains ", percent(pca$batch_share),
+  panel <- paste0(pca$stage, "\nbatch explains ", percent_label(pca$batch_share),
     ifelse(is.na(pca$group_share), "",
-      paste0(", group ", percent(pca$group_share))))
+      paste0(", group ", percent_label(pca$group_share))))
   pca$panel <- factor(panel, unique(panel))
   groups <- length(unique(stats::na.omit(pca$group)))
   # Only five shapes can be filled, so with more groups the shape is left out.

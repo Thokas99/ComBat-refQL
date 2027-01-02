@@ -148,7 +148,7 @@ test_that("names cannot be misread as code, sample order or another gene", {
   z <- combatrefql_test_fixtures()[[1L]]
   braces <- paste0("{", z$batch, "}")
   shown <- testthat::capture_messages(combat_ref_ql(z$counts, braces, z$group))
-  expect_match(paste(shown, collapse = "\n"), "Reference: {", fixed = TRUE)
+  expect_match(paste(shown, collapse = "\n"), "reference: batch {", fixed = TRUE)
 
   # Automatic row names look like sample names "1", "2", ...
   counts <- z$counts

@@ -27,8 +27,8 @@
 #'   batch is chosen.
 #' @param fractional_counts Round fractional counts and record it, or stop with an error.
 #' @param verbose Logical. If `TRUE`, show each step with its run time; a call of
-#'   `combat_ref_ql()` also ends with the summary of the result. Warnings and errors
-#'   are not suppressed when `FALSE`.
+#'   `combat_ref_ql()` also ends with what was achieved and what to do next. Warnings
+#'   and errors are not suppressed when `FALSE`.
 #' @param nthreads Positive number of threads for the edgeR quasi-likelihood
 #'   fits only. Results do not depend on it. All other stages run serially.
 #'   edgeR caps the count at the OpenMP maximum, so with `OMP_NUM_THREADS=1`
@@ -58,13 +58,19 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
   call <- match.call()
   check_verbose(verbose)
   check_nthreads(nthreads)
-  if (verbose) cli::cli_h1("ComBat-refQL")
   prepared <- combat_prepare(counts, batch, group, covariates,
     match.arg(fractional_counts), verbose)
   model <- combat_fit(prepared, reference, nthreads, verbose)
   result <- combat_adjust(model, verbose)
   result@call <- call
-  if (verbose) print(summary(result))
+  if (verbose) {
+    shown <- summary(result)
+    cli::cli_verbatim("")
+    title_rule("Summary",
+      sprintf("%.1f s", shown@timings$seconds[shown@timings$stage == "total"]))
+    print_result(shown)
+    print_next()
+  }
   result
 }
 

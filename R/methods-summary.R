@@ -6,8 +6,15 @@ S7::method(summary, CombatRefQLFit) <- function(object, ...) {
       prior_mean = x$prior_mean[1L], prior_variance = x$prior_variance[1L],
       median_weight = stats::median(x$shrinkage_weight, na.rm = TRUE),
       valid_genes = sum(x$valid), status = x$status[1L])))
+  pca <- object@diagnostics$pca
+  # Each share is repeated on every row of its stage.
+  share <- function(column, stage) pca[[column]][match(stage, pca$stage)]
   CombatRefQLSummary(
     overview = data.frame(genes = nrow(object@counts),
+      batch_share_before = share("batch_share", "Before"),
+      batch_share_after = share("batch_share", "After"),
+      group_share_before = share("group_share", "Before"),
+      group_share_after = share("group_share", "After"),
       samples = ncol(object@counts),
       batches = length(unique(object@samples$batch)),
       groups = length(unique(stats::na.omit(object@samples$group))),

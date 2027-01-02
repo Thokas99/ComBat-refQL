@@ -19,7 +19,7 @@ new_timer <- function(verbose = FALSE) {
         text <- done(value)
         line <- "{text} {.timestamp {sprintf('%.1fs', seconds)}}"
         if (live) cli::cli_process_done(msg_done = line) else
-          cli::cli_alert_success(line)
+          cli::cli_alert_success(line, wrap = TRUE)
       }
       value
     },

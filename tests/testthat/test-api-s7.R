@@ -20,8 +20,8 @@ test_that("fit and summary printing orient without replay", {
   z <- combatrefql_test_fixtures()[[1]]
   fit <- combat_ref_ql(z$counts, z$batch, z$group, reference = "1", verbose = FALSE)
   out <- paste(testthat::capture_messages(print(fit)), collapse = "\n")
-  expect_match(out, "(?s)ComBat-refQL fit.*Reference.*Adjusted.*Corrections", perl = TRUE)
+  expect_match(out, "(?s)ComBat-refQL fit.*How much.*Adjusted.*Next", perl = TRUE)
   out <- paste(testthat::capture_messages(print(summary(fit))), collapse = "\n")
-  expect_match(out, "(?s)ComBat-refQL summary.*Reference.*Batches.*Model.*Runtime",
+  expect_match(out, "(?s)ComBat-refQL summary.*How much.*Batches.*Model.*Runtime",
     perl = TRUE)
 })

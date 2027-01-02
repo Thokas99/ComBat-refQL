@@ -1,23 +1,17 @@
 #' @export
 S7::method(print, CombatRefQLFit) <- function(x, ...) {
-  cli::cli_h1("ComBat-refQL fit")
-  print_overview(summary(x))
-  cli::cli_alert_info("Next: {.code fit@counts}, {.code summary(fit)} or {.code ggplot2::autoplot(fit)}.")
+  shown <- summary(x)
+  title_rule("ComBat-refQL fit", summary_size(shown))
+  print_result(shown)
+  print_next()
   invisible(x)
 }
 
 #' @export
 S7::method(print, CombatRefQLSummary) <- function(x, ...) {
-  cli::cli_h1("ComBat-refQL summary")
-  print_overview(x)
-  cli::cli_h2("Batches")
-  cli::cli_verbatim(utils::capture.output(print(batch_table(x), row.names = FALSE)))
-  cli::cli_h2("Model")
-  cli::cli_dl(c(
-    "Overlap of batch and biology" =
-      "{round(x@overview$maximum_entanglement, 2)} (0 is none, 1 is complete)",
-    "Residual degrees of freedom" = "{x@design$residual_df}",
-    "Runtime" = "{round(x@timings$seconds[x@timings$stage == 'total'], 1)} s"))
+  title_rule("ComBat-refQL summary", summary_size(x))
+  print_result(x)
+  print_statistics(x)
   invisible(x)
 }
 
@@ -25,43 +19,159 @@ S7::method(print, CombatRefQLSummary) <- function(x, ...) {
 # combat_prepare() and combat_fit() with that instead of with print().
 rm(print)
 
-# What both print methods start with. `x` is a summary.
-print_overview <- function(x) {
-  genes <- stats::setNames(x@gene_outcomes$genes, x@gene_outcomes$outcome)
-  share <- sprintf("%.1f%%", 100 * genes / sum(genes))
-  names(share) <- names(genes)
-  confidence <- x@confidence$genes
-  reference <- x@specification$reference_batch
-  choice <- reference_choice(x@specification$reference_selection)
-  groups <- x@overview$groups
-  cli::cli_text("{x@overview$genes} gene{?s} \u00d7 {x@overview$samples} sample{?s} in {x@overview$batches} batches{if (groups) cli::pluralize(', {groups} group{?s}')}")
-  cli::cli_dl(c(
-    "Reference" = "{reference} ({choice})",
-    "Adjusted" = "{genes[['adjusted']]} gene{?s} ({share[['adjusted']]})",
-    if (genes[["unsupported"]]) c("Unchanged" =
-      "{genes[['unsupported']]} gene{?s} ({share[['unsupported']]}) without counts in some batch"),
-    if (genes[["failed"]]) c("Failed" =
-      "{genes[['failed']]} gene{?s} ({share[['failed']]}), original counts kept"),
-    "Corrections" = "{confidence[['high']]} of high confidence, {confidence[['moderate']]} moderate, {confidence[['low']]} low"))
-  low <- confidence[["low"]]
-  if (low) cli::cli_alert_info(
-    "{low} correction{?s} {?has/have} low confidence, see {.code ggplot2::autoplot(fit, type = \"corrections\")}")
-  for (message in x@input_actions$message[x@input_actions$lossy])
-    cli::cli_alert_info("{message}")
-  for (message in x@warnings$message) cli::cli_alert_warning("{message}")
+# A rule with a name and, when they fit, facts at the right. Otherwise the facts
+# follow on their own line.
+title_rule <- function(name, facts = "") {
+  fits <- cli::ansi_nchar(name, "width") + cli::ansi_nchar(facts, "width") + 10L <=
+    cli::console_width()
+  cli::cli_verbatim(cli::rule(left = cli::style_bold(name),
+    right = if (fits) facts else "", col = "cyan"))
+  if (!fits) cli::cli_verbatim(facts)
 }
 
-batch_table <- function(x) {
-  batches <- x@batches
-  dispersion <- x@dispersion
-  shrunk <- x@shrinkage$median_weight[match(batches$batch, x@shrinkage$source_batch)]
+data_size <- function(genes, samples, batches, groups = 0L) paste0(
+  cli::pluralize("{genes} gene{?s}, {samples} sample{?s}, {batches} batch{?es}"),
+  if (groups) cli::pluralize(", {groups} group{?s}"))
+
+summary_size <- function(x) data_size(x@overview$genes, x@overview$samples,
+  x@overview$batches, x@overview$groups)
+
+# Batch names come from the user and may be long.
+short_name <- function(x)
+  cli::ansi_strtrim(as.character(x), 20L, ellipsis = cli::symbol$ellipsis)
+
+# A line of `cells` for `share` (0 to 1), never empty, so that a small share shows.
+bar <- function(share, cells) strrep(if (cli::is_utf8_output()) "\u2501" else "=",
+  pmax(1L, round(share * cells)))
+
+orange <- function(x) cli::make_ansi_style("orange")(x)
+
+# How much of the differences between samples batch and group explain.
+share_bars <- function(overview) {
+  before <- c(Batch = overview$batch_share_before, Group = overview$group_share_before)
+  after <- c(overview$batch_share_after, overview$group_share_after)
+  shown <- is.finite(before) & is.finite(after)
+  if (!shown[["Batch"]]) return(invisible())
+  cells <- min(24L, (cli::console_width() - 20L) %/% 2L)
+  column <- function(share, colour)
+    paste(colour(bar(share, cells)), percent_label(share))
+  rows <- vapply(which(shown), function(i) {
+    colour <- list(orange, cli::col_blue)[[i]]
+    paste0(cli::ansi_align(names(before)[i], width = 8L),
+      cli::ansi_align(column(before[[i]], colour), width = cells + 7L),
+      column(after[[i]], colour))
+  }, character(1L))
+  cli::cli_text("How much of the differences between samples comes from")
+  cli::cli_verbatim(c(paste0(strrep(" ", 8L),
+    cli::ansi_align(cli::style_bold("Before"), width = cells + 7L),
+    cli::style_bold("After")), rows))
+  cli::cli_verbatim("")
+}
+
+# What was achieved, and what to look at. `x` is a summary.
+print_result <- function(x) {
+  genes <- stats::setNames(x@gene_outcomes$genes, x@gene_outcomes$outcome)
+  total <- sum(genes)
+  adjusted <- genes[["adjusted"]]
+  unsupported <- genes[["unsupported"]]
+  failed <- genes[["failed"]]
+  reference <- short_name(x@specification$reference_batch)
+  share_bars(x@overview)
+  if (adjusted) cli::cli_alert_success(
+    paste("Adjusted {.val {adjusted}} of {.val {total}} gene{?s} to batch",
+      "{.strong {reference}}, whose counts are unchanged"), wrap = TRUE)
+  if (unsupported) cli::cli_alert_info(
+    paste("{.val {unsupported}} gene{?s} kept {?its/their} original counts:",
+      "{?it has/they have} no counts in some batch"), wrap = TRUE)
+  if (failed) cli::cli_alert_warning(
+    paste("{.val {failed}} gene{?s} could not be adjusted and kept {?its/their}",
+      "original counts"), wrap = TRUE)
+  low <- x@confidence$genes[["low"]]
+  if (low) cli::cli_alert_info(
+    paste("{low} correction{?s} {?has/have} low confidence, see",
+      "{.code ggplot2::autoplot(fit, type = \"corrections\")}"), wrap = TRUE)
+  for (message in x@input_actions$message[x@input_actions$lossy])
+    cli::cli_alert_info("{message}", wrap = TRUE)
+  for (message in x@warnings$message) cli::cli_alert_warning("{message}", wrap = TRUE)
+}
+
+print_next <- function() {
+  cli::cli_verbatim("")
+  title_rule("Next")
+  cli::cli_bullets(c(
+    "*" = paste("Clustering, heatmaps, PCA or machine learning: use the adjusted",
+      "counts, {.code fit@counts}"),
+    "*" = "Differential expression: use the original counts, with batch in the model",
+    "*" = "Plots: {.run ggplot2::autoplot(fit)}",
+    "*" = "Details: {.code summary(fit)}"))
+}
+
+print_statistics <- function(x) {
+  cli::cli_verbatim("")
+  title_rule("Batches")
+  cli::cli_verbatim(batch_bars(x@batches, x@dispersion))
+  counts <- x@confidence$genes[c("high", "moderate", "low")]
+  if (sum(counts)) {
+    cli::cli_verbatim("")
+    title_rule("Corrections")
+    paint <- list(cli::col_green, cli::col_yellow, cli::col_red)
+    parts <- vapply(1:3, function(i) {
+      text <- paste(counts[[i]], names(counts)[i])
+      if (counts[[i]]) paint[[i]](text) else cli::col_silver(text)
+    }, character(1L))
+    cli::cli_text("{paste(parts, collapse = ', ')} confidence")
+    cli::cli_text("Median shrinkage of each batch")
+    cli::cli_verbatim(batch_values(x@shrinkage$source_batch,
+      sprintf("%.1f%%", 100 * x@shrinkage$median_weight)))
+  }
+  cli::cli_verbatim("")
+  title_rule("Model")
+  reference <- short_name(x@specification$reference_batch)
+  choice <- reference_choice(x@specification$reference_selection)
+  cli::cli_text("Reference: batch {.strong {reference}} ({choice})")
+  cli::cli_text("Dispersion of each batch")
+  cli::cli_verbatim(batch_values(x@dispersion$batch, signif(x@dispersion$dispersion, 3)))
+  cli::cli_dl(c(
+    "Overlap of batch and biology" =
+      "{round(x@overview$maximum_entanglement, 2)} (0 is none, 1 is complete)",
+    "Residual degrees of freedom" = "{x@design$residual_df}",
+    "Runtime" = "{round(x@timings$seconds[x@timings$stage == 'total'], 1)} s"))
+}
+
+# One aligned line per batch.
+batch_values <- function(batches, values) {
+  name <- short_name(batches)
+  paste0("  ", cli::ansi_align(name,
+    width = max(cli::ansi_nchar(name, "width")) + 3L), values)
+}
+
+# One line per batch: its variability relative to the reference.
+batch_bars <- function(batches, dispersion) {
+  name <- short_name(batches$batch)
+  name_width <- max(cli::ansi_nchar(c("Batch", name), "width")) + 3L
+  multiplier <- sprintf("%.2f%s", dispersion$multiplier,
+    if (cli::is_utf8_output()) "\u00d7" else "x")
   note <- ifelse(batches$selected, "reference",
     ifelse(batches$second_best, "runner-up", ""))
   note <- ifelse(dispersion$status == "borrowed",
     paste0(note, ifelse(nzchar(note), ", ", ""), "dispersion borrowed"), note)
-  data.frame(batch = batches$batch, samples = batches$samples,
-    dispersion = signif(dispersion$dispersion, 3),
-    "vs reference" = sprintf("%.3g\u00d7", dispersion$multiplier),
-    shrinkage = ifelse(is.na(shrunk), "", sprintf("%.1f%%", 100 * shrunk)),
-    note = note, check.names = FALSE)
+  width <- cli::console_width()
+  # Name, samples, line, multiplier and note. A note that does not fit gets its own line.
+  cells <- max(8L, min(26L,
+    width - name_width - max(nchar(multiplier)) - max(nchar(note)) - 13L))
+  rows <- lapply(seq_along(name), function(i) {
+    paint <- if (batches$selected[i]) cli::col_blue else orange
+    row <- paste0(paint(cli::ansi_align(name[i], width = name_width)),
+      cli::ansi_align(as.character(batches$samples[i]), width = 10L),
+      paint(bar(dispersion$multiplier[i] / max(dispersion$multiplier), cells)), " ",
+      multiplier[i])
+    if (!nzchar(note[i])) return(row)
+    if (cli::ansi_nchar(row, "width") + nchar(note[i]) + 2L <= width)
+      return(paste0(row, "  ", cli::col_silver(note[i])))
+    c(row, paste0(strrep(" ", name_width), cli::col_silver(note[i])))
+  })
+  title <- "Variability, compared with the reference"
+  if (name_width + 10L + nchar(title) > width) title <- "Variability vs reference"
+  c(cli::style_bold(paste0(cli::ansi_align("Batch", width = name_width),
+    cli::ansi_align("Samples", width = 10L), title)), unlist(rows))
 }

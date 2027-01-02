@@ -46,12 +46,11 @@ combat_prepare <- function(counts, batch, group = NULL, covariates = NULL,
                            verbose = TRUE) {
   fractional_counts <- match.arg(fractional_counts)
   check_verbose(verbose)
+  if (verbose) title_rule("ComBat-refQL", input_size(counts, batch))
   timer <- new_timer(verbose)
   prepared <- timer$run("preparation",
     prepare_inputs(counts, batch, group, covariates, fractional_counts),
-    "Checking the counts", function(x) cli::pluralize(
-      "Checked {nrow(x$counts)} gene{?s} in {ncol(x$counts)} sample{?s} ",
-      "from {nlevels(x$batch)} batch{?es}"))
+    "Checking the counts", function(x) "Checked the counts")
   prepared$dge <- timer$run("normalization", normalize_counts(prepared$counts),
     "Normalising the library sizes", function(x) "Normalised the library sizes")
   prepared$design <- build_design(prepared$batch, prepared$group,
@@ -77,21 +76,21 @@ combat_fit <- function(prepared, reference = NULL, nthreads = 1L, verbose = TRUE
   timer <- new_timer(verbose)
   selected <- timer$run("reference", select_reference(prepared$dge, batch,
     prepared$group, prepared$covariates, reference, nthreads),
-    "Choosing the reference", function(x) sprintf("Reference: %s (%s)",
-      x$reference, reference_choice(selection)))
+    "Choosing the reference", function(x) cli::format_inline(
+      "Chose the reference: batch {.strong {short_name(x$reference)}} ",
+      "({reference_choice(selection)})"))
 
   supported <- prepared$dge[prepared$keep, , keep.lib.sizes = TRUE]
   dispersion <- batch_dispersion(selected$batches, selected$reference)
   phi <- dispersion$dispersion[match(batch, dispersion$batch)]
   fit <- timer$run("final_ql_fit", fit_ql_model(supported, design,
     matrix(phi, nrow(supported), ncol(supported), byrow = TRUE), nthreads),
-    "Fitting the model", function(x) cli::pluralize(
-      "Fitted the model to {nrow(x$fitted.values)} gene{?s}"))
+    "Fitting the model", function(x) cli::format_inline(
+      "Fitted the model to {.val {nrow(x$fitted.values)}} gene{?s}"))
   moderated <- timer$run("contrast_moderation",
     shrink_batch_effects(fit, phi, batch, selected$reference,
       prepared$design$compared),
-    "Estimating the batch effects", function(x) cli::pluralize(
-      "Estimated {nrow(x$contrasts)} batch effect{?s}"))
+    "Estimating the batch effects", function(x) "Estimated the batch effects")
 
   structure(list(reference = selected$reference,
     reference_selection = selection,
@@ -119,8 +118,9 @@ combat_adjust <- function(model, verbose = TRUE) {
   transported <- timer$run("mapping", map_counts(prepared$counts,
     prepared$keep, prepared$batch, model$reference, model$fit, contrasts,
     model$dispersion$dispersion[match(prepared$batch, model$dispersion$batch)],
-    model$uncertainty), "Adjusting the counts", function(x) cli::pluralize(
-      "Adjusted {sum(x$mapping_valid)} gene{?s} in {length(sources)} batch{?es}"))
+    model$uncertainty), "Adjusting the counts", function(x) cli::format_inline(
+      "Adjusted {.val {sum(x$mapping_valid)}} gene{?s} in ",
+      "{.val {length(sources)}} batch{?es}"))
   tables <- timer$run("diagnostics", c(
     make_result_tables(prepared, model, transported),
     list(pca = sample_pca(prepared$dge, transported$counts, prepared$batch,
@@ -137,16 +137,34 @@ combat_adjust <- function(model, verbose = TRUE) {
 
 #' @export
 print.combat_prepared <- function(x, ...) {
-  cli::cli_text("Prepared {nrow(x$counts)} genes \u00d7 {ncol(x$counts)} samples in {nlevels(x$batch)} batches; {sum(x$keep)} genes can be adjusted.")
-  cli::cli_text("Next: {.fn combat_fit}")
+  title_rule("ComBat-refQL prepared data",
+    data_size(nrow(x$counts), ncol(x$counts), nlevels(x$batch)))
+  cli::cli_text("{.val {sum(x$keep)}} gene{?s} can be adjusted")
+  cli::cli_alert_info("Next: {.code combat_fit()}")
   invisible(x)
 }
 
 #' @export
 print.combat_model <- function(x, ...) {
-  cli::cli_text("Batch effects of {nrow(x$fit$fitted.values)} genes against reference {x$reference} ({x$reference_selection}).")
-  cli::cli_text("See {.code $batches} and {.code $contrasts}. Next: {.fn combat_adjust}")
+  title_rule("ComBat-refQL model", data_size(nrow(x$prepared$counts),
+    ncol(x$prepared$counts), nlevels(x$prepared$batch)))
+  reference <- short_name(x$reference)
+  choice <- reference_choice(x$reference_selection)
+  cli::cli_text("Reference: batch {.strong {reference}} ({choice})")
+  cli::cli_verbatim("")
+  cli::cli_verbatim(batch_bars(x$batches, x$dispersion))
+  cli::cli_verbatim("")
+  cli::cli_alert_info(
+    "See {.code $batches} and {.code $contrasts}. Next: {.code combat_adjust()}",
+    wrap = TRUE)
   invisible(x)
+}
+
+# The size of the data for the title, before it has been checked.
+input_size <- function(counts, batch) {
+  if (length(dim(counts)) != 2L || !is.atomic(batch) || is.null(batch) ||
+      !is.null(dim(batch))) return("")
+  data_size(nrow(counts), ncol(counts), length(unique(batch)))
 }
 
 check_nthreads <- function(x) if (!positive_integer(x))

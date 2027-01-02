@@ -58,7 +58,7 @@ Genes that are all zero in some batch (`unsupported`) or could not be mapped
 ggplot2::autoplot(fit)
 ```
 
-`summary(fit)` prints the same information as tables.
+`summary(fit)` adds the statistics of the batches, the corrections and the model.
 
 ## Use the adjusted counts
 
@@ -113,4 +113,4 @@ before `combat_adjust()`. See `?combat_prepare`.
 - `fractional_counts = "error"` rejects fractional counts, which are otherwise
   rounded and recorded in `fit@diagnostics$input_actions`.
 - `nthreads` speeds up the edgeR fits. Results do not depend on it.
-- `verbose = FALSE` hides the progress and the summary.
+- `verbose = FALSE` hides the progress and the result.

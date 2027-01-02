@@ -41,8 +41,8 @@ batch is chosen.}
 \item{fractional_counts}{Round fractional counts and record it, or stop with an error.}
 
 \item{verbose}{Logical. If \code{TRUE}, show each step with its run time; a call of
-\code{combat_ref_ql()} also ends with the summary of the result. Warnings and errors
-are not suppressed when \code{FALSE}.}
+\code{combat_ref_ql()} also ends with what was achieved and what to do next. Warnings
+and errors are not suppressed when \code{FALSE}.}
 
 \item{nthreads}{Positive number of threads for the edgeR quasi-likelihood
 fits only. Results do not depend on it. All other stages run serially.

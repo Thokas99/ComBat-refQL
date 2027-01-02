@@ -11,11 +11,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Each step of `combat_ref_ql()` shows while it runs, with its time, and a run ends with
-  the summary of the result. `combat_prepare()`, `combat_fit()` and `combat_adjust()`
+- Each step shows while it runs, with its time, and a run ends with how much of the
+  differences between samples batch and group explain before and after, what happened to
+  the genes and what to do next. `combat_prepare()`, `combat_fit()` and `combat_adjust()`
   show their steps too, and take `verbose`.
-- Printing a fit or its summary is shorter. Warnings are shown in full, and the summary
-  has one table for all batches.
+- Printing shows the same result, `summary(fit)` adds the statistics with a bar per batch.
 - Error messages name the problem without the internal stage, which is still in the
   `stage` field of the error.
 - The website is easier to read on phones and in dark mode, and figures open at full size.
