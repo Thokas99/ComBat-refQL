@@ -31,18 +31,17 @@ batch is the common NB dispersion of its most abundant genes, chosen and
 estimated as `edgeR::glmQLFit` does, and the batch with the smallest score is the
 reference.
 
-## Dispersion
+## Hierarchical dispersion
 
-Each batch has one negative-binomial dispersion for all genes:
+The negative-binomial dispersion is
 
 $$
-\phi_b=\phi_r\exp(d_b),\qquad d_r=0.
+\phi_{gb}=\phi_{gr}\exp(d_b),\qquad d_r=0.
 $$
 
-It maximises the negative-binomial likelihood of the batch, in which genes with
-more residual information weigh more. Differences between genes are left to the
-quasi-likelihood dispersion of `edgeR::glmQLFit`, which sets the uncertainty of the
-batch effects.
+The gene baseline is estimated as in `edgeR::estimateDisp`, with the means fitted
+once; an information-weighted NB likelihood estimates one reference-centred multiplier per batch. QL dispersion quantifies
+coefficient uncertainty and never enters NB count probabilities.
 
 ## Batch effects
 

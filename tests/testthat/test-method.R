@@ -23,7 +23,7 @@ test_that("QL contrast covariance agrees with the edgeR one-df test", {
   dge <- edgeR::DGEList(counts)
   dge <- edgeR::normLibSizes(dge, method = "TMMwsp")
   dge <- edgeR::estimateDisp(dge, design)
-  fit <- combatrefql:::fit_ql_model(dge, design, edgeR::getDispersion(dge))
+  fit <- combatrefql:::fit_ql_model(dge, design)
   contrast <- c(-1, 1, 0)
   covariance <- combatrefql:::shrink_batch_effects(fit, fit$dispersion, batch, "A",
     character())$contrasts
@@ -81,14 +81,16 @@ test_that("zero batch information has explicit source and reference behavior", {
   keep <- combatrefql:::assess_support(prepared$counts, prepared$batch)
   dge <- dge[keep, , keep.lib.sizes = TRUE]
   design <- combatrefql:::build_design(prepared$batch, prepared$group)$matrix
-  fitted <- edgeR::glmFit(dge, design, dispersion = 0.05)$fitted.values
+  baseline <- combatrefql:::estimate_gene_dispersion(dge, design)$dispersion
+  fitted <- edgeR::glmFit(dge, design,
+    dispersion = baseline)$fitted.values
   information <- combatrefql:::effective_residual_information(design,
-    prepared$batch, fitted, 0.05)
+    prepared$batch, fitted, matrix(baseline, nrow(dge), ncol(dge)))
 
   source_zero <- information
   source_zero$precision[, "2"] <- 0
   estimated <- combatrefql:::estimate_batch_dispersion(dge,
-    prepared$batch, "1", fitted, source_zero)
+    prepared$batch, "1", baseline, fitted, source_zero)
   expect_identical(unname(estimated$shifts["2"]), 0)
   expect_true(all(estimated$diagnostics$status[estimated$diagnostics$batch == "2"] ==
     "not_estimable"))
@@ -96,7 +98,7 @@ test_that("zero batch information has explicit source and reference behavior", {
   reference_zero <- information
   reference_zero$precision[, "1"] <- 0
   expect_error(combatrefql:::estimate_batch_dispersion(dge,
-    prepared$batch, "1", fitted, reference_zero),
+    prepared$batch, "1", baseline, fitted, reference_zero),
     class = "combatrefql_statistical_error")
 })
 
@@ -145,6 +147,27 @@ test_that("batched information inverses equal per-gene solve()", {
   expect_identical(combatrefql:::by_gene_chunk(50, 5e6, function(g) w[g, ]), w)
 })
 
+test_that("gene dispersions agree with edgeR", {
+  set.seed(5)
+  batch <- factor(rep(c("A", "B"), each = 6))
+  group <- factor(rep(c("x", "y"), 6))
+  phi <- 0.1 * stats::rchisq(1000, 8) / 8
+  counts <- matrix(stats::rnbinom(12000, mu = stats::rlnorm(1000, 4, 1.5),
+    size = 1 / phi), 1000)
+  # Genes with hardly any counts and a group that is silent for some genes.
+  counts[1:5, ] <- 0
+  counts[1:5, 1] <- 1
+  counts[6:20, group == "y"] <- 0
+  dge <- edgeR::DGEList(counts)
+  design <- stats::model.matrix(~ 0 + batch + group)
+  ours <- estimate_gene_dispersion(dge, design)$dispersion
+  edger <- edgeR::estimateDisp(dge, design, robust = TRUE,
+    grid.range = c(-10, 6), grid.length = 33)$tagwise.dispersion
+  error <- abs(log(ours / edger))
+  expect_lt(stats::median(error), 0.02)
+  expect_lt(stats::quantile(error, 0.99), 0.15)
+})
+
 test_that("matrices of all genes are decomposed like one at a time", {
   set.seed(8)
   for (q in 1:4) {
@@ -186,14 +209,15 @@ test_that("batch dispersion multipliers and effects recover a simulated truth", 
 })
 
 test_that("a batch multiplier at the search limit is flagged", {
-  counts <- matrix(rep(c(0, 0, 0, 900), 50 * 4), 50, 16, byrow = TRUE,
+  counts <- matrix(rep(c(1, 400, 30, 900), 50 * 4), 50, 16, byrow = TRUE,
     dimnames = list(paste0("g", 1:50), paste0("s", 1:16)))
   batch <- factor(rep(c("A", "B"), each = 8))
+  baseline <- rep(1e-3, 50)
   fitted <- matrix(mean(counts), 50, 16)
   information <- combatrefql:::effective_residual_information(
-    stats::model.matrix(~ 0 + batch), batch, fitted, 0.05)
+    stats::model.matrix(~ 0 + batch), batch, fitted, 1e-3)
   estimated <- combatrefql:::estimate_batch_dispersion(edgeR::DGEList(counts),
-    batch, "A", fitted, information)
+    batch, "A", baseline, fitted, information)
   expect_true(all(estimated$diagnostics$status == "at_search_limit"))
   expect_false(any(estimated$diagnostics$converged))
 })
