@@ -28,8 +28,8 @@ vector must follow column order.}
 
 \item{group}{Optional biological group vector to preserve, aligned like
 \code{batch}. The added spread is matched to comparisons of these groups, or of
-the covariates without \code{group}. Exact batch/group aliasing is an error; strong association is
-reported as a warning.}
+the covariates without \code{group}. A group that matches batch exactly is
+an error; strong overlap gives a warning.}
 
 \item{covariates}{Optional sample-by-covariate data frame or matrix. Its row
 names must equal \code{colnames(counts)}; rows are reordered to match. Constant
@@ -39,12 +39,12 @@ error. Numeric columns are centred and scaled, which does not affect the
 adjustment. Columns named \code{batch}, or \code{group} when \code{group} is given, are
 errors.}
 
-\item{fractional_counts}{Round with an audit record, or reject fractional values.}
+\item{fractional_counts}{Round fractional counts and record it, or stop with an error.}
 
 \item{prepared}{The value of \code{combat_prepare()}.}
 
-\item{reference}{Optional reference batch. When \code{NULL}, the minimum-dispersion
-batch is selected from biologically adjusted within-batch QL fits.}
+\item{reference}{Optional reference batch. When \code{NULL}, the least variable
+batch is chosen.}
 
 \item{nthreads}{Positive number of threads for the edgeR quasi-likelihood
 fits only. Results do not depend on it. All other stages run serially.

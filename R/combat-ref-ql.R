@@ -14,8 +14,8 @@
 #'   vector must follow column order.
 #' @param group Optional biological group vector to preserve, aligned like
 #'   `batch`. The added spread is matched to comparisons of these groups, or of
-#'   the covariates without `group`. Exact batch/group aliasing is an error; strong association is
-#'   reported as a warning.
+#'   the covariates without `group`. A group that matches batch exactly is
+#'   an error; strong overlap gives a warning.
 #' @param covariates Optional sample-by-covariate data frame or matrix. Its row
 #'   names must equal `colnames(counts)`; rows are reordered to match. Constant
 #'   columns are recorded and omitted. Columns that repeat other group or
@@ -23,9 +23,9 @@
 #'   error. Numeric columns are centred and scaled, which does not affect the
 #'   adjustment. Columns named `batch`, or `group` when `group` is given, are
 #'   errors.
-#' @param reference Optional reference batch. When `NULL`, the minimum-dispersion
-#'   batch is selected from biologically adjusted within-batch QL fits.
-#' @param fractional_counts Round with an audit record, or reject fractional values.
+#' @param reference Optional reference batch. When `NULL`, the least variable
+#'   batch is chosen.
+#' @param fractional_counts Round fractional counts and record it, or stop with an error.
 #' @param verbose Logical. If `TRUE`, print concise progress, outcome, and
 #'   runtime messages. Warnings and errors are not suppressed when `FALSE`.
 #' @param nthreads Positive number of threads for the edgeR quasi-likelihood

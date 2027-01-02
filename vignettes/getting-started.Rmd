@@ -9,11 +9,15 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dpi = 96)
+options(cli.width = 68)
+library(combatrefql)
 ```
 
 You need raw counts, with genes in rows and samples in columns, and one batch
 label per sample. Add `group` to protect a biological grouping, and `covariates`
 for anything else the model should keep.
+
+[Install the package](../index.html#install) first.
 
 ## Fit
 
@@ -50,7 +54,7 @@ Genes that are all zero in some batch (`unsupported`) or could not be mapped
 (`failed`) keep their original counts. The plots summarise the rest;
 [Reading the diagnostic plots](diagnostic-plots.html) explains each one.
 
-```{r overview, fig.width=8, fig.height=11, out.width="100%"}
+```{r overview, fig.width=8, fig.height=11, out.width="100%", fig.alt="Three rows of plots: samples before and after adjustment, the size of the correction of each gene, and the variability of each batch."}
 ggplot2::autoplot(fit)
 ```
 
@@ -75,14 +79,6 @@ batch effect for that design.
 **Variability:** study it in the original counts. `fit@gene_status$noise_factor`
 shows how much spread each gene received; 1 means none.
 
-**Pictures:** for tighter clusters, leave out the extra spread. Keep these counts for
-plots only:
-
-```{r plain, eval=FALSE}
-model$uncertainty[] <- 0   # `model` from combat_fit(), see below
-combat_adjust(model)
-```
-
 **Prediction:** split into training and test sets before adjusting, so that test
 samples stay unseen.
 
@@ -98,6 +94,14 @@ model$batches[c("batch", "samples", "reference_score", "selected")]
 
 fit <- combat_adjust(model)
 other <- combat_adjust(combat_fit(prepared, reference = "2"))
+```
+
+For plots with tighter clusters, leave out the extra spread. Use these counts for plots
+only:
+
+```{r plain, eval=FALSE}
+model$uncertainty[] <- 0
+combat_adjust(model)
 ```
 
 To apply batch effects of your own, change `model$contrasts$posterior_delta`

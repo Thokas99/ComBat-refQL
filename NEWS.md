@@ -4,6 +4,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The website is easier to read on phones and in dark mode, and figures open at full size.
+- Plots in the articles have descriptions for screen readers.
+
 ### Fixed
 
 - The confidence page shows how often the scores of version 0.9.1.1 are right, and lists

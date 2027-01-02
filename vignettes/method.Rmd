@@ -7,7 +7,7 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-## Mean model and estimand
+## Model
 
 With TMMwsp effective library size $L_j$, ComBat-refQL fits
 

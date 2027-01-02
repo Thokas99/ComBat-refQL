@@ -8,6 +8,7 @@ home:
 template:
   bootstrap: 5
   light-switch: true
+  theme-dark: github-dark
   bslib:
     base_font: {google: {family: "Source Sans 3", wght: [400, 600], ital: [0, 1]}}
     code_font: {google: {family: "Source Code Pro", wght: [400, 600]}}

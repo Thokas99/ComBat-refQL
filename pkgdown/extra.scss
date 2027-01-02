@@ -1,6 +1,6 @@
 // Quiet layout: white page, one accent, thin rules. Colours live in _pkgdown.yml.
-:root { --code-bg: #f6f8fa; }
-[data-bs-theme="dark"] { --code-bg: #191f27; }
+:root { --code-bg: #f6f8fa; --console-green: #1a7f37; }
+[data-bs-theme="dark"] { --code-bg: #191f27; --console-green: #3fb950; }
 
 @media (min-width: 1200px) { .container { max-width: 62rem; } }
 
@@ -22,6 +22,7 @@
   .navbar-nav .nav-item.active > .nav-link,
   .navbar-nav .nav-link.show { color: var(--bs-link-color); background: transparent; }
   input[type="search"] { background-color: transparent; border-color: var(--bs-border-color); }
+  input[type="search"]:focus-visible { outline: 2px solid var(--bs-link-color) !important; }
 }
 
 a:focus-visible, button:focus-visible, input:focus-visible, .navbar .nav-link:focus-visible { outline: 2px solid var(--bs-link-color); outline-offset: 2px; }
@@ -31,7 +32,7 @@ main {
   p, li, dd { max-width: 32.5rem; hyphens: manual; text-wrap: pretty; }
   li p, li li, dd p, p:has(> img) { max-width: none; }
   h1, h2, h3 { text-wrap: balance; }
-  h2 { margin: 3rem 0 0.75rem; }
+  h2 { font-size: 1.4rem; margin: 3rem 0 0.75rem; }
   h3 { margin: 2.25rem 0 0.5rem; }
   h4 { margin: 1.75rem 0 0.5rem; }
   strong, dt { font-weight: 600; }
@@ -48,8 +49,10 @@ main {
   pre { background: var(--code-bg) !important; border: 0; padding: 0.875rem 1rem; line-height: 1.5; margin-bottom: 1.25rem; }
   pre code { font-size: 0.8rem; }
   // Upright output, and grey instead of the console's pale cyan rules.
-  pre .co { font-style: normal !important; }
+  pre .co { font-style: normal !important; color: var(--bs-secondary-color) !important; }
   pre span[style*="#00BBBB"] { color: var(--bs-secondary-color) !important; }
+  pre span[style*="#00BB00"] { color: var(--console-green) !important; }
+  table code { white-space: normal; overflow-wrap: anywhere; }
   :not(pre) > code { font-size: 0.875em; color: inherit; background: var(--code-bg); }
   :not(pre) > code a:any-link, a:any-link > code { color: var(--bs-link-color); }
   dt > code a:any-link, dt a:any-link > code { text-decoration: none; }
@@ -64,7 +67,9 @@ main {
   // Wide equations and tables scroll on their own instead of widening a phone screen.
   math[display="block"], .math.display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
   @media (max-width: 575.98px) {
-    table { display: block; overflow-x: auto; }
+    table { display: block; overflow-x: auto; hyphens: manual; overflow-wrap: normal; font-size: 0.875rem; }
+    table > :not(caption) > * > * { padding: 0.45rem 0.35rem; }
+    table > :not(caption) > * > :last-child { padding-right: 0; }
   }
 }
 
@@ -92,7 +97,7 @@ main {
 aside {
   font-size: 0.9rem;
 
-  h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bs-secondary-color); margin: 2rem 0 0.5rem; }
+  h2 { font-size: 0.9rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--bs-secondary-color); margin: 2rem 0 0.5rem; }
   .list-unstyled li { margin-bottom: 0.25rem; }
   a { text-decoration: none; }
   a:hover { text-decoration: underline; }
@@ -107,7 +112,7 @@ aside {
 }
 
 // Stacked under the text on a phone, the sidebar needs no tinted box.
-aside, aside #toc { background: transparent; }
+.row > aside, aside #toc { background: transparent; }
 
 footer { border-top: 1px solid var(--bs-border-color); margin-top: 4rem; font-size: 0.85rem; color: var(--bs-secondary-color); }
 

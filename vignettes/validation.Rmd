@@ -7,7 +7,7 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-We compared ComBat-refQL with other batch corrections on data with known
+We compared ComBat-refQL with ComBat-ref and ComBat-seq on data with known
 differences, and measured how it aligns the batches of two real datasets.
 
 ## Benchmark
@@ -53,7 +53,7 @@ Both methods took about as long: 3.8 seconds for 22,964 genes and 60 samples on 
 
 The
 [full report](https://github.com/Thokas99/ComBat-refQL/blob/main/validation/benchmark/RESULTS.md)
-has the earlier tests, on reference RNA with known fold changes and on muscle, blood and
+also has tests on reference RNA with known fold changes and on muscle, blood and
 mouse liver. It also covers DESeq2-MultiBatch, limma and RUV-III.
 
 ## Alignment

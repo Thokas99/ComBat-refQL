@@ -20,7 +20,8 @@ Needs R 4.6 or later and Bioconductor 3.24.
 
 ```r
 # install.packages("pak")
-Sys.setenv(R_BIOC_VERSION = "3.24") # pak may otherwise use an older Bioconductor
+# pak may otherwise use an older Bioconductor
+Sys.setenv(R_BIOC_VERSION = "3.24")
 pak::pak("Thokas99/ComBat-refQL")
 ```
 
@@ -34,9 +35,12 @@ gfrn <- readRDS(system.file("extdata", "gfrn-vignette.rds",
 
 fit <- combat_ref_ql(gfrn$counts, batch = gfrn$batch, group = gfrn$group)
 
-fit@counts              # adjusted counts
-summary(fit)            # what was changed
-ggplot2::autoplot(fit)  # before and after, and which genes to check
+# adjusted counts
+fit@counts
+# what was changed
+summary(fit)
+# before and after, and which genes to check
+ggplot2::autoplot(fit)
 ```
 
 Give it raw counts, with genes in rows and samples in columns. The least variable
