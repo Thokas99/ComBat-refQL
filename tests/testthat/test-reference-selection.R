@@ -82,7 +82,9 @@ test_that("explicit and automatic reference selection are deterministic", {
   expect_identical(explicit$reference, other)
   expect_true(explicit$batches$selected[explicit$batches$batch == other])
   expect_true(all(explicit$batches$selection_method == "explicit"))
-  expect_true(all(is.na(explicit$batches$reference_score)))
+  expect_identical(explicit$batches$reference_score,
+    first$batches$reference_score)
+  expect_true(is.na(explicit$batches$score_margin[1L]))
 })
 
 test_that("the reference score is the NB dispersion that glmQLFit estimates", {

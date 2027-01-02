@@ -1,8 +1,7 @@
-make_result_tables <- function(prepared, selected, contrasts, dispersion,
-                               transported, keep) {
-  gene_status <- make_gene_status(prepared$counts, prepared$batch, keep,
+make_result_tables <- function(prepared, selected, contrasts, transported) {
+  gene_status <- make_gene_status(prepared$counts, prepared$batch, prepared$keep,
     transported$mapping_valid)
-  confidence <- make_correction_confidence(contrasts, dispersion, transported,
+  confidence <- make_correction_confidence(contrasts, transported,
     prepared$batch, selected$reference)
   # match() keeps the first row per gene: the lowest score, ties in row order.
   ranked <- order(confidence$confidence_score)
@@ -12,7 +11,7 @@ make_result_tables <- function(prepared, selected, contrasts, dispersion,
   gene_status$confidence_label <- stats::setNames(
     confidence$confidence_label[worst], gene_status$gene)
   gene_status$noise_factor <- transported$noise_factor
-  batch_quality <- make_batch_quality(dispersion, prepared$batch)
+  batch_quality <- make_batch_quality(prepared$batch)
   list(gene_status = gene_status, confidence = confidence,
     batch_quality = batch_quality)
 }
@@ -48,9 +47,7 @@ build_combatrefql_result <- function(prepared, model, transported, tables,
     stringsAsFactors = FALSE)
   model_table <- list(
     coefficients = fit$unshrunk.coefficients %||% fit$coefficients,
-    reference_dispersion = dispersion$reference,
-    batch_dispersion_shifts = dispersion$shifts,
-    batch_dispersion_multipliers = dispersion$multipliers,
+    batch_dispersion = stats::setNames(dispersion$dispersion, dispersion$batch),
     prior_ql_dispersion = fit$s2.prior, posterior_ql_dispersion = fit$s2.post,
     design = data.frame(samples = nrow(design$matrix),
       coefficients = ncol(design$matrix), rank = design$rank,

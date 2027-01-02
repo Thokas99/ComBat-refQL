@@ -41,7 +41,7 @@ CombatRefQLSummary <- S7::new_class("CombatRefQLSummary", properties = list(
   if (!all(c("source_batch", "prior_mean", "prior_variance",
       "median_weight") %in% names(self@shrinkage)))
     errors <- c(errors, "@shrinkage is missing required columns")
-  if (!all(c("batch", "d_batch", "multiplier", "status") %in%
+  if (!all(c("batch", "dispersion", "multiplier", "status") %in%
       names(self@dispersion)))
     errors <- c(errors, "@dispersion is missing required columns")
   if (length(errors)) errors

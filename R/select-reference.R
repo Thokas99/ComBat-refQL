@@ -73,30 +73,6 @@ common_dispersion <- function(dge, design, nthreads) {
 
 select_reference <- function(dge, batch, group = NULL, covariates = NULL,
                              explicit = NULL, nthreads = 1L) {
-  if (!is.null(explicit)) {
-    candidates <- levels(batch)
-    return(list(
-      reference = explicit,
-      batches = data.frame(
-        batch = candidates,
-        samples = as.integer(table(batch)[candidates]),
-        reference_score = NA_real_,
-        selected = candidates == explicit,
-        selection_method = "explicit",
-        local_formula = NA_character_,
-        local_columns = NA_character_,
-        dropped_columns = NA_character_,
-        missing_levels = NA_character_,
-        fallback = NA,
-        fallback_reason = NA_character_,
-        residual_df = NA_integer_,
-        reference_eligible = as.integer(table(batch)[candidates]) > 1L,
-        second_best = FALSE,
-        score_margin = NA_real_,
-        stringsAsFactors = FALSE
-      )
-    ))
-  }
   rows <- lapply(levels(batch), function(candidate) {
     idx <- batch == candidate
     local_design <- build_local_reference_design(sum(idx),
@@ -128,20 +104,28 @@ select_reference <- function(dge, batch, group = NULL, covariates = NULL,
   data <- do.call(rbind, rows)
   if (all(!is.finite(data$reference_score))) {
     abort_combatrefql("combatrefql_reference_error",
-      "No replicated batch could be scored as a reference.",
+      "The variation of no batch could be estimated.",
       "*" = "Ensure each batch has replicated, non-zero raw counts.", stage = "reference")
   }
-  selected <- data$batch[which.min(data$reference_score)]
-  ordered <- order(data$reference_score)
-  second <- if (length(ordered) > 1L) data$batch[ordered[2L]] else NA_character_
-  margin <- if (length(ordered) > 1L)
-    data$reference_score[ordered[2L]] - data$reference_score[ordered[1L]] else
-    NA_real_
-  data$selected <- data$batch == selected
-  data$second_best <- data$batch == second
-  data$score_margin <- margin
-  data$selection_method <-
-    "automatic_biologically_adjusted_minimum_nb_dispersion"
+  ordered <- data$batch[order(data$reference_score)]
+  scores <- sort(data$reference_score)
+  data$selected <- data$batch == (explicit %||% ordered[1L])
+  data$second_best <- is.null(explicit) & data$batch == ordered[2L]
+  data$score_margin <- if (is.null(explicit)) scores[2L] - scores[1L] else NA_real_
+  data$selection_method <- if (is.null(explicit))
+    "automatic_biologically_adjusted_minimum_nb_dispersion" else "explicit"
   data <- data[reference_table_columns]
-  list(reference = selected, batches = data)
+  list(reference = data$batch[data$selected], batches = data)
+}
+
+# The NB dispersion of every batch, as scored for the reference. A batch that could
+# not be scored borrows the median of the others.
+batch_dispersion <- function(batches, reference) {
+  scored <- is.finite(batches$reference_score)
+  value <- ifelse(scored, batches$reference_score,
+    stats::median(batches$reference_score[scored]))
+  value <- pmin(pmax(value, 1e-4), 4)
+  data.frame(batch = batches$batch, reference_batch = reference,
+    dispersion = value, multiplier = value / value[batches$batch == reference],
+    status = ifelse(scored, "estimated", "borrowed"), stringsAsFactors = FALSE)
 }

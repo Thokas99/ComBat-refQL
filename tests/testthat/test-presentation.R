@@ -55,34 +55,7 @@ test_that("fit printing is compact and summary retains diagnostics", {
   expect_identical(diagnostic@gene_outcomes$outcome,
     c("adjusted", "unsupported", "failed"))
   expect_true(all(c("preparation", "normalization", "reference",
-    "dispersion", "final_ql_fit",
+    "final_ql_fit",
     "contrast_moderation", "mapping", "diagnostics", "total") %in%
     diagnostic@timings$stage))
-})
-
-test_that("adaptive EB preserves the fitted QL and dispersion model", {
-  z <- combatrefql_test_fixtures()[[1L]]
-  fit <- combat_ref_ql(z$counts, z$batch, z$group, reference = "1",
-    verbose = FALSE)
-  expected_coefficients <- matrix(c(
-    -2.07359417001567, -2.56167047599389, -3.37721570778924,
-    -0.304828792768004, -1.74765553439272, -2.79208758333197,
-    -3.54462386632599, -0.310573988562776, -0.0934468024984378,
-    0.223664611963277, 0.163329486988363, -0.00760937495690332
-  ), nrow = 4L)
-
-  expect_equal(unname(fit@model$coefficients), expected_coefficients,
-    tolerance = 1e-5)
-  expect_equal(unname(fit@model$prior_ql_dispersion),
-    c(0.0311771153988577, 0.0559077525485668, 0.103748203823168,
-      0.00708625930753161), tolerance = 1e-5)
-  expect_equal(unname(fit@model$posterior_ql_dispersion),
-    c(0.031172337915488, 0.055884328753331, 0.103795489399569,
-      0.00708642318690582), tolerance = 1e-5)
-  expect_equal(unname(fit@model$batch_dispersion_shifts),
-    c(0, 0), tolerance = 1e-5)
-  expect_equal(unname(fit@model$batch_dispersion_multipliers),
-    c(1, 1), tolerance = 1e-5)
-  expect_equal(unname(fit@model$reference_dispersion),
-    rep(9.76562563324275e-06, 4L), tolerance = 1e-5)
 })

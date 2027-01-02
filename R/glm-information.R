@@ -6,16 +6,6 @@ design_products <- function(design) {
     design[, rep(seq_len(k), each = k), drop = FALSE]
 }
 
-# Bounds the memory of the genes-by-k^2 matrices for wide designs.
-by_gene_chunk <- function(genes, columns, compute) {
-  size <- max(1, floor(5e6 / columns))
-  do.call(rbind, unname(lapply(split(seq_len(genes),
-    ceiling(seq_len(genes) / size)), function(index) {
-      value <- compute(index)
-      matrix(value, length(index))
-    })))
-}
-
 # crossprod(design * sqrt(w[g, ])) for every gene g.
 gene_information <- function(design, w) w %*% design_products(design)
 
@@ -139,47 +129,8 @@ largest_ratio <- function(a, b, q) {
   ifelse(is.finite(values), values, NA_real_)
 }
 
-effective_residual_information <- function(design, batch, fitted = NULL,
-                                           dispersion = NULL, weights = NULL) {
-  batches <- levels(batch)
-  design_hat <- design %*% solve(crossprod(design), t(design))
-  design_only <- vapply(batches, function(b)
-    sum(1 - diag(design_hat)[batch == b]), numeric(1))
-  if (is.null(fitted)) return(data.frame(batch = batches,
-    design_residual_information = design_only))
-
-  if (is.null(dim(dispersion))) dispersion <- matrix(dispersion,
-    nrow(fitted), ncol(fitted))
-  if (is.null(weights)) weights <- matrix(1, nrow(fitted), ncol(fitted))
-  working <- pmax(as.matrix(weights) * fitted / (1 + dispersion * fitted), 0)
-  products <- design_products(design)
-  info <- by_gene_chunk(nrow(fitted), ncol(products), function(genes) {
-    w <- working[genes, , drop = FALSE]
-    inverse <- inverse_information(design, w)
-    vapply(batches, function(b) {
-      in_batch <- batch == b
-      sum(in_batch) - rowSums(inverse * (w[, in_batch, drop = FALSE] %*%
-        products[in_batch, , drop = FALSE]))
-    }, numeric(length(genes)))
-  })
-  dimnames(info) <- list(rownames(fitted), batches)
-  info[is.na(info)] <- 0
-  info[info < sqrt(.Machine$double.eps)] <- 0
-  precision <- ifelse(info > 0, 1 / trigamma(info / 2), 0)
-  list(
-    design_only = data.frame(batch = batches,
-      design_residual_information = design_only),
-    weighted = info,
-    precision = precision
-  )
-}
-
-working_weights <- function(fit, dispersion) {
-  mu <- fit$fitted.values
-  if (is.null(dim(dispersion))) dispersion <- matrix(dispersion,
-    nrow(mu), ncol(mu))
-  prior_weights <- if (is.null(fit$weights)) 1 else as.matrix(fit$weights)
+# The weight of every count in a fit with dispersions `phi`, one per sample.
+working_weights <- function(mu, phi) {
   # A group without counts would leave its genes without any information.
-  pmax(prior_weights * mu /
-    (1 + dispersion / as.numeric(fit$average.ql.dispersion) * mu), 1e-4)
+  pmax(mu / (1 + mu * rep(phi, each = nrow(mu))), 1e-4)
 }

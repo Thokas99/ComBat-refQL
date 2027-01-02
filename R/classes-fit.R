@@ -49,11 +49,8 @@ CombatRefQLFit <- S7::new_class("CombatRefQLFit", properties = list(
     "valid", "status")
   if (!all(contrast_columns %in% names(self@diagnostics$batch_contrasts)))
     errors <- c(errors, "batch-contrast diagnostics are missing required columns")
-  dispersion_columns <- c("gene", "batch", "reference_batch",
-    "reference_dispersion", "source_dispersion",
-    "d_batch", "multiplier", "design_residual_information",
-    "weighted_residual_information", "precision_weight",
-    "estimable", "status", "converged")
+  dispersion_columns <- c("batch", "reference_batch", "dispersion",
+    "multiplier", "status")
   if (!all(dispersion_columns %in% names(self@diagnostics$dispersion)))
     errors <- c(errors, "dispersion diagnostics are missing required columns")
   mapping_columns <- c("source_batch", "reference_batch", "genes_attempted",
@@ -64,8 +61,7 @@ CombatRefQLFit <- S7::new_class("CombatRefQLFit", properties = list(
   if (!all(c("method", "normalization", "mapping") %in%
       names(self@specification))) errors <- c(errors,
     "@specification is missing the method description")
-  if (!all(c("coefficients", "reference_dispersion",
-      "batch_dispersion_shifts", "batch_dispersion_multipliers",
+  if (!all(c("coefficients", "batch_dispersion",
       "prior_ql_dispersion", "posterior_ql_dispersion", "design",
       "design_matrix") %in% names(self@model)))
     errors <- c(errors, "@model is missing required model quantities")

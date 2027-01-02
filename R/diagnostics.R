@@ -27,53 +27,33 @@ confidence_label <- function(score, mapping_valid = TRUE) {
 confidence_score <- function(contrasts)
   2 * stats::pnorm(log(1.5) / contrasts$posterior_se) - 1
 
-make_correction_confidence <- function(contrast, dispersion, transported,
-                                       batch, reference) {
-  # One number per gene and batch.
-  genes <- unique(contrast$gene)
-  key <- function(gene, source) match(gene, genes) +
-    length(genes) * (match(source, levels(batch)) - 1)
-  corrections <- key(contrast$gene, contrast$source_batch)
-  matched <- match(corrections,
-    key(dispersion$diagnostics$gene, dispersion$diagnostics$batch))
-  info <- dispersion$diagnostics$weighted_residual_information[matched]
-  estimable <- dispersion$diagnostics$estimable[matched]
-  mapping_valid <- !corrections %in% key(transported$failures$gene,
-    transported$failures$source_batch) & contrast$valid
+make_correction_confidence <- function(contrast, transported, batch, reference) {
+  key <- function(gene, source) paste(gene, source, sep = "\r")
+  mapping_valid <- contrast$valid & !key(contrast$gene, contrast$source_batch) %in%
+    key(transported$failures$gene, transported$failures$source_batch)
   samples <- as.integer(table(batch)[contrast$source_batch])
   score <- ifelse(mapping_valid, confidence_score(contrast), 0)
   data.frame(gene = contrast$gene, source_batch = contrast$source_batch,
     reference_batch = reference, confidence_score = score,
     confidence_label = confidence_label(score, mapping_valid),
     ql_se = contrast$ql_se, shrinkage_weight = contrast$shrinkage_weight,
-    posterior_se = contrast$posterior_se,
-    effective_information = info, dispersion_estimable = estimable,
-    mapping_valid = mapping_valid,
-    status = ifelse(!mapping_valid, "failed", ifelse(samples <= 2L,
-      "low_information", ifelse(estimable, "ok", "dispersion_fallback"))),
+    posterior_se = contrast$posterior_se, mapping_valid = mapping_valid,
+    status = ifelse(!mapping_valid, "failed",
+      ifelse(samples <= 2L, "low_information", "ok")),
     reason = ifelse(!mapping_valid, "mapping failed",
       ifelse(samples == 1L, "singleton source batch",
-        ifelse(samples == 2L, "two-sample source batch",
-          ifelse(!estimable, "source dispersion not independently estimable", NA_character_)))),
+        ifelse(samples == 2L, "two-sample source batch", NA_character_))),
     stringsAsFactors = FALSE)
 }
 
-make_batch_quality <- function(dispersion, batch) {
-  sizes <- table(batch)
-  rows <- lapply(names(sizes), function(value) {
-    d <- dispersion$diagnostics[dispersion$diagnostics$batch == value, ]
-    n <- as.integer(sizes[value])
-    status <- if (n == 1L) "low_confidence" else if (n == 2L) "limited_information" else
-      if (all(d$estimable)) "ok" else "dispersion_fallback"
-    data.frame(batch = value, samples = n,
-      effective_information = stats::median(d$weighted_residual_information),
-      status = status,
-      message = switch(status, low_confidence = "Singleton: its dispersion is borrowed from the other batches.",
-        limited_information = "Two samples provide limited independent information.",
-        dispersion_fallback = "Batch-specific dispersion was not independently estimable.",
-        "No batch-level limitation detected."), stringsAsFactors = FALSE)
-  })
-  do.call(rbind, rows)
+make_batch_quality <- function(batch) {
+  samples <- as.integer(table(batch))
+  size <- pmin(samples, 3L)
+  data.frame(batch = levels(batch), samples = samples,
+    status = c("low_confidence", "limited_information", "ok")[size],
+    message = c("Singleton: its dispersion is borrowed from the other batches.",
+      "Two samples provide limited independent information.",
+      "No batch-level limitation detected.")[size], stringsAsFactors = FALSE)
 }
 
 make_outcomes <- function(gene_status) {
@@ -102,6 +82,6 @@ build_diagnostics <- function(selected, transported, timings, prepared, design,
     outcomes = make_outcomes(gene_status),
     pca = pca,
     batch_contrasts = contrasts,
-    dispersion = dispersion$diagnostics
+    dispersion = dispersion
   )
 }

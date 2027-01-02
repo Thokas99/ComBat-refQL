@@ -223,13 +223,7 @@ plot_corrections <- function(object) {
 
 plot_reference <- function(object) {
   reference <- object@diagnostics$batches
-  scored <- any(is.finite(reference$reference_score))
-  # An explicit reference is not scored, so its fitted dispersions stand in.
-  reference$bcv <- sqrt(if (scored) reference$reference_score else {
-    dispersion <- object@diagnostics$dispersion
-    as.vector(tapply(dispersion$source_dispersion, dispersion$batch,
-      stats::median)[reference$batch])
-  })
+  reference$bcv <- sqrt(reference$reference_score)
   reference$bcv[!is.finite(reference$bcv)] <- NA
   reference <- reference[order(reference$bcv), , drop = FALSE]
   label <- sprintf("%s (n = %d)", reference$batch, reference$samples)
@@ -250,8 +244,7 @@ plot_reference <- function(object) {
       expand = ggplot2::expansion(c(0, 0.05))) +
     ggplot2::labs(title = "Was the reference a sensible choice?", y = NULL,
       subtitle = "It should vary little and have several samples.",
-      x = if (scored) "Variation within the batch (common BCV)" else
-        "Variation within the batch (median BCV)") +
+      x = "Variation within the batch (common BCV)") +
     combatrefql_plot_theme() +
     ggplot2::theme(axis.line.y = ggplot2::element_blank(),
       axis.ticks.y = ggplot2::element_blank(),

@@ -72,16 +72,12 @@ combat_fit <- function(prepared, reference = NULL, nthreads = 1L) {
     prepared$group, prepared$covariates, reference, nthreads))
 
   supported <- prepared$dge[prepared$keep, , keep.lib.sizes = TRUE]
-  dispersion <- timer$run("dispersion", {
-    gene <- estimate_gene_dispersion(supported, design, nthreads)
-    estimate_batch_dispersion(supported, batch, selected$reference,
-      gene$dispersion, gene$fitted, effective_residual_information(design,
-        batch, gene$fitted, gene$dispersion))
-  })
-  fit <- timer$run("final_ql_fit",
-    fit_ql_model(supported, design, dispersion$dispersion, nthreads))
+  dispersion <- batch_dispersion(selected$batches, selected$reference)
+  phi <- dispersion$dispersion[match(batch, dispersion$batch)]
+  fit <- timer$run("final_ql_fit", fit_ql_model(supported, design,
+    matrix(phi, nrow(supported), ncol(supported), byrow = TRUE), nthreads))
   moderated <- timer$run("contrast_moderation",
-    shrink_batch_effects(fit, dispersion$dispersion, batch, selected$reference,
+    shrink_batch_effects(fit, phi, batch, selected$reference,
       prepared$design$compared))
 
   structure(list(reference = selected$reference,
@@ -108,10 +104,10 @@ combat_adjust <- function(model) {
   timer <- new_timer()
   transported <- timer$run("mapping", map_counts(prepared$counts,
     prepared$keep, prepared$batch, model$reference, model$fit, contrasts,
-    model$dispersion, model$uncertainty))
+    model$dispersion$dispersion[match(prepared$batch, model$dispersion$batch)],
+    model$uncertainty))
   tables <- timer$run("diagnostics", c(
-    make_result_tables(prepared, model, contrasts, model$dispersion,
-      transported, prepared$keep),
+    make_result_tables(prepared, model, contrasts, transported),
     list(pca = sample_pca(prepared$dge, transported$counts, prepared$batch,
       prepared$group))))
   timings <- rbind(model$timings, timer$table())

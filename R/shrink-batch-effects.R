@@ -24,8 +24,8 @@ batch_effect_prior <- function(delta, covariance) {
 # Shrinks all batch effects of a gene together toward the average effect, and
 # returns how uncertain the biology stays (`uncertainty`): the largest ratio, over
 # all comparisons, of its variance to the variance that an analysis of the
-# adjusted counts would assume.
-shrink_batch_effects <- function(fit, dispersion, batch, reference,
+# adjusted counts would assume. `phi` holds the NB dispersion of every sample.
+shrink_batch_effects <- function(fit, phi, batch, reference,
                                  compared) {
   sources <- setdiff(levels(batch), reference)
   split_design <- naive_design(fit$design, batch, sources)
@@ -39,13 +39,13 @@ shrink_batch_effects <- function(fit, dispersion, batch, reference,
   at <- function(i, j = i) as.vector(outer(i, k * (j - 1L), `+`))
 
   # Every matrix has one gene per row; see design_products().
-  weights <- working_weights(fit, dispersion) / fit$s2.post
+  phi <- phi / fit$average.ql.dispersion
+  weights <- working_weights(fit$fitted.values, phi) / fit$s2.post
   information <- gene_information(full, weights)
   raw <- invert_information(information)
   # edgeR's own coefficients are infinite for a group without counts. These are
   # finite, and such a group has next to no weight in them.
-  linear <- log(pmax(fit$fitted.values, 1e-4)) -
-    as.matrix(edgeR::expandAsMatrix(fit$offset, dim(fit$fitted.values)))
+  linear <- linear_predictor(fit)
   delta <- gene_product(raw, (weights * linear) %*% full)[, effect, drop = FALSE]
   prior <- batch_effect_prior(delta, raw[, at(effect), drop = FALSE])
   precision <- matrix(0, genes, q * q)
@@ -67,7 +67,8 @@ shrink_batch_effects <- function(fit, dispersion, batch, reference,
   uncertainty <- rep(1, genes)
   compared <- match(compared, colnames(naive)[-1L]) + 1L
   if (length(compared)) {
-    assumed <- inverse_information(naive, weights)
+    later <- joint_means(fit, phi, split_design, estimate)$later / fit$s2.post
+    assumed <- inverse_information(naive, later)
     a <- posterior[, at(compared), drop = FALSE]
     b <- assumed[, as.vector(outer(compared, p * (compared - 1L), `+`)),
       drop = FALSE]
@@ -122,3 +123,21 @@ naive_design <- function(design, batch, sources) list(
   naive = cbind("(Intercept)" = 1, design[, -seq_len(nlevels(batch)), drop = FALSE]),
   source = vapply(sources, function(source) as.numeric(batch == source),
     numeric(length(batch))))
+
+linear_predictor <- function(fit) log(pmax(fit$fitted.values, 1e-4)) -
+  as.matrix(edgeR::expandAsMatrix(fit$offset, dim(fit$fitted.values)))
+
+# The fitted means given batch effects `delta` (genes by source batches): as
+# measured (`mean`) and in the reference space (`target`). `weights` belong to the
+# model and `later` to an analysis of the adjusted counts, which knows a single
+# dispersion.
+joint_means <- function(fit, phi, designs, delta) {
+  effect <- delta %*% t(designs$source)
+  weights <- working_weights(fit$fitted.values, phi)
+  biology <- gene_fitter(designs$naive, weights)(linear_predictor(fit) - effect)
+  target <- pmax(exp(biology +
+    as.matrix(edgeR::expandAsMatrix(fit$offset, dim(biology)))), 1e-4)
+  mean <- target * exp(effect)
+  list(mean = mean, target = target, weights = working_weights(mean, phi),
+    later = working_weights(target, rep(base::mean(phi), ncol(target))))
+}
