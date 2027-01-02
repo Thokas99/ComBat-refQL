@@ -41,12 +41,12 @@ test_that("a run ends with what was achieved and what to do next", {
     "Adjusted 4 genes in 1 batch \\[.*",
     "Checked the result \\[.*",
     "Summary \u2500+ [0-9.]+ s .*",
-    "How much of the differences between samples comes from\n",
+    "Differences between samples explained by batch alone and by group alone\n",
     " +Before +After\nBatch +\u2501+ (<1|[0-9]+)%.*\nGroup +\u2501+.*",
     "Adjusted 4 of 6 genes to batch 1, whose counts are unchanged.*",
-    "2 genes kept their original counts: they have no counts in some batch.*",
+    "2 genes have no counts in some batch and kept their original counts.*",
     "Rounded 1 fractional value in 1 gene.*",
-    "Next \u2500.*use\\s+the\\s+adjusted\\s+counts,\\s+`fit@counts`.*",
+    "Next \u2500.*use\\s+the\\s+adjusted\\s+counts\\s+of\\s+the\\s+adjusted\\s+genes.*",
     "use the original counts, with batch in the model.*",
     "Plots: `ggplot2::autoplot\\(fit\\)`.*Details: `summary\\(fit\\)`"), perl = TRUE)
   expect_no_match(output, "Checking|Corrections|Variability")
@@ -124,12 +124,58 @@ summary_with <- function(adjusted, unsupported, failed, high = 0L, moderate = 0L
   shown
 }
 
+test_that("the advice fits what was adjusted", {
+  z <- combatrefql_test_fixtures()[[1L]]
+  fit <- combat_ref_ql(z$counts, z$batch, z$group, reference = "1",
+    verbose = FALSE)
+  output <- gsub("\\s+", " ", text_of(print(fit)))
+  expect_match(output, paste("They still differ between batches:",
+    "leave them out of clustering and PCA"), fixed = TRUE)
+  code <- regmatches(output, regexpr("fit@counts\\[[^`]+\\]", output))
+  expect_identical(eval(parse(text = code)),
+    fit@counts[fit@gene_status$status == "adjusted", ])
+  expect_identical(nrow(eval(parse(text = code))), 4L)
+
+  all <- text_of(print_next(summary_with(6L, 0L, 0L, high = 6L)))
+  expect_match(all, "counts, `fit@counts`|counts,\\s+`fit@counts`")
+  expect_no_match(all, "gene_status|leave")
+  printed <- function(x) text_of(print_next(x))
+  none <- printed(summary_with(0L, 2L, 4L))
+  expect_no_match(none, "Clustering|autoplot")
+  expect_match(none, "Differential expression.*Details", perl = FALSE)
+})
+
+test_that("heading, names and multipliers read right", {
+  z <- combatrefql_test_fixtures()[[1L]]
+  fit <- combat_ref_ql(z$counts, z$batch, verbose = FALSE)
+  expect_match(text_of(print(fit)),
+    "Differences between samples explained by batch\n", fixed = TRUE)
+  names <- paste0("sequencing_centre_2024_lane_", c("A", "B"))
+  for (unicode in c(TRUE, FALSE)) {
+    old <- options(cli.unicode = unicode)
+    short <- short_name(c(names, "short", strrep("\u5317", 30L)))
+    options(old)
+    dots <- if (unicode) "\u2026" else "..."
+    expect_identical(short[1:2], paste0(if (unicode) "sequencin" else "sequenci",
+      dots, if (unicode) "024_lane_" else "24_lane_", c("A", "B")))
+    expect_identical(short[3L], "short")
+    expect_lte(max(cli::ansi_nchar(short, "width")), 20L)
+  }
+  batches <- data.frame(batch = c("a", "b"), samples = 4L,
+    selected = c(TRUE, FALSE), second_best = c(FALSE, TRUE))
+  lines <- batch_bars(batches, data.frame(multiplier = c(1, 0.004),
+    status = "ok"))
+  expect_match(cli::ansi_strip(lines[3L]), "<0\\.01(\u00d7|x)")
+})
+
 test_that("results without corrections, groups or adjusted genes print", {
-  output <- text_of(print(summary_with(0L, 1L, 4L, group = FALSE)))
+  output <- gsub("\\s+", " ",
+    text_of(print(summary_with(0L, 1L, 4L, group = FALSE))))
   expect_match(output, "4 genes could not be adjusted and kept their original counts")
-  expect_match(output, "1 gene kept its original counts: it has no counts")
+  expect_match(output, paste("1 gene has no counts in some batch and kept its original counts.",
+    "It still differs between batches: leave it out"))
   expect_match(output, "Model")
-  expect_no_match(output, "Adjusted [0-9]+ of|Corrections|\nGroup|groups|NaN")
+  expect_no_match(output, "Adjusted [0-9]+ of|Corrections|Group|groups|NaN")
   output <- text_of(print(summary_with(1L, 0L, 0L, high = 1L)))
   expect_match(output, "Adjusted 1 of 1 gene to batch 1")
   expect_match(output, "1 high, 0 moderate, 0 low confidence", fixed = TRUE)
@@ -139,7 +185,7 @@ test_that("results without corrections, groups or adjusted genes print", {
   overview <- shown@overview
   overview$batch_share_before <- NaN
   shown@overview <- overview
-  expect_no_match(text_of(print(shown)), "How much")
+  expect_no_match(text_of(print(shown)), "explained by")
 })
 
 test_that("the bars show every batch, also a very small one", {
@@ -175,7 +221,7 @@ test_that("plain, narrow consoles get aligned ASCII that fits", {
   lines <- strsplit(output, "\n")[[1L]]
   expect_lte(max(cli::ansi_nchar(lines, "width")), 60L)
   expect_match(output, "Z\u00fcrich {1}", fixed = TRUE)
-  expect_match(output, "aaaaaaaaaaaaaaaaa...", fixed = TRUE)
+  expect_match(output, "aaaaaaaa...aaaaaaaaa", fixed = TRUE)
   expect_no_match(output, strrep("a", 18L), fixed = TRUE)
   others <- gsub("Z\u00fcrich", "", lines)
   expect_true(all(utf8ToInt(paste(others, collapse = "")) < 128L))
@@ -212,10 +258,10 @@ test_that("printing is compact and shows warnings in full", {
   printed <- text_of(print(fit))
   expect_match(printed, "6 genes, 8 samples, 2 batches, 2 groups")
   expect_match(printed, "Adjusted 4 of 6 genes to batch 1")
-  expect_match(printed, "(?s)How much.*Next", perl = TRUE)
+  expect_match(printed, "(?s)explained by batch.*Next", perl = TRUE)
   expect_no_match(printed, "could not|Variability|Model")
   expect_match(text_of(print(summary(fit))), paste0("(?s)ComBat-refQL summary.*",
-    "How much.*Batches.*Variability.*Corrections.*high.*[Ss]hrinkage.*Model.*",
+    "explained by batch.*Batches.*Variability.*Corrections.*high.*[Ss]hrinkage.*Model.*",
     "Reference: batch 1.*Dispersion.*Overlap.*Runtime"), perl = TRUE)
   expect_no_match(text_of(print(summary(fit))), "Next")
   fit@diagnostics$warnings <- warning_table("mapping", "Look at {this}.")

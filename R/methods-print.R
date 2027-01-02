@@ -3,7 +3,7 @@ S7::method(print, CombatRefQLFit) <- function(x, ...) {
   shown <- summary(x)
   title_rule("ComBat-refQL fit", summary_size(shown))
   print_result(shown)
-  print_next()
+  print_next(shown)
   invisible(x)
 }
 
@@ -36,9 +36,17 @@ data_size <- function(genes, samples, batches, groups = 0L) paste0(
 summary_size <- function(x) data_size(x@overview$genes, x@overview$samples,
   x@overview$batches, x@overview$groups)
 
-# Batch names come from the user and may be long.
-short_name <- function(x)
-  cli::ansi_strtrim(as.character(x), 20L, ellipsis = cli::symbol$ellipsis)
+# Batch names come from the user and may be long. They often differ at the end, so the
+# middle is cut.
+short_name <- function(x) vapply(as.character(x), function(name) {
+  if (cli::ansi_nchar(name, "width") <= 20L) return(name)
+  dots <- cli::symbol$ellipsis
+  keep <- 20L - cli::ansi_nchar(dots, "width")
+  chars <- strsplit(name, "")[[1L]]
+  width <- cli::ansi_nchar(chars, "width")
+  paste(c(chars[cumsum(width) <= keep %/% 2L], dots,
+    chars[rev(cumsum(rev(width))) <= keep - keep %/% 2L]), collapse = "")
+}, character(1L), USE.NAMES = FALSE)
 
 # A line of `cells` for `share` (0 to 1), never empty, so that a small share shows.
 bar <- function(share, cells) strrep(if (cli::is_utf8_output()) "\u2501" else "=",
@@ -61,7 +69,8 @@ share_bars <- function(overview) {
       cli::ansi_align(column(before[[i]], colour), width = cells + 7L),
       column(after[[i]], colour))
   }, character(1L))
-  cli::cli_text("How much of the differences between samples comes from")
+  cli::cli_text("Differences between samples explained by batch",
+    if (shown[["Group"]]) " alone and by group alone")
   cli::cli_verbatim(c(paste0(strrep(" ", 8L),
     cli::ansi_align(cli::style_bold("Before"), width = cells + 7L),
     cli::style_bold("After")), rows))
@@ -80,9 +89,10 @@ print_result <- function(x) {
   if (adjusted) cli::cli_alert_success(
     paste("Adjusted {.val {adjusted}} of {.val {total}} gene{?s} to batch",
       "{.strong {reference}}, whose counts are unchanged"), wrap = TRUE)
-  if (unsupported) cli::cli_alert_info(
-    paste("{.val {unsupported}} gene{?s} kept {?its/their} original counts:",
-      "{?it has/they have} no counts in some batch"), wrap = TRUE)
+  if (unsupported) cli::cli_alert_info(paste(
+    "{.val {unsupported}} gene{?s} {?has/have} no counts in some batch and kept",
+    "{?its/their} original counts. {?It still differs/They still differ} between",
+    "batches: leave {?it/them} out of clustering and PCA"), wrap = TRUE)
   if (failed) cli::cli_alert_warning(
     paste("{.val {failed}} gene{?s} could not be adjusted and kept {?its/their}",
       "original counts"), wrap = TRUE)
@@ -95,14 +105,21 @@ print_result <- function(x) {
   for (message in x@warnings$message) cli::cli_alert_warning("{message}", wrap = TRUE)
 }
 
-print_next <- function() {
+# What to do with the result. Genes that were not adjusted would bring the batches
+# back into a clustering, so the code to leave them out is given.
+print_next <- function(x) {
+  genes <- stats::setNames(x@gene_outcomes$genes, x@gene_outcomes$outcome)
+  counts <- if (genes[["adjusted"]] == sum(genes))
+    "use the adjusted counts, {.code fit@counts}" else paste(
+    "use the adjusted counts of the adjusted genes,",
+    "{.code fit@counts[fit@gene_status$status == \"adjusted\", ]}")
   cli::cli_verbatim("")
   title_rule("Next")
   cli::cli_bullets(c(
-    "*" = paste("Clustering, heatmaps, PCA or machine learning: use the adjusted",
-      "counts, {.code fit@counts}"),
+    if (genes[["adjusted"]]) c("*" = paste(
+      "Clustering, heatmaps, PCA or machine learning:", counts)),
     "*" = "Differential expression: use the original counts, with batch in the model",
-    "*" = "Plots: {.run ggplot2::autoplot(fit)}",
+    if (genes[["adjusted"]]) c("*" = "Plots: {.code ggplot2::autoplot(fit)}"),
     "*" = "Details: {.code summary(fit)}"))
 }
 
@@ -149,7 +166,8 @@ batch_values <- function(batches, values) {
 batch_bars <- function(batches, dispersion) {
   name <- short_name(batches$batch)
   name_width <- max(cli::ansi_nchar(c("Batch", name), "width")) + 3L
-  multiplier <- sprintf("%.2f%s", dispersion$multiplier,
+  multiplier <- paste0(ifelse(dispersion$multiplier < 0.005, "<0.01",
+    sprintf("%.2f", dispersion$multiplier)),
     if (cli::is_utf8_output()) "\u00d7" else "x")
   note <- ifelse(batches$selected, "reference",
     ifelse(batches$second_best, "runner-up", ""))

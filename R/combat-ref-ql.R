@@ -69,7 +69,7 @@ combat_ref_ql <- function(counts, batch, group = NULL, covariates = NULL,
     title_rule("Summary",
       sprintf("%.1f s", shown@timings$seconds[shown@timings$stage == "total"]))
     print_result(shown)
-    print_next()
+    print_next(shown)
   }
   result
 }
