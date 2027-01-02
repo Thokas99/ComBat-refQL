@@ -42,12 +42,18 @@ NULL
 #' @rdname stages
 #' @export
 combat_prepare <- function(counts, batch, group = NULL, covariates = NULL,
-                           fractional_counts = c("round", "error")) {
+                           fractional_counts = c("round", "error"),
+                           verbose = TRUE) {
   fractional_counts <- match.arg(fractional_counts)
-  timer <- new_timer()
+  check_verbose(verbose)
+  timer <- new_timer(verbose)
   prepared <- timer$run("preparation",
-    prepare_inputs(counts, batch, group, covariates, fractional_counts))
-  prepared$dge <- timer$run("normalization", normalize_counts(prepared$counts))
+    prepare_inputs(counts, batch, group, covariates, fractional_counts),
+    "Checking the counts", function(x) cli::pluralize(
+      "Checked {nrow(x$counts)} gene{?s} in {ncol(x$counts)} sample{?s} ",
+      "from {nlevels(x$batch)} batch{?es}"))
+  prepared$dge <- timer$run("normalization", normalize_counts(prepared$counts),
+    "Normalising the library sizes", function(x) "Normalised the library sizes")
   prepared$design <- build_design(prepared$batch, prepared$group,
     prepared$covariates)
   raise_warnings(prepared$design$warnings,
@@ -59,28 +65,36 @@ combat_prepare <- function(counts, batch, group = NULL, covariates = NULL,
 
 #' @rdname stages
 #' @export
-combat_fit <- function(prepared, reference = NULL, nthreads = 1L) {
+combat_fit <- function(prepared, reference = NULL, nthreads = 1L, verbose = TRUE) {
   if (!inherits(prepared, "combat_prepared"))
     input_error("{.arg prepared} must come from {.fn combat_prepare}.")
   check_nthreads(nthreads)
+  check_verbose(verbose)
   reference <- check_reference(reference, prepared$batch)
   batch <- prepared$batch
   design <- prepared$design$matrix
-  timer <- new_timer()
+  selection <- if (is.null(reference)) "automatic" else "explicit"
+  timer <- new_timer(verbose)
   selected <- timer$run("reference", select_reference(prepared$dge, batch,
-    prepared$group, prepared$covariates, reference, nthreads))
+    prepared$group, prepared$covariates, reference, nthreads),
+    "Choosing the reference", function(x) sprintf("Reference: %s (%s)",
+      x$reference, reference_choice(selection)))
 
   supported <- prepared$dge[prepared$keep, , keep.lib.sizes = TRUE]
   dispersion <- batch_dispersion(selected$batches, selected$reference)
   phi <- dispersion$dispersion[match(batch, dispersion$batch)]
   fit <- timer$run("final_ql_fit", fit_ql_model(supported, design,
-    matrix(phi, nrow(supported), ncol(supported), byrow = TRUE), nthreads))
+    matrix(phi, nrow(supported), ncol(supported), byrow = TRUE), nthreads),
+    "Fitting the model", function(x) cli::pluralize(
+      "Fitted the model to {nrow(x$fitted.values)} gene{?s}"))
   moderated <- timer$run("contrast_moderation",
     shrink_batch_effects(fit, phi, batch, selected$reference,
-      prepared$design$compared))
+      prepared$design$compared),
+    "Estimating the batch effects", function(x) cli::pluralize(
+      "Estimated {nrow(x$contrasts)} batch effect{?s}"))
 
   structure(list(reference = selected$reference,
-    reference_selection = if (is.null(reference)) "automatic" else "explicit",
+    reference_selection = selection,
     batches = selected$batches, contrasts = moderated$contrasts,
     uncertainty = moderated$uncertainty, dispersion = dispersion,
     fit = fit, prepared = prepared,
@@ -89,9 +103,10 @@ combat_fit <- function(prepared, reference = NULL, nthreads = 1L) {
 
 #' @rdname stages
 #' @export
-combat_adjust <- function(model) {
+combat_adjust <- function(model, verbose = TRUE) {
   if (!inherits(model, "combat_model"))
     input_error("{.arg model} must come from {.fn combat_fit}.")
+  check_verbose(verbose)
   prepared <- model$prepared
   contrasts <- model$contrasts
   sources <- setdiff(levels(prepared$batch), model$reference)
@@ -100,15 +115,17 @@ combat_adjust <- function(model) {
       !identical(contrasts$gene, rep(genes, length(sources))) ||
       !identical(contrasts$source_batch, rep(sources, each = length(genes))))
     input_error("{.code model$contrasts} must keep its rows in their original order, with a numeric {.field posterior_delta}.")
-  timer <- new_timer()
+  timer <- new_timer(verbose)
   transported <- timer$run("mapping", map_counts(prepared$counts,
     prepared$keep, prepared$batch, model$reference, model$fit, contrasts,
     model$dispersion$dispersion[match(prepared$batch, model$dispersion$batch)],
-    model$uncertainty))
+    model$uncertainty), "Adjusting the counts", function(x) cli::pluralize(
+      "Adjusted {sum(x$mapping_valid)} gene{?s} in {length(sources)} batch{?es}"))
   tables <- timer$run("diagnostics", c(
     make_result_tables(prepared, model, transported),
     list(pca = sample_pca(prepared$dge, transported$counts, prepared$batch,
-      prepared$group))))
+      prepared$group))),
+    "Checking the result", function(x) "Checked the result")
   timings <- rbind(model$timings, timer$table())
   timings <- rbind(timings,
     data.frame(stage = "total", seconds = sum(timings$seconds)))
@@ -134,3 +151,6 @@ print.combat_model <- function(x, ...) {
 
 check_nthreads <- function(x) if (!positive_integer(x))
   input_error("{.arg nthreads} must be one positive integer.")
+
+check_verbose <- function(x) if (!isTRUE(x) && !isFALSE(x))
+  input_error("{.arg verbose} must be {.val TRUE} or {.val FALSE}.")

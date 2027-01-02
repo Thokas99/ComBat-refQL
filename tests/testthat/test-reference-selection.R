@@ -103,7 +103,8 @@ test_that("a dispersion that contains biology is borrowed from the other batches
   counts <- matrix(stats::rnbinom(900 * 18,
     mu = 200 * ifelse(rep(group == "y", each = 900), fold, 1), size = 10), 900,
     dimnames = list(paste0("g", 1:900), paste0("s", 1:18)))
-  model <- suppressWarnings(combat_fit(combat_prepare(counts, batch, group), "A"))
+  model <- suppressWarnings(combat_fit(combat_prepare(counts, batch, group,
+    verbose = FALSE), "A", verbose = FALSE))
   expect_identical(model$dispersion$status, c("estimated", "estimated", "borrowed"))
   expect_equal(model$dispersion$dispersion, rep(0.1, 3), tolerance = 0.2)
   expect_gt(model$batches$reference_score[3], 0.2)

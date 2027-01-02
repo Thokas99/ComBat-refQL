@@ -20,27 +20,63 @@ test_that("the drawing is for interactive sessions and works without Unicode", {
   expect_lte(max(nchar(strsplit(drawn, "\n")[[1L]])), 72L)
 })
 
-test_that("a run shows each step and what to look at", {
+test_that("a run shows each step and ends with the summary", {
   z <- combatrefql_test_fixtures()[[1L]]
   fractional <- z$counts
   fractional[1L, 1L] <- fractional[1L, 1L] + 0.25
   output <- messages_of(
     combat_ref_ql(fractional, z$batch, z$group, reference = "1"))
 
-  expect_match(output, "Checked 6 genes in 8 samples from 2 batches \\[[0-9.]+s\\]")
-  expect_match(output, "Estimated batch effects, reference 1 \\(your choice\\)")
-  expect_match(output, "Adjusted 4 genes in 1 batch ")
+  expect_match(output, paste0("(?s)",
+    "Checked 6 genes in 8 samples from 2 batches \\[[0-9.]+s\\].*",
+    "Normalised the library sizes \\[.*",
+    "Reference: 1 \\(your choice\\) \\[.*",
+    "Fitted the model to 4 genes \\[.*",
+    "Estimated 4 batch effects \\[.*",
+    "Adjusted 4 genes in 1 batch \\[.*",
+    "Checked the result \\[.*",
+    "ComBat-refQL summary"), perl = TRUE)
   expect_match(output, "Rounded 1 fractional value in 1 gene\n")
-  expect_match(output, "2 genes kept their original counts")
   expect_no_match(output, "Checking")
+  expect_match(messages_of(combat_ref_ql(z$counts, z$batch, z$group)),
+    "Reference: [12] \\(least variable\\)")
   old <- options(cli.dynamic = TRUE)
   on.exit(options(old))
   live <- messages_of(combat_ref_ql(z$counts, z$batch, z$group))
   expect_match(live, "(?s)Checking the counts.*Checked 6 genes", perl = TRUE)
   expect_silent(combat_ref_ql(z$counts, z$batch, z$group, reference = "1",
     verbose = FALSE))
-  expect_error(output <- messages_of(combat_ref_ql(z$counts, z$batch,
-    reference = "x{1}")), class = "combatrefql_reference_error")
+  expect_silent(suppressMessages(combat_ref_ql(z$counts, z$batch, z$group)))
+})
+
+test_that("each stage shows its own steps unless verbose is FALSE", {
+  z <- combatrefql_test_fixtures()[[1L]]
+  shown <- messages_of(prepared <- combat_prepare(z$counts, z$batch, z$group))
+  expect_match(shown, "(?s)Checked 6 genes.*Normalised", perl = TRUE)
+  shown <- messages_of(model <- combat_fit(prepared, "1"))
+  expect_match(shown, "(?s)Reference: 1.*Fitted.*Estimated 4", perl = TRUE)
+  expect_match(messages_of(combat_adjust(model)),
+    "(?s)Adjusted 4 genes.*Checked the result", perl = TRUE)
+  expect_silent(combat_adjust(combat_fit(combat_prepare(z$counts, z$batch,
+    z$group, verbose = FALSE), verbose = FALSE), verbose = FALSE))
+  bad <- "combatrefql_input_error"
+  expect_error(combat_prepare(z$counts, z$batch, verbose = NA), class = bad)
+  expect_error(combat_fit(prepared, verbose = NA), class = bad)
+  expect_error(combat_adjust(model, verbose = NA), class = bad)
+  expect_error(combat_ref_ql(z$counts, z$batch, verbose = NA), class = bad)
+})
+
+test_that("low-confidence corrections come with a hint", {
+  z <- combatrefql_test_fixtures()[[1L]]
+  fit <- combat_ref_ql(z$counts, z$batch, z$group, reference = "1",
+    verbose = FALSE)
+  labels <- fit@diagnostics$correction_confidence$confidence_label
+  labels[] <- "high"
+  fit@diagnostics$correction_confidence$confidence_label <- labels
+  expect_no_match(messages_of(print(fit)), "have low confidence|has low confidence")
+  labels[1L] <- "low"
+  fit@diagnostics$correction_confidence$confidence_label <- labels
+  expect_match(messages_of(print(fit)), "1 correction has low confidence, see")
 })
 
 test_that("names with braces are shown as they are", {
@@ -48,14 +84,14 @@ test_that("names with braces are shown as they are", {
   batch <- paste0("{", z$batch, "}")
   output <- messages_of(fit <- combat_ref_ql(z$counts, batch, z$group,
     reference = "{1}"))
-  expect_match(output, "reference {1} (your choice)", fixed = TRUE)
+  expect_match(output, "Reference: {1} (your choice)", fixed = TRUE)
   expect_match(messages_of(print(fit)), "Reference: {1}", fixed = TRUE)
 })
 
 test_that("stages print a short description, not their contents", {
   z <- combatrefql_test_fixtures()[[1L]]
-  prepared <- combat_prepare(z$counts, z$batch, z$group)
-  model <- combat_fit(prepared, reference = "1")
+  prepared <- combat_prepare(z$counts, z$batch, z$group, verbose = FALSE)
+  model <- combat_fit(prepared, reference = "1", verbose = FALSE)
   expect_output(shown <- messages_of(print(prepared)), NA)
   expect_match(shown, "Prepared 6 genes")
   expect_output(shown <- messages_of(print(model)), NA)

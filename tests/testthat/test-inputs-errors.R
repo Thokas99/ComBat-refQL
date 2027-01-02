@@ -148,7 +148,7 @@ test_that("names cannot be misread as code, sample order or another gene", {
   z <- combatrefql_test_fixtures()[[1L]]
   braces <- paste0("{", z$batch, "}")
   shown <- testthat::capture_messages(combat_ref_ql(z$counts, braces, z$group))
-  expect_match(paste(shown, collapse = "\n"), "reference {", fixed = TRUE)
+  expect_match(paste(shown, collapse = "\n"), "Reference: {", fixed = TRUE)
 
   # Automatic row names look like sample names "1", "2", ...
   counts <- z$counts
@@ -183,9 +183,11 @@ test_that("unused levels and dropped terms are recorded by name", {
   group <- factor(z$group, levels = c(unique(as.character(z$group)), "zz"))
   covariates <- data.frame(k = factor(paste0("{", z$group, "}")),
     row.names = colnames(z$counts))
-  expect_warning(prepared <- combat_prepare(z$counts, batch, group, covariates),
+  expect_warning(prepared <- combat_prepare(z$counts, batch, group, covariates,
+    verbose = FALSE),
     "k{", fixed = TRUE)
   expect_equal(prepared$input$unused_factor_levels, "batch:9,group:zz")
   expect_no_match(prepared$design$warnings$message, "{{", fixed = TRUE)
-  expect_equal(combat_prepare(z$counts, z$batch)$input$unused_factor_levels, "")
+  expect_equal(combat_prepare(z$counts, z$batch,
+    verbose = FALSE)$input$unused_factor_levels, "")
 })

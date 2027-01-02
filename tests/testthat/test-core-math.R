@@ -7,7 +7,8 @@ three_batches <- function() {
   counts <- matrix(stats::rnbinom(300 * 18, mu = 200, size = 10), 300,
     dimnames = list(paste0("g", 1:300), paste0("s", 1:18)))
   list(batch = batch, counts = counts,
-    model = combat_fit(combat_prepare(counts, batch, group), "A"))
+    model = combat_fit(combat_prepare(counts, batch, group, verbose = FALSE), "A",
+      verbose = FALSE))
 }
 
 test_that("the spread of batch effects ignores noisy genes and outliers", {
@@ -60,7 +61,7 @@ test_that("the wanted spread accounts for the estimated batch effects", {
     seen <<- list(residual = residual, wanted = wanted)
     original(residual, weights, design, batch, moved, wanted)
   })
-  suppressWarnings(combat_adjust(z$model))
+  suppressWarnings(combat_adjust(z$model, verbose = FALSE))
   model <- z$model
   phi <- model$dispersion$dispersion[match(z$batch, model$dispersion$batch)]
   weights <- joint_means(model$fit, phi,
@@ -134,14 +135,15 @@ test_that("the design compares groups and needs residual degrees of freedom", {
 
 test_that("invalid effects fail and a fifth of short genes is enough to warn", {
   z <- combatrefql_test_fixtures()[[1L]]
-  model <- combat_fit(combat_prepare(z$counts, z$batch, z$group), "1")
+  model <- combat_fit(combat_prepare(z$counts, z$batch, z$group, verbose = FALSE), "1",
+    verbose = FALSE)
   invalid <- model
   invalid$contrasts$valid[1L] <- FALSE
-  expect_warning(fit <- combat_adjust(invalid), "failed for 1 gene,")
+  expect_warning(fit <- combat_adjust(invalid, verbose = FALSE), "failed for 1 gene,")
   expect_identical(fit@gene_status$status[1L], "failed")
 
   original <- map_counts
   local_mocked_bindings(map_counts = function(...)
     utils::modifyList(original(...), list(overconfident = 0.2)))
-  expect_warning(combat_adjust(model), "For 20%")
+  expect_warning(combat_adjust(model, verbose = FALSE), "For 20%")
 })

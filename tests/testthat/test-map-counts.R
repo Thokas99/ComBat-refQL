@@ -30,10 +30,11 @@ test_that("spreading the noise keeps group means", {
   group <- c("x", rep("y", 7), rep("x", 7), "y")
   counts <- matrix(stats::rnbinom(500 * 16, mu = 500, size = 2), 500,
     dimnames = list(paste0("g", 1:500), paste0("s", 1:16)))
-  model <- combat_fit(combat_prepare(counts, batch, group), "A")
-  spread <- suppressWarnings(combat_adjust(model))
+  model <- combat_fit(combat_prepare(counts, batch, group, verbose = FALSE), "A",
+    verbose = FALSE)
+  spread <- suppressWarnings(combat_adjust(model, verbose = FALSE))
   model$uncertainty[] <- 0
-  plain <- combat_adjust(model)
+  plain <- combat_adjust(model, verbose = FALSE)
   expect_gt(stats::median(spread@gene_status$noise_factor), 1.5)
   cell <- batch == "B" & group == "x"
   ratio <- rowSums(spread@counts[, cell]) / rowSums(plain@counts[, cell])
@@ -59,12 +60,13 @@ test_that("spreading the noise scales within-group spread", {
   group <- c("x", "x", rep("y", 6), rep("x", 6), "y", "y")
   counts <- matrix(stats::rnbinom(300 * 16, mu = 2000, size = 50), 300,
     dimnames = list(paste0("g", 1:300), paste0("s", 1:16)))
-  model <- combat_fit(combat_prepare(counts, batch, group), "A")
+  model <- combat_fit(combat_prepare(counts, batch, group, verbose = FALSE), "A",
+    verbose = FALSE)
   plain <- spread <- model
   plain$uncertainty[] <- 0
   spread$uncertainty[] <- 6
-  plain <- combat_adjust(plain)
-  spread <- combat_adjust(spread)
+  plain <- combat_adjust(plain, verbose = FALSE)
+  spread <- combat_adjust(spread, verbose = FALSE)
   expect_true(all(plain@gene_status$noise_factor == 1))
   expect_gt(stats::median(spread@gene_status$noise_factor), 2)
   cell <- batch == "B" & group == "x"
@@ -83,9 +85,10 @@ test_that("an ordinary test of adjusted counts is calibrated in a lopsided desig
   counts <- matrix(stats::rnbinom(genes * 18, size = 10,
     mu = stats::rlnorm(genes, 5, 1) * exp(effect[, batch])), genes,
     dimnames = list(paste0("g", seq_len(genes)), paste0("s", 1:18)))
-  model <- combat_fit(combat_prepare(counts, batch, group), "A")
+  model <- combat_fit(combat_prepare(counts, batch, group, verbose = FALSE), "A",
+    verbose = FALSE)
   false_alarms <- function(model) {
-    y <- edgeR::normLibSizes(edgeR::DGEList(combat_adjust(model)@counts))
+    y <- edgeR::normLibSizes(edgeR::DGEList(combat_adjust(model, verbose = FALSE)@counts))
     design <- stats::model.matrix(~ group)
     mean(edgeR::glmQLFTest(edgeR::glmQLFit(y, design))$table$PValue < 0.05)
   }
@@ -96,9 +99,10 @@ test_that("an ordinary test of adjusted counts is calibrated in a lopsided desig
 
 test_that("genes that cannot be adjusted keep their original row", {
   z <- combatrefql_test_fixtures()[[1]]
-  model <- combat_fit(combat_prepare(z$counts, z$batch, z$group), "1")
+  model <- combat_fit(combat_prepare(z$counts, z$batch, z$group, verbose = FALSE), "1",
+    verbose = FALSE)
   model$contrasts$posterior_delta[1:2] <- c(NA, -1000)
-  expect_warning(fit <- combat_adjust(model), "failed for 2 genes")
+  expect_warning(fit <- combat_adjust(model, verbose = FALSE), "failed for 2 genes")
   failed <- fit@gene_status$status == "failed"
   expect_identical(fit@gene_status$gene[failed], model$contrasts$gene[1:2])
   expect_identical(fit@counts[failed, ], z$counts[failed, ])

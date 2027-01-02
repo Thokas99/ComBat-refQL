@@ -134,7 +134,8 @@ test_that("edgeR gives the fit that the method was validated with", {
     size = rep(c(2, 5, 20, 50), 100)), 400,
     dimnames = list(paste0("g", 1:400), paste0("s", 1:12)))
   counts[1:100, batch == "B"] <- 2 * counts[1:100, batch == "B"]
-  model <- combat_fit(combat_prepare(counts, batch, rep(c("x", "y"), 6)), "A")
+  model <- combat_fit(combat_prepare(counts, batch, rep(c("x", "y"), 6),
+    verbose = FALSE), "A", verbose = FALSE)
   genes <- c(1, 50, 200, 400)
   expect_equal(unname(model$fit$s2.post[genes]),
     c(1.458916, 0.5288101, 0.1284227, 0.2148747), tolerance = 1e-4)

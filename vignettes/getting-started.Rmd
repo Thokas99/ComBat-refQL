@@ -88,12 +88,13 @@ samples stay unseen.
 before you adjust anything, or to compare references without starting over:
 
 ```{r stages}
-prepared <- combat_prepare(gfrn$counts, gfrn$batch, gfrn$group)
-model <- combat_fit(prepared)
+prepared <- combat_prepare(gfrn$counts, gfrn$batch, gfrn$group, verbose = FALSE)
+model <- combat_fit(prepared, verbose = FALSE)
 model$batches[c("batch", "samples", "reference_score", "selected")]
 
-fit <- combat_adjust(model)
-other <- combat_adjust(combat_fit(prepared, reference = "2"))
+fit <- combat_adjust(model, verbose = FALSE)
+other <- combat_adjust(combat_fit(prepared, reference = "2", verbose = FALSE),
+  verbose = FALSE)
 ```
 
 For plots with tighter clusters, leave out the extra spread. Use these counts for plots
@@ -101,7 +102,7 @@ only:
 
 ```{r plain, eval=FALSE}
 model$uncertainty[] <- 0
-combat_adjust(model)
+combat_adjust(model, verbose = FALSE)
 ```
 
 To apply batch effects of your own, change `model$contrasts$posterior_delta`
@@ -112,4 +113,4 @@ before `combat_adjust()`. See `?combat_prepare`.
 - `fractional_counts = "error"` rejects fractional counts, which are otherwise
   rounded and recorded in `fit@diagnostics$input_actions`.
 - `nthreads` speeds up the edgeR fits. Results do not depend on it.
-- `verbose = FALSE` hides progress messages.
+- `verbose = FALSE` hides the progress and the summary.

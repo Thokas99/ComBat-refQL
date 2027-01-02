@@ -43,6 +43,9 @@ print_overview <- function(x) {
     if (genes[["failed"]]) c("Failed" =
       "{genes[['failed']]} gene{?s} ({share[['failed']]}), original counts kept"),
     "Corrections" = "{confidence[['high']]} of high confidence, {confidence[['moderate']]} moderate, {confidence[['low']]} low"))
+  low <- confidence[["low"]]
+  if (low) cli::cli_alert_info(
+    "{low} correction{?s} {?has/have} low confidence, see {.code ggplot2::autoplot(fit, type = \"corrections\")}")
   for (message in x@input_actions$message[x@input_actions$lossy])
     cli::cli_alert_info("{message}")
   for (message in x@warnings$message) cli::cli_alert_warning("{message}")

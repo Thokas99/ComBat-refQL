@@ -1,7 +1,7 @@
 # Counts version of mixed-model.R. Every quantity comes from the negative-binomial
 # fit. Needs combatrefql loaded; `d` is a draw from data.R.
 glm_counts<-function(d,cap=10,honest=TRUE,diag=FALSE,ref=NULL){
- M<-combat_fit(combat_prepare(d$counts,d$batch,d$group),reference=ref); f<-M$fit; batch<-relevel(d$batch,M$reference); src<-batch!=M$reference
+ M<-combat_fit(combat_prepare(d$counts,d$batch,d$group, verbose = FALSE),reference=ref, verbose = FALSE); f<-M$fit; batch<-relevel(d$batch,M$reference); src<-batch!=M$reference
  g0<-rownames(f$fitted.values); y<-d$counts[g0,]; mu<-pmax(f$fitted.values,1e-4); w<-mu/(1+M$dispersion$dispersion*mu)
  X<-model.matrix(~group,d["group"]);Z<-model.matrix(~batch)[,-1,drop=FALSE];W<-cbind(X,Z);p<-ncol(X);q<-ncol(Z);n<-nrow(X);i<-p+1:q
  B<-t(qr.coef(qr(W),t(log(pmax(mu,1e-8))-as.matrix(edgeR::expandAsMatrix(f$offset,dim(mu)))))) # same model, reference coding

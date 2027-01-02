@@ -67,7 +67,8 @@ test_that("weak batch effects are shrunk, strong and unusual ones are kept", {
   set.seed(2)
   batch <- factor(rep(c("A", "B"), each = 4))
   error <- function(truth) {
-    model <- combat_fit(combat_prepare(simulate_effects(truth, batch), batch), "A")
+    model <- combat_fit(combat_prepare(simulate_effects(truth, batch), batch,
+      verbose = FALSE), "A", verbose = FALSE)
     shift <- function(x) x - truth[, 1] - stats::median(x - truth[, 1])
     c(raw = sqrt(mean(shift(model$contrasts$raw_delta)^2)),
       shrunken = sqrt(mean(shift(model$contrasts$posterior_delta)^2)),
@@ -86,8 +87,8 @@ test_that("uncertainty is one when batch and group are balanced", {
   balanced <- rep(c("x", "y"), 9)
   tangled <- c(rep("x", 6), rep("y", 6), rep(c("x", "y"), 3))
   uncertainty <- function(group) combat_fit(combat_prepare(simulate_effects(
-    matrix(stats::rnorm(600, 0, 0.5), 300), batch), batch, group),
-    "A")$uncertainty
+    matrix(stats::rnorm(600, 0, 0.5), 300), batch), batch, group, verbose = FALSE),
+    "A", verbose = FALSE)$uncertainty
   expect_equal(uncertainty(balanced), rep(1, 300), tolerance = 0.02)
   expect_gt(stats::median(uncertainty(tangled)), 1.5)
 })
@@ -98,7 +99,7 @@ test_that("the coding of groups does not change the result", {
   group <- rep(c("x", "y", "z", "x", "x", "y", "z", "y", "x"), 2)
   counts <- simulate_effects(matrix(stats::rnorm(200, 0, 0.5)), batch)
   fit <- function(levels) combat_fit(combat_prepare(counts, batch,
-    factor(group, levels)), "A")
+    factor(group, levels), verbose = FALSE), "A", verbose = FALSE)
   one <- fit(c("x", "y", "z"))
   two <- fit(c("z", "x", "y"))
   expect_equal(one$uncertainty, two$uncertainty, tolerance = 1e-5)

@@ -11,8 +11,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- `combat_ref_ql()` shows each step while it runs, with its time, and then what to look
-  at: rounded values, genes without counts in some batch and low-confidence corrections.
+- Each step of `combat_ref_ql()` shows while it runs, with its time, and a run ends with
+  the summary of the result. `combat_prepare()`, `combat_fit()` and `combat_adjust()`
+  show their steps too, and take `verbose`.
 - Printing a fit or its summary is shorter. Warnings are shown in full, and the summary
   has one table for all batches.
 - Error messages name the problem without the internal stage, which is still in the

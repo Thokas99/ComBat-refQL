@@ -12,12 +12,13 @@ combat_prepare(
   batch,
   group = NULL,
   covariates = NULL,
-  fractional_counts = c("round", "error")
+  fractional_counts = c("round", "error"),
+  verbose = TRUE
 )
 
-combat_fit(prepared, reference = NULL, nthreads = 1L)
+combat_fit(prepared, reference = NULL, nthreads = 1L, verbose = TRUE)
 
-combat_adjust(model)
+combat_adjust(model, verbose = TRUE)
 }
 \arguments{
 \item{counts}{Numeric raw-count matrix with genes in rows and samples in columns.}
@@ -40,6 +41,10 @@ adjustment. Columns named \code{batch}, or \code{group} when \code{group} is giv
 errors.}
 
 \item{fractional_counts}{Round fractional counts and record it, or stop with an error.}
+
+\item{verbose}{Logical. If \code{TRUE}, show each step with its run time; a call of
+\code{combat_ref_ql()} also ends with the summary of the result. Warnings and errors
+are not suppressed when \code{FALSE}.}
 
 \item{prepared}{The value of \code{combat_prepare()}.}
 
