@@ -159,10 +159,14 @@ align_vector <- function(x, counts, name, required) {
     if (required) input_error(sprintf("{.arg %s} must not be NULL.", name))
     return(NULL)
   }
-  if (is.matrix(x) || is.data.frame(x) || length(x) != ncol(counts)) {
+  table <- is.matrix(x) || is.data.frame(x)
+  if (table || length(x) != ncol(counts)) {
+    # The values of a table cannot be counted against the samples.
+    found <- if (!table) cli::pluralize(
+      ", but it has {length(x)} value{?s} for {ncol(counts)} sample{?s}")
     abort_combatrefql("combatrefql_alignment_error",
-      sprintf("{.arg %s} must be a vector with one value per sample, not %s values for %s samples.",
-        name, length(x), ncol(counts)),
+      sprintf("{.arg %s} must be a vector with one value per sample%s.",
+        name, paste0(found, collapse = "")),
       "*" = "Align it to {.code colnames(counts)}.", stage = "alignment")
   }
   nm <- names(x)

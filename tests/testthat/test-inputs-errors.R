@@ -191,3 +191,19 @@ test_that("unused levels and dropped terms are recorded by name", {
   expect_equal(combat_prepare(z$counts, z$batch,
     verbose = FALSE)$input$unused_factor_levels, "")
 })
+
+test_that("a batch of the wrong shape or length is described", {
+  z <- combatrefql_test_fixtures()[[1L]]
+  message_of <- function(batch) {
+    error <- expect_error(combat_ref_ql(z$counts, batch, verbose = FALSE),
+      class = "combatrefql_alignment_error")
+    expect_identical(error$stage, "alignment")
+    gsub("\\s+", " ", conditionMessage(error))
+  }
+  for (batch in list(matrix(z$batch, 4L), data.frame(batch = z$batch))) {
+    expect_match(message_of(batch), "vector with one value per sample.", fixed = TRUE)
+    expect_no_match(message_of(batch), "value for|values for")
+  }
+  expect_match(message_of(1), "has 1 value for 8 samples", fixed = TRUE)
+  expect_match(message_of(z$batch[-1L]), "has 7 values for 8 samples", fixed = TRUE)
+})

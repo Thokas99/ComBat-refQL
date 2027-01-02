@@ -27,3 +27,27 @@ test_that("the timer reports each step, and only when asked to", {
     stop("boom"), "Working", identity), "boom"))
   expect_match(output, "Working ... failed", fixed = TRUE)
 })
+
+test_that("a failed step is marked once, before its error", {
+  old <- options(cli.dynamic = TRUE)
+  on.exit(options(old))
+  seen <- at_error <- NULL
+  run <- function(expr) tryCatch(withCallingHandlers(
+    combatrefql:::new_timer(TRUE)$run("first", expr, "Working", function(x) "Done"),
+    message = function(m) {
+      seen <<- c(seen, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    },
+    error = function(e) at_error <<- seen), error = identity)
+
+  error <- run(combatrefql:::input_error("boom {1 + 1}"))
+  expect_match(paste(at_error, collapse = ""), "Working ... failed", fixed = TRUE)
+  expect_length(grep("failed", seen), 1L)
+  expect_s3_class(error, "combatrefql_input_error")
+  expect_match(conditionMessage(error), "boom 2", fixed = TRUE)
+
+  seen <- NULL
+  run(tryCatch(stop("inner"), error = function(e) "caught"))
+  expect_no_match(paste(seen, collapse = ""), "failed")
+  expect_match(paste(seen, collapse = ""), "Done", fixed = TRUE)
+})
