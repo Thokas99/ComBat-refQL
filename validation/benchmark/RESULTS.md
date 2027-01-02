@@ -170,3 +170,56 @@ turns) the median was 3.26 seconds against 3.33, and it was faster in 9 of 10 ro
   with 0.8.1). Use edgeR quasi-likelihood.
 
 To repeat the comparisons, use `compare.R third`.
+
+# Fourth final test
+
+Run to decide whether the method frozen in `a5b791e` replaces version 0.9.1. Data: skin
+of healthy people from three studies. 30 paired draws per test and level, edgeR
+quasi-likelihood. The rules were fixed beforehand in [DESIGN.md](DESIGN.md).
+
+**It replaces 0.9.1. The gain is small, and false discoveries stay above 5% when batch and
+group are nearly tangled.**
+
+## Does it replace 0.9.1?
+
+**Yes: the false discovery rate of nearly tangled designs is lower, and every limit
+holds.** It wins 3 of the 12 comparisons and loses 5; 4 show no clear difference. The wins
+are the three false discovery rates. Each cell gives the new version, then 0.9.1.
+
+| Measure | Balanced | Uneven | Nearly tangled |
+|:--|:--|:--|:--|
+| Fold-change error | 0.141 / 0.140, **lost** | 0.154 / 0.154, **lost** | 0.272 / 0.272, no clear difference |
+| Real false discovery rate, 5% asked | 4.3% / 4.6%, won | 4.7% / 5.2%, won | 10.9% / 12.0%, won |
+| Power | 96.6% / 96.7%, **lost** | 95.9% / 96.0%, **lost** | 80.0% / 80.6%, **lost** |
+| False alarms, genes | 1.1 / 1.2, no clear difference | 21.3 / 28.0, no clear difference | 47.9 / 67.5, no clear difference |
+
+The losses are below 0.001 in fold-change error and at most 0.7 points of power. The fall
+in nearly tangled designs is 1.1 points here. It was 2.0 on the draws in
+[IDEAS.md](IDEAS.md) that were used to check the change.
+
+## Is it better than ComBat-ref?
+
+**Mostly yes: it won 9 of the 12 comparisons and lost 1; 2 show no clear difference.** Each
+cell gives ComBat-refQL, then ComBat-ref.
+
+| Measure | Balanced | Uneven | Nearly tangled |
+|:--|:--|:--|:--|
+| Fold-change error | 0.141 / 0.168, won | 0.154 / 0.182, won | 0.272 / 0.441, won |
+| Real false discovery rate, 5% asked | 4.3% / 25.3%, won | 4.7% / 34.1%, won | 10.9% / 69.3%, won |
+| Power | 96.6% / 97.1%, **lost** | 95.9% / 96.1%, no clear difference | 80.0% / 53.1%, won |
+| False alarms, genes | 1.1 / 142, no clear difference | 21.3 / 379, won | 47.9 / 5360, won |
+
+Against ComBat-seq it won 8 and lost none; 4 show no clear difference. Against the original
+counts with batch in the model it won 3 and lost 3; 6 show no clear difference. That
+analysis has a false discovery rate of 11.5% in nearly tangled designs.
+
+On the skin data (22,964 genes, 60 samples, one core, 10 rounds in turns) the median was
+3.762 seconds against 3.759 for ComBat-ref, and ComBat-refQL was faster in 6 of 10 rounds.
+
+## Limits
+
+- There are no data with measured fold changes in this test.
+- With limma-trend it won 6 and lost 4 against ComBat-ref. When batch and group are nearly
+  tangled, limma-trend gives a false discovery rate of 27% on the adjusted counts.
+
+To repeat the comparisons, use `compare.R fourth`.

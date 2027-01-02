@@ -92,17 +92,17 @@ largest numeric difference on that same scale, when numbers are what differ.
 
 ## Measured times
 
-Version 0.9.0, four cores of an Intel Xeon at 2.60 GHz, R 4.6.2, edgeR 5.0.1, limma
+Version 0.9.1.1, four cores of an Intel Xeon at 2.60 GHz, R 4.6.2, edgeR 5.0.1, limma
 4.0.1. Seconds with `REFQL_NTHREADS` and `OPENBLAS_NUM_THREADS` at 1:
 
 | Stage | gfrn | small | medium | large | gfrn_full | nasa |
 |-------|-----:|------:|-------:|------:|----------:|-----:|
-| preparation | 0.003 | 0.004 | 0.020 | 0.039 | 0.028 | 0.027 |
-| normalization | 0.014 | 0.017 | 0.155 | 0.298 | 0.220 | 0.204 |
-| reference | 0.021 | 0.018 | 0.100 | 0.173 | 0.136 | 0.124 |
-| final_ql_fit | 0.010 | 0.020 | 0.190 | 0.379 | 0.133 | 0.266 |
-| contrast_moderation | 0.027 | 0.019 | 0.177 | 0.411 | 0.321 | 0.231 |
-| mapping | 0.023 | 0.017 | 0.334 | 0.694 | 0.294 | 0.275 |
-| diagnostics | 0.040 | 0.035 | 0.163 | 0.220 | 0.172 | 0.144 |
-| total | 0.138 | 0.130 | 1.139 | 2.214 | 1.304 | 1.271 |
-| wall | 0.148 | 0.139 | 1.181 | 2.282 | 1.362 | 1.329 |
+| preparation | 0.004 | 0.004 | 0.021 | 0.041 | 0.028 | 0.027 |
+| normalization | 0.016 | 0.018 | 0.169 | 0.315 | 0.234 | 0.201 |
+| reference | 0.023 | 0.020 | 0.102 | 0.171 | 0.138 | 0.128 |
+| final_ql_fit | 0.011 | 0.022 | 0.320 | 0.394 | 0.135 | 0.269 |
+| contrast_moderation | 0.030 | 0.023 | 0.260 | 0.645 | 0.349 | 0.249 |
+| mapping | 0.024 | 0.022 | 0.345 | 0.569 | 0.292 | 0.261 |
+| diagnostics | 0.044 | 0.034 | 0.157 | 0.332 | 0.178 | 0.148 |
+| total | 0.152 | 0.143 | 1.374 | 2.467 | 1.354 | 1.283 |
+| wall | 0.164 | 0.158 | 1.419 | 2.537 | 1.404 | 1.331 |

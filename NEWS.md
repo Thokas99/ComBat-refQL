@@ -4,6 +4,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## combatrefql [0.9.1.1] (2027-01-02)
+
+Fewer false discoveries when batch and group are nearly confounded.
+
+### Added
+
+- A [benchmark](https://thokas99.github.io/ComBat-refQL/articles/validation.html) on
+  new held-out data: human skin from three studies.
+
+### Changed
+
+- **Adjusted counts change slightly for most data.** The uncertainty of each batch
+  correction now includes how far batch effects vary and how well gene variances are
+  known. On the new data, false discoveries fall from 12.0% to 10.9% when batch and group
+  are nearly confounded, from 5.2% to 4.7% in uneven designs and from 4.6% to 4.3% in
+  balanced ones. Power falls by 0.7, 0.1 and 0.1 points.
+- Genes with unusually large batch effects are pulled less toward the average.
+- Confidence scores change with the uncertainty and can be a little cautious.
+
 ## combatrefql [0.9.1] (2027-01-02)
 
 ### Added
@@ -290,7 +309,8 @@ false discoveries.
 - Validation on the GFRN and NASA GeneLab data.
 - Getting-started, method and validation articles, and the package website.
 
-[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.1.1...HEAD
+[0.9.1.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.1...v0.9.1.1
 [0.9.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.0...v0.8.1

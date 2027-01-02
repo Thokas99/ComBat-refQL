@@ -54,13 +54,12 @@ fewer false discoveries and smaller fold-change errors.
 
 | ComBat-refQL / ComBat-ref | Balanced | Uneven | Nearly confounded |
 |:--|:-:|:-:|:-:|
-| Power | 96.4% / 97.0% | 95.5% / 96.1% | 77.4% / 64.3% |
-| False discovery rate | 2.6% / 23.6% | 3.2% / 30.5% | 7.8% / 69.3% |
-| Fold-change error, muscle | 0.142 / 0.154 | 0.151 / 0.164 | 0.270 / 0.343 |
-| Fold-change error, ABRF | 0.942 / 0.954 | 0.942 / 0.948 | 1.07 / 1.59 |
+| Power | 96.6% / 97.1% | 95.9% / 96.1% | 80.0% / 53.1% |
+| False discovery rate | 4.3% / 25.3% | 4.7% / 34.1% | 10.9% / 69.3% |
+| Fold-change error | 0.141 / 0.168 | 0.154 / 0.182 | 0.272 / 0.441 |
 
-*Columns show how evenly the groups were spread over the batches. Means of 30 draws,
-tested with edgeR at a 5% false discovery rate.*
+*Human skin from three studies. Columns show how evenly the groups were spread over the
+batches. Means of 30 draws, tested with edgeR at a 5% false discovery rate.*
 
 [Validation](https://thokas99.github.io/ComBat-refQL/articles/validation.html)
 has the full results.
