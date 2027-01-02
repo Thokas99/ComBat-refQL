@@ -31,17 +31,13 @@ batch is the common NB dispersion of its most abundant genes, chosen and
 estimated as `edgeR::glmQLFit` does, and the batch with the smallest score is the
 reference.
 
-## Hierarchical dispersion
+## Dispersion
 
-The negative-binomial dispersion is
-
-$$
-\phi_{gb}=\phi_{gr}\exp(d_b),\qquad d_r=0.
-$$
-
-The gene baseline is estimated as in `edgeR::estimateDisp`, with the means fitted
-once; an information-weighted NB likelihood estimates one reference-centred multiplier per batch. QL dispersion quantifies
-coefficient uncertainty and never enters NB count probabilities.
+Each batch has one negative-binomial dispersion $\phi_b$: the score that was used to
+select the reference. A batch that cannot be scored, such as a single sample, gets the
+median of the others. How much single genes differ from $\phi_b$ is left to the
+quasi-likelihood dispersion of edgeR, which also gives the uncertainty of the
+coefficients.
 
 ## Batch effects
 
@@ -71,27 +67,33 @@ such genes better.
 
 ## Adjusted counts
 
-Removing a batch effect is not enough. The effect is an estimate, and an analysis
-of the adjusted counts does not know that, so it reports too many differences
-when batch and group overlap
-([Nygaard et al., 2016](https://doi.org/10.1093/biostatistics/kxv027)).
-ComBat-refQL puts that uncertainty into the counts themselves:
+Most analyses of adjusted counts leave batch out. They should still give the result of
+the full model: the same differences between groups, with the same uncertainty. For
+source batches,
 
 $$
-y^*_{gj}=\exp(-\delta_{gb})\,\mu_{gj}\,s_{gj},\qquad
-s_{gj}\approx\frac{y_{gj}}{\mu_{gj}}+(k_g-1)\,r_{gj}.
+y^*_{gj}=\mu^*_{gj}\,(c_{gj}+k_g\,r_{gj}),\qquad
+\mu^*_{gj}=\exp(-\delta_{gb})\,\mu_{gj}.
 $$
 
-Here $r_{gj}$ is what is left of $y_{gj}/\mu_{gj}$ after regressing it on the
-biology within its own batch. Moves up are added as written. Moves down are
-applied as a ratio, so that no count becomes negative. Each batch is then rescaled
-to the group averages it had, so the spread does not change group differences.
+- $\mu^*_{gj}$ is the fitted mean of the sample in the reference space.
+- $c_{gj}$ is close to 1 and is the same for samples of one batch with the same
+  biology. The reference counts stay as measured, with their chance deviations, and
+  $c_{gj}$ offsets these, so that an analysis without batch finds the group
+  differences of the full model.
+- $r_{gj}$ is what is left of $y_{gj}/\mu_{gj}$ after regressing it on the biology
+  within its own batch.
+- $k_g$, between 1 and 10, widens this rest. A batch effect is an estimate, and an
+  analysis of the adjusted counts does not know that, so it would report too many
+  differences when batch and group overlap
+  ([Nygaard et al., 2016](https://doi.org/10.1093/biostatistics/kxv027)).
 
-The factor $k_g$ is between 1 and 10 and is the same for all source batches. It
-is set so that an analysis with the group and covariates but without batch has
-about the standard error of the full model. That standard error comes from the
-mixed model in which the batch effects have the prior above. In a balanced design
-$k_g$ is close to 1. It is in `fit@gene_status$noise_factor`.
+The factor $k_g$ is the same for all source batches. It is set so that an analysis
+with the group and covariates but without batch has about the standard error of the
+full model. That standard error comes from the mixed model in which the batch effects
+have the prior above. In a balanced design $k_g$ is close to 1. It is in
+`fit@gene_status$noise_factor`. Counts that would become negative are set to zero, and
+each batch is rescaled to keep its group averages.
 
 With several groups or covariate terms, $k_g$ protects the comparison that loses
 most from the batch correction. That is a comparison of groups if `group` is

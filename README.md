@@ -49,15 +49,15 @@ explains the result and the options.
 ## Performance
 
 In a benchmark on held-out data, ComBat-refQL was in line with
-[ComBat-ref](https://doi.org/10.1016/j.csbj.2024.12.010) in power, with fewer false
-discoveries and similar or smaller fold-change errors.
+[ComBat-ref](https://doi.org/10.1016/j.csbj.2024.12.010) in power and speed, with far
+fewer false discoveries and smaller fold-change errors.
 
 | ComBat-refQL / ComBat-ref | Balanced | Uneven | Nearly confounded |
 |:--|:-:|:-:|:-:|
-| Power | 79.1% / 79.5% | 78.4% / 78.3% | 41.6% / 38.6% |
-| False discovery rate | 5.7% / 30.3% | 4.6% / 33.9% | 13.5% / 68.2% |
-| Fold-change error, NASA | 0.322 / 0.381 | 0.326 / 0.395 | 0.503 / 0.567 |
-| Fold-change error, SEQC | 0.109 / 0.108 | 0.114 / 0.117 | 0.132 / 0.205 |
+| Power | 96.4% / 97.0% | 95.5% / 96.1% | 77.4% / 64.3% |
+| False discovery rate | 2.6% / 23.6% | 3.2% / 30.5% | 7.8% / 69.3% |
+| Fold-change error, muscle | 0.142 / 0.154 | 0.151 / 0.164 | 0.270 / 0.343 |
+| Fold-change error, ABRF | 0.942 / 0.954 | 0.942 / 0.948 | 1.07 / 1.59 |
 
 *Columns show how evenly the groups were spread over the batches. Means of 30 draws,
 tested with edgeR at a 5% false discovery rate.*
@@ -68,7 +68,8 @@ has the full results.
 ## Good practice
 
 - **Differential expression:** use the original counts with batch in the model. To
-  test adjusted counts, use edgeR quasi-likelihood with the same group.
+  test adjusted counts, use edgeR quasi-likelihood with the same group, not
+  limma-trend.
 - **Prediction:** split into training and test sets before adjusting.
 - **Design:** each batch should share at least one group with the others.
 - **Variability:** study it in the original counts. Adjusted counts also carry the

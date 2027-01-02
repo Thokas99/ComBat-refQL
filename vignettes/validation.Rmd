@@ -14,11 +14,10 @@ differences, and measured how it aligns the batches of two real datasets.
 
 We used two datasets that were kept aside while the method was developed:
 
-- **SEQC:** reference RNA from three sequencing sites. Known mixing ratios give the
-  true fold changes.
-- **NASA GeneLab:** 17 control mouse livers from three missions, with differences
-  planted in 10% of the expressed genes. Draws without planted differences count
-  false alarms.
+- **ABRF reference RNA:** two samples, each sequenced from three kinds of library.
+  TaqMan measurements give the true fold changes of 690 genes.
+- **Human muscle:** 60 healthy men from three studies, with differences planted in 10%
+  of the expressed genes. Draws without planted differences count false alarms.
 
 Groups were balanced, uneven or nearly confounded with batch, with 30 draws each.
 The comparisons were fixed before the data were opened. We tested the adjusted
@@ -26,33 +25,40 @@ counts with edgeR quasi-likelihood at a 5% false discovery rate.
 
 | Measure | Batch and group | ComBat-refQL | ComBat-ref | 95% interval of the difference |
 |:--|:--|--:|--:|--:|
-| Fold-change error, SEQC | balanced | 0.109 | 0.108 | 0.0013 to 0.0018 |
-| | uneven | 0.114 | 0.117 | −0.0041 to −0.0020 |
-| | nearly confounded | 0.132 | 0.205 | −0.0849 to −0.0613 |
-| Fold-change error, NASA | balanced | 0.322 | 0.381 | −0.0757 to −0.0423 |
-| | uneven | 0.326 | 0.395 | −0.0871 to −0.0514 |
-| | nearly confounded | 0.503 | 0.567 | −0.0822 to −0.0465 |
-| False discovery rate | balanced | 5.7% | 30.3% | −28.5 to −20.6 points |
-| | uneven | 4.6% | 33.9% | −34.0 to −24.7 points |
-| | nearly confounded | 13.5% | 68.2% | −58.3 to −51.2 points |
-| Power | balanced | 79.1% | 79.5% | −1.1 to 0.3 points |
-| | uneven | 78.4% | 78.3% | −0.7 to 1.0 points |
-| | nearly confounded | 41.6% | 38.6% | −0.2 to 6.2 points |
-| False alarms (genes) | balanced | 0.5 | 273 | −508 to −36 |
-| | uneven | 0.5 | 388 | −661 to −113 |
-| | nearly confounded | 31 | 3877 | −4930 to −2770 |
+| Fold-change error, ABRF | balanced | 0.942 | 0.954 | −0.018 to −0.005 |
+| | uneven | 0.942 | 0.948 | −0.010 to −0.003 |
+| | nearly confounded | 1.07 | 1.59 | −0.70 to −0.36 |
+| Fold-change error, muscle | balanced | 0.142 | 0.154 | −0.016 to −0.008 |
+| | uneven | 0.151 | 0.164 | −0.018 to −0.008 |
+| | nearly confounded | 0.270 | 0.343 | −0.092 to −0.054 |
+| False discovery rate | balanced | 2.6% | 23.6% | −24.4 to −17.6 points |
+| | uneven | 3.2% | 30.5% | −30.8 to −23.8 points |
+| | nearly confounded | 7.8% | 69.3% | −66.5 to −56.6 points |
+| Power | balanced | 96.4% | 97.0% | −0.9 to −0.4 points |
+| | uneven | 95.5% | 96.1% | −0.8 to −0.4 points |
+| | nearly confounded | 77.4% | 64.3% | 5.9 to 20.5 points |
+| False alarms (genes) | balanced | 0.7 | 151 | −257 to −43 |
+| | uneven | 0.7 | 352 | −625 to −77 |
+| | nearly confounded | 19 | 5910 | −7590 to −4200 |
 
-*Fold-change error is the root mean squared error on the log2 scale. The interval is
-for ComBat-refQL minus ComBat-ref, on paired draws of the same samples.*
+*Fold-change error is the root mean squared error on the log2 scale. On the ABRF data
+it is mostly the difference between TaqMan and sequencing. The interval is for
+ComBat-refQL minus ComBat-ref, on paired draws of the same samples.*
 
-ComBat-refQL did better in 11 of the 15 comparisons, ComBat-ref in one, and three
-showed no clear difference. With limma-trend the count was nine, five and one:
-ComBat-ref had the smaller fold-change error on the NASA data.
+ComBat-refQL did better in 13 of the 15 comparisons. ComBat-ref had slightly more power
+in balanced and uneven designs. Against ComBat-seq the count was 11 better, two worse
+and two without a clear difference.
 
-ComBat-seq was slightly more accurate than ComBat-refQL in balanced designs, and
-ComBat-refQL had fewer false discoveries than ComBat-seq in every design. The
+With limma-trend, ComBat-refQL did better in nine and worse in six. When batch and group
+were nearly confounded, limma-trend gave 44% false discoveries on its adjusted counts, so
+test them with edgeR quasi-likelihood.
+
+Both methods took about as long: 3.3 seconds for 20,258 genes and 60 samples on one core.
+
+The
 [full report](https://github.com/Thokas99/ComBat-refQL/blob/main/validation/benchmark/RESULTS.md)
-also covers DESeq2-MultiBatch, limma and RUV-III.
+has the earlier tests on SEQC, NASA GeneLab and blood data, and also covers
+DESeq2-MultiBatch, limma and RUV-III.
 
 ## Alignment
 
@@ -60,8 +66,8 @@ Before → after adjustment of two real datasets, on log2 counts per million:
 
 | Dataset | Batch R² | Mean difference | Variance difference |
 |:--|--:|--:|--:|
-| GFRN | 0.549 → 0.111 | 1.191 → 0.213 | 0.270 → 0.943 |
-| NASA GeneLab | 0.839 → 0.246 | 1.382 → 0.448 | 0.530 → 0.588 |
+| GFRN | 0.549 → 0.117 | 1.191 → 0.338 | 0.270 → 1.368 |
+| NASA GeneLab | 0.839 → 0.133 | 1.382 → 0.345 | 0.530 → 0.522 |
 
 - **Batch R²:** share of the variation in the first ten principal components that
   batch explains beyond biology.
@@ -69,7 +75,7 @@ Before → after adjustment of two real datasets, on log2 counts per million:
 - **Variance difference:** how much the leftover variation differs between batches.
 
 Most of the batch signal is removed. Each batch keeps its own variation and carries
-the uncertainty of its correction, so the variance difference goes up. ComBat-ref
+the uncertainty of its correction, so the variance difference can go up. ComBat-ref
 aligns batches more tightly (batch R² of 0.001 and 0.067).
 
 ## Data
@@ -80,8 +86,9 @@ aligns batches more tightly (batch R² of 0.001 and 0.067).
   (9), flight or ground control, as in
   [Sanders et al. (2023)](https://doi.org/10.3389/fspas.2023.1200132).
 
-Both come from the [ComBat-ref repository](https://github.com/xiaoyu12/Combat-ref)
-at commit `f0c6d3f`.
+The alignment data come from the [ComBat-ref repository](https://github.com/xiaoyu12/Combat-ref)
+at commit `f0c6d3f`. The benchmark data are GSE48035 (ABRF), and GSE164471, GSE175495
+and GSE111016 (muscle).
 
 ## Reproduce
 
@@ -89,7 +96,7 @@ From a checkout of the repository, with `devtools` and `SummarizedExperiment`
 installed:
 
 ```sh
-Rscript validation/benchmark/compare.R final       # benchmark table
+Rscript validation/benchmark/compare.R third       # benchmark table
 Rscript validation/run_all.R                       # alignment
 Rscript validation/real_data/compare_alignment.R   # alignment of ComBat-ref
 ```

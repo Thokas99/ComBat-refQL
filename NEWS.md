@@ -4,6 +4,41 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## combatrefql [0.9.0] (2027-01-02)
+
+Smaller fold-change errors, more power, and about as fast as ComBat-ref.
+
+### Added
+
+- A [benchmark](https://thokas99.github.io/ComBat-refQL/articles/validation.html) on
+  new held-out data: reference RNA with known fold changes, and human muscle from
+  three studies.
+- Batches are also scored when you name the reference, and the reference plot shows
+  these scores.
+
+### Changed
+
+- **New mapping, so adjusted counts change for all data.** An analysis of the adjusted
+  counts without batch now finds the group differences of the full model with batch.
+- Each batch has one dispersion, the score that selects the reference. Differences
+  between genes are left to the quasi-likelihood step of edgeR.
+- The adjustment runs two to three times as fast: 1.3 seconds on the full GFRN and
+  NASA data.
+- `fit@diagnostics$dispersion` has one row per batch.
+- `fit@model$batch_dispersion` replaces `reference_dispersion`,
+  `batch_dispersion_shifts` and `batch_dispersion_multipliers`.
+
+### Removed
+
+- The columns `effective_information` and `dispersion_estimable` in
+  `fit@diagnostics$correction_confidence`, `effective_information` in
+  `fit@diagnostics$batch_quality`, and the status `dispersion_fallback`.
+- The stage `dispersion` in `fit@diagnostics$timing`.
+
+### Fixed
+
+- Naming a batch with a single sample as `reference` works.
+
 ## combatrefql [0.8.1] (2027-01-01)
 
 ### Changed
@@ -242,7 +277,8 @@ false discoveries.
 - Validation on the GFRN and NASA GeneLab data.
 - Getting-started, method and validation articles, and the package website.
 
-[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/Thokas99/ComBat-refQL/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/Thokas99/ComBat-refQL/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Thokas99/ComBat-refQL/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Thokas99/ComBat-refQL/compare/v0.0.6...v0.7.0

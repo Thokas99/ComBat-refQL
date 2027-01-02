@@ -92,26 +92,17 @@ largest numeric difference on that same scale, when numbers are what differ.
 
 ## Measured times
 
-Version 0.8.1, four cores of an Intel Xeon at 2.60 GHz, R 4.6.2, edgeR 5.0.1, limma
+Version 0.9.0, four cores of an Intel Xeon at 2.60 GHz, R 4.6.2, edgeR 5.0.1, limma
 4.0.1. Seconds with `REFQL_NTHREADS` and `OPENBLAS_NUM_THREADS` at 1:
 
 | Stage | gfrn | small | medium | large | gfrn_full | nasa |
 |-------|-----:|------:|-------:|------:|----------:|-----:|
-| preparation | 0.004 | 0.005 | 0.021 | 0.040 | 0.032 | 0.029 |
-| normalization | 0.018 | 0.026 | 0.175 | 0.323 | 0.250 | 0.233 |
-| reference | 0.029 | 0.031 | 0.140 | 0.215 | 0.180 | 0.164 |
-| dispersion | 0.091 | 0.111 | 0.898 | 1.675 | 1.271 | 1.166 |
-| final_ql_fit | 0.064 | 0.121 | 0.977 | 1.878 | 0.972 | 1.484 |
-| contrast_moderation | 0.022 | 0.015 | 0.148 | 0.314 | 0.257 | 0.174 |
-| mapping | 0.035 | 0.023 | 0.448 | 0.569 | 0.389 | 0.436 |
-| diagnostics | 0.049 | 0.051 | 0.197 | 0.418 | 0.186 | 0.155 |
-| total | 0.312 | 0.383 | 3.004 | 5.432 | 3.537 | 3.841 |
-| wall | 0.327 | 0.399 | 3.048 | 5.509 | 3.593 | 3.894 |
-
-Most of the time goes to the final `edgeR::glmQLFit()` and the gene dispersions
-(`estimate_gene_dispersion()`). On GFRN and NASA about a quarter of it is garbage
-collection.
-
-With `REFQL_NTHREADS` at 4 the whole call is 1.15 to 1.22 times as fast on the
-large, gfrn_full and nasa cases, with identical results: only the edgeR fits run
-in parallel.
+| preparation | 0.003 | 0.004 | 0.020 | 0.039 | 0.028 | 0.027 |
+| normalization | 0.014 | 0.017 | 0.155 | 0.298 | 0.220 | 0.204 |
+| reference | 0.021 | 0.018 | 0.100 | 0.173 | 0.136 | 0.124 |
+| final_ql_fit | 0.010 | 0.020 | 0.190 | 0.379 | 0.133 | 0.266 |
+| contrast_moderation | 0.027 | 0.019 | 0.177 | 0.411 | 0.321 | 0.231 |
+| mapping | 0.023 | 0.017 | 0.334 | 0.694 | 0.294 | 0.275 |
+| diagnostics | 0.040 | 0.035 | 0.163 | 0.220 | 0.172 | 0.144 |
+| total | 0.138 | 0.130 | 1.139 | 2.214 | 1.304 | 1.271 |
+| wall | 0.148 | 0.139 | 1.181 | 2.282 | 1.362 | 1.329 |

@@ -43,7 +43,7 @@ Numeric covariates are centred and scaled, which does not affect the adjustment.
 
 | Samples in the batch | What happens |
 |:------|:----------------|
-| 1 | Corrected with a dispersion borrowed from the other batches. Never chosen as reference automatically; naming it as reference usually gives an error. |
+| 1 | Corrected with a dispersion borrowed from the other batches. Never chosen as reference automatically. |
 | 2 | Corrected, but estimates are uncertain. |
 | 3 or more | Corrected. |
 
@@ -90,10 +90,10 @@ control samples to which an effect was added:
 
 | Score | Correct in simulations | Correct in GFRN |
 |:--|--:|--:|
-| 0.25 to 0.50 | 60% | 50% |
-| 0.50 to 0.75 | 73% | 68% |
-| 0.75 to 0.90 | 85% | 86% |
-| above 0.90 | 95% | 99.6% |
+| 0.25 to 0.50 | 51% | 58% |
+| 0.50 to 0.75 | 67% | 72% |
+| 0.75 to 0.90 | 87% | 85% |
+| above 0.90 | 98% | 99.4% |
 
 The score trusts the model. It cannot see mislabelled samples, biology that is
 missing from the design, or an outlier in a batch with a single sample. It is

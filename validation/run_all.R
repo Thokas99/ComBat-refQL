@@ -10,9 +10,9 @@ anchors <- data.frame(
   raw_conditional_batch_r2 = c(0.5494121, 0.8390334),
   raw_descriptive_residual_logcpm_variance_alignment =
     c(0.2701446, 0.5302757),
-  mean_alignment_rmse = c(0.21251, 0.44816),
-  conditional_batch_r2 = c(0.11117, 0.24611),
-  descriptive_residual_logcpm_variance_alignment = c(0.94256, 0.58838)
+  mean_alignment_rmse = c(0.33816, 0.34513),
+  conditional_batch_r2 = c(0.11700, 0.13320),
+  descriptive_residual_logcpm_variance_alignment = c(1.36829, 0.52232)
 )
 matched <- anchors[match(metrics$dataset, anchors$dataset), ]
 for (column in setdiff(names(anchors), "dataset"))
