@@ -10,6 +10,9 @@ ComBat-refQL brings bulk RNA-seq counts from several batches onto the scale of o
 reference batch and keeps your biological groups. You get integer counts, ready
 for PCA, clustering, heatmaps or machine learning.
 
+[Get started](https://thokas99.github.io/ComBat-refQL/articles/getting-started.html) or
+[see how it compares](https://thokas99.github.io/ComBat-refQL/articles/validation.html).
+
 <img src="man/figures/graphical-abstract.png" alt="Diagram of the method. On the left, tables of raw counts for batch 1, the reference and batch 2, each with its own pattern. Three steps follow: fit one model to all batches, shift each batch to the reference, and widen by the uncertainty of each shift. On the right, the adjusted counts of all batches share the pattern of the reference. The reference counts stay the same." width="100%">
 
 *How the method works, drawn with made-up counts.*
@@ -30,10 +33,12 @@ pak::pak("Thokas99/ComBat-refQL")
 ```r
 library(combatrefql)
 
-gfrn <- readRDS(system.file("extdata", "gfrn-vignette.rds",
+gfrn <- readRDS(system.file(
+  "extdata/gfrn-vignette.rds",
   package = "combatrefql"))
 
-fit <- combat_ref_ql(gfrn$counts, batch = gfrn$batch, group = gfrn$group)
+fit <- combat_ref_ql(gfrn$counts,
+  batch = gfrn$batch, group = gfrn$group)
 
 # adjusted counts
 fit@counts

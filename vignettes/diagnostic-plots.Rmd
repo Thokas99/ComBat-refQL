@@ -10,22 +10,23 @@ vignette: >
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dpi = 96,
   fig.width = 6.5, fig.height = 4)
+library(combatrefql)
 ```
 
 `ggplot2::autoplot(fit)` answers three questions. Did the batches come together
 while the biology stayed? Which corrections should you distrust? Was the
 reference a sensible choice?
 
-```{r overview, fig.width=8, fig.height=11, fig.alt="Three rows of plots: samples before and after adjustment, the size of the correction of each gene, and the variability of each batch."}
+```{r fit}
 library(combatrefql)
 
 gfrn <- readRDS(system.file("extdata", "gfrn-vignette.rds",
   package = "combatrefql"))
 fit <- combat_ref_ql(gfrn$counts, batch = gfrn$batch, group = gfrn$group,
   verbose = FALSE)
-
-ggplot2::autoplot(fit)
 ```
+
+`autoplot()` draws three plots together, or one at a time with `type`.
 
 ## Samples before and after
 

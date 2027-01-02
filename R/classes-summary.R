@@ -1,4 +1,4 @@
-#' ComBat-refQL summary
+#' Summary of an adjustment
 #'
 #' A lightweight validated S7 summary returned by `summary(fit)`.
 #' @param overview One-row size overview.

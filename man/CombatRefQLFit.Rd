@@ -2,7 +2,7 @@
 % Please edit documentation in R/classes-fit.R
 \name{CombatRefQLFit}
 \alias{CombatRefQLFit}
-\title{ComBat-refQL fitted result}
+\title{Result of an adjustment}
 \usage{
 CombatRefQLFit(
   counts,

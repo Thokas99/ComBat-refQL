@@ -1,4 +1,4 @@
-#' ComBat-refQL fitted result
+#' Result of an adjustment
 #'
 #' A validated S7 result from [combat_ref_ql()]. Properties use `@` access.
 #' @param counts Adjusted count matrix.

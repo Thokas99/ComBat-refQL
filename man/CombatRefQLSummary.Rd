@@ -2,7 +2,7 @@
 % Please edit documentation in R/classes-summary.R
 \name{CombatRefQLSummary}
 \alias{CombatRefQLSummary}
-\title{ComBat-refQL summary}
+\title{Summary of an adjustment}
 \usage{
 CombatRefQLSummary(
   overview,

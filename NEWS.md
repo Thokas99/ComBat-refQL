@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The website is easier to read on phones and in dark mode, and figures open at full size.
 - Plots in the articles have descriptions for screen readers.
+- The home page links to the first steps and the benchmark at the top, and the page on
+  diagnostic plots is shorter.
 
 ### Fixed
 
