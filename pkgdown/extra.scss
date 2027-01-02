@@ -30,7 +30,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, .navbar .nav-link:fo
 main {
   // About 75 characters a line; code, tables and figures use the full column.
   p, li, dd { max-width: 32.5rem; hyphens: manual; text-wrap: pretty; }
-  li p, li li, dd p, p:has(> img) { max-width: none; }
+  li p, li li, dd p, p:has(> img), p:has(> a > img) { max-width: none; }
   h1, h2, h3 { text-wrap: balance; }
   h2 { font-size: 1.4rem; margin: 3rem 0 0.75rem; }
   h3 { margin: 2.25rem 0 0.5rem; }
